@@ -189,7 +189,7 @@ const G = {
   shake: 0, flash: 0, camKick: 0, camPan: 0,
   playerHidden: false, foldT: 0, foldActive: false,
   trailT: 0, fxT: 0,
-  menuSel: 0, introHover: false, introBtn: { x: 214, y: 1138, w: 292, h: 94 },
+  menuSel: 0, menuT: 0, introHover: false, introBtn: { x: 214, y: 1138, w: 292, h: 94 },
   bigText: "", bigTextColor: COL_CYAN, bigTextA: 0,
   helpPage: 0,
   bondDip: -1, frictionT: 0,
@@ -200,6 +200,9 @@ const G = {
 
 const env = () => ENV[G.level.environment] || ENV.primordial_ocean;
 const levelGoal = () => Math.max(1, (G.level.goal | 0) || 1);
+
+// 进游戏时直接把光标停在"下一站"，不用从第 1 站一路按过去
+G.menuSel = Math.max(0, Math.min(save.unlocked, LEVELS.length) - 1);
 
 function resetRun() {
   G.dist = 0; G.runTime = 0; G.lane = 1; G.laneXv = 0; G.laneVel = 0;
@@ -602,6 +605,7 @@ function update(dt) {
     if (G.collapseT >= COLLAPSE_LEN) finishLose();
   } else if (G.mode === "menu") {
     G.dist += dt * 1.4;
+    G.menuT += dt;          // 地图片上的光点 / 光环 / 流动虚线靠它推进
   }
 }
 
@@ -1398,92 +1402,367 @@ function drawBigText() {
   ctx.textAlign = "left";
 }
 
-// ───────────────────────── 菜单 / 介绍 / 倒计时 / 结算 ─────────────────────────
-const MARGIN = 32, CARD_W = 208, CARD_H = 150, GAP = 18, GRID_TOP = 150, COLS = 3;
-const cardRect = (i) => {
-  const col = i % COLS, row = Math.floor(i / COLS);
-  return { x: MARGIN + col * (CARD_W + GAP), y: GRID_TOP + row * (CARD_H + GAP), w: CARD_W, h: CARD_H };
-};
+// ───────────────────────── 关卡地图 / 介绍 / 倒计时 / 结算 ─────────────────────────
+// 关卡选择改成「分子进化地图」：13 个站点沿着一条蜿蜒的路线，从原始海洋一路走到 DNA。
+// 路面的颜色取自两端关卡的环境色，站点用圆环表达状态（已通关 / 可挑战 / 未解锁）。
+const MARGIN = 32;
+const MAP_TOP = 186, MAP_BOTTOM = 1044, MAP_AMP = 146;
+const NODE_R = 24;
 const startRect = () => ({ x: MARGIN, y: 1130, w: W - MARGIN * 2, h: 64 });
 
-function drawMenu() {
-  ctx.fillStyle = "rgba(2,7,10,0.96)";
-  ctx.fillRect(0, 0, W, H);
+const ENV_NAME = {
+  primordial_ocean: "原始海洋",
+  primordial_atmosphere: "原始大气",
+  hydrothermal: "海底热泉",
+  enzyme_network: "酶与网络",
+  deep_vent: "深渊热液",
+  rna_mouth: "RNA 之门前",
+  rna: "RNA 世界",
+  dna: "DNA 双螺旋",
+};
+
+// 站点坐标：竖向等距 + 横向正弦摆动，连起来是一条 S 形长路
+const MAP_NODES = LEVELS.map((_, i) => {
+  const n = Math.max(1, LEVELS.length - 1);
+  const t = i / n;
+  return { x: CX + Math.sin(t * Math.PI * 2.2 - 0.5) * MAP_AMP, y: MAP_TOP + t * (MAP_BOTTOM - MAP_TOP), t };
+});
+
+// 相邻站点之间用 Catmull-Rom 曲线采样，路线才不是一段段折线
+const crSpline = (a, b, c, d, t) => {
+  const t2 = t * t, t3 = t2 * t;
+  return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+};
+const MAP_SEGS = MAP_NODES.slice(0, -1).map((p, i) => {
+  const a = MAP_NODES[Math.max(0, i - 1)], b = p;
+  const c = MAP_NODES[i + 1], d = MAP_NODES[Math.min(MAP_NODES.length - 1, i + 2)];
+  const pts = [];
+  for (let k = 0; k <= 16; k++) {
+    const t = k / 16;
+    pts.push({ x: crSpline(a.x, b.x, c.x, d.x, t), y: crSpline(a.y, b.y, c.y, d.y, t) });
+  }
+  return pts;
+});
+
+// 连续同环境的关卡合成一块「地貌」，画成一条色带 + 竖排地名
+const MAP_REGIONS = (() => {
+  const out = [];
+  LEVELS.forEach((lv, i) => {
+    const last = out[out.length - 1];
+    if (last && last.env === lv.environment) last.end = i;
+    else out.push({ env: lv.environment, start: i, end: i });
+  });
+  const n = LEVELS.length;
+  out.forEach((r, k) => {
+    r.y0 = k === 0 ? 132 : (MAP_NODES[r.start - 1].y + MAP_NODES[r.start].y) / 2;
+    r.y1 = r.end === n - 1 ? MAP_BOTTOM + 64 : (MAP_NODES[r.end].y + MAP_NODES[r.end + 1].y) / 2;
+  });
+  return out;
+})();
+
+const nodeState = (i) => {
+  const best = save.best[LEVELS[i].id] || 0;
+  const locked = i + 1 > save.unlocked;
+  return { best, locked, cleared: best > 0 };
+};
+const envOf = (lv) => ENV[lv.environment] || ENV.primordial_ocean;
+
+// 站点文字块（跟着站点站在路的外侧），点文字也能选中
+const nodeLabelRect = (i) => {
+  const p = MAP_NODES[i], side = p.x <= CX ? -1 : 1;
+  const lx = p.x + side * (NODE_R + 15);
+  const w = 180, h = 50;
+  return side < 0 ? { x: lx - w, y: p.y - 26, w, h } : { x: lx, y: p.y - 26, w, h };
+};
+function nodeHit(p) {
+  for (let i = 0; i < LEVELS.length; i++) {
+    const n = MAP_NODES[i];
+    if (Math.hypot(p.x - n.x, p.y - n.y) < NODE_R + 14) return i;
+    if (inRect(p, nodeLabelRect(i))) return i;
+  }
+  return -1;
+}
+
+function drawLockGlyph(cx, cy, s, color) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy - s * 0.55, s * 0.55, Math.PI, 0); ctx.stroke();
+  roundRect(cx - s * 0.8, cy - s * 0.25, s * 1.6, s * 1.25, 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawMapTerrain(t) {
+  // 地貌色带 + 竖排地名 + 区域内漂浮的光点
+  for (const r of MAP_REGIONS) {
+    const e = ENV[r.env] || ENV.primordial_ocean;
+    const grd = ctx.createLinearGradient(0, r.y0, 0, r.y1);
+    grd.addColorStop(0, rgba(e.lane, 0.015));
+    grd.addColorStop(0.5, rgba(e.lane, 0.075));
+    grd.addColorStop(1, rgba(e.lane, 0.015));
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, r.y0, W, r.y1 - r.y0);
+    if (r.start > 0) { ctx.fillStyle = rgba(e.lane, 0.12); ctx.fillRect(0, r.y0, W, 1); }
+
+    ctx.save();
+    ctx.translate(15, (r.y0 + r.y1) / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.font = FONT(10);
+    ctx.fillStyle = rgba(e.accent, 0.52);
+    const span = r.start === r.end ? `${r.start + 1}` : `${r.start + 1}–${r.end + 1}`;
+    ctx.fillText(`${ENV_NAME[r.env] || r.env} · ${span}`, 0, 0);
+    ctx.restore();
+
+    const h = (n) => hash01(r.start * 13.7 + n * 7.31 + 3.3);
+    const band = r.y1 - r.y0;
+    for (let k = 0; k < 6; k++) {
+      const bx = 46 + h(k) * (W - 92);
+      const raw = h(k + 20) * band - t * (5 + h(k + 9) * 9);
+      const by = r.y0 + ((raw % band) + band) % band;
+      ctx.beginPath(); ctx.arc(bx, by, 1.2 + h(k + 30) * 1.4, 0, TAU);
+      ctx.fillStyle = rgba(e.accent, 0.10 + h(k + 40) * 0.16);
+      ctx.fill();
+    }
+  }
+
+  // 等高线：给地图一点纸面感
+  ctx.strokeStyle = "rgba(126,196,214,0.05)";
+  ctx.lineWidth = 1;
+  for (let y = 150; y < 1100; y += 46) {
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 24) {
+      const yy = y + Math.sin(x * 0.014 + y * 0.045) * 5;
+      if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+  }
+}
+
+function drawMapPath(t) {
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  MAP_SEGS.forEach((pts, i) => {
+    const ea = envOf(LEVELS[i]), eb = envOf(LEVELS[i + 1]);
+    const walked = nodeState(i).cleared;
+    const trace = (w, style, dash) => {
+      ctx.beginPath();
+      pts.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.lineWidth = w;
+      ctx.strokeStyle = style;
+      if (dash) { ctx.setLineDash(dash); ctx.lineDashOffset = -t * 26; } else ctx.setLineDash([]);
+      ctx.stroke();
+    };
+    // 路槽
+    trace(26, "rgba(3,10,14,0.92)");
+    // 路面：两端关卡的环境色渐变
+    const grd = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y);
+    grd.addColorStop(0, rgba(mix(ea.lane, "#0a1c24", walked ? 0.15 : 0.52), walked ? 0.85 : 0.42));
+    grd.addColorStop(1, rgba(mix(eb.lane, "#0a1c24", walked ? 0.15 : 0.52), walked ? 0.85 : 0.42));
+    trace(11, grd);
+    // 中线：走过的路段有流动虚线，未走过的只有一层灰
+    trace(2, walked ? rgba(mix(ea.lane, "#ffffff", 0.45), 0.68) : "rgba(120,150,160,0.16)", walked ? [7, 11] : [2, 12]);
+  });
+  ctx.restore();
+}
+
+function drawMapNode(i, t) {
+  const p = MAP_NODES[i], lv = LEVELS[i];
+  const { best, locked, cleared } = nodeState(i);
+  const sel = i === G.menuSel;
+  const e = envOf(lv);
+  const key = locked ? "#7d949c" : e.lane;
+  const r = NODE_R + (sel ? 3 : 0);
+  const isNext = !locked && !cleared && i === Math.min(save.unlocked, LEVELS.length) - 1;
+
+  // 下一站：外圈一圈缓慢旋转的虚线，像地图上的路标（选中时让位给光环）
+  if (isNext && !sel) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(p.x, p.y, NODE_R + 9, 0, TAU);
+    ctx.setLineDash([6, 8]);
+    ctx.lineDashOffset = -t * 14;
+    ctx.strokeStyle = rgba(e.lane, 0.5 + 0.22 * Math.sin(t * 3));
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 选中的光环
+  if (sel) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
+    ctx.beginPath(); ctx.arc(p.x, p.y, r + 11, 0, TAU);
+    ctx.strokeStyle = rgba(key, 0.18 + 0.22 * pulse);
+    ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, TAU);
+    ctx.strokeStyle = rgba(key, 0.5);
+    ctx.lineWidth = 1.4; ctx.stroke();
+  }
+
+  // 站点本体
+  const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.45, r * 0.2, p.x, p.y, r);
+  if (locked) {
+    g.addColorStop(0, "rgba(18,32,38,0.95)");
+    g.addColorStop(1, "rgba(7,16,20,0.98)");
+  } else if (cleared) {
+    g.addColorStop(0, rgba(mix(e.lane, "#ffffff", 0.35), 0.95));
+    g.addColorStop(1, rgba(mix(e.edge, "#04121a", 0.45), 0.98));
+  } else {
+    g.addColorStop(0, rgba(mix(e.edge, "#0a1a20", 0.35), 0.96));
+    g.addColorStop(1, "rgba(5,15,19,0.98)");
+  }
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU);
+  ctx.fillStyle = g; ctx.fill();
+
+  if (locked) {
+    ctx.setLineDash([3, 4]);
+    ctx.strokeStyle = "rgba(122,150,160,0.5)";
+    ctx.lineWidth = 1.5;
+  } else {
+    ctx.setLineDash([]);
+    ctx.strokeStyle = cleared ? rgba(mix(key, "#ffffff", 0.35), 0.95) : rgba(key, 0.92);
+    ctx.lineWidth = cleared ? 2.4 : 1.7;
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 站号
+  ctx.textAlign = "center";
+  ctx.font = FONT(15, true);
+  ctx.fillStyle = locked ? "rgba(150,176,186,0.55)" : cleared ? "rgba(6,24,30,0.92)" : "rgba(232,252,255,0.95)";
+  ctx.fillText(String(lv.id), p.x, p.y + 5);
+
+  // 角标：已通关 ✓ / 未解锁 锁
+  if (cleared) {
+    const bx = p.x + r * 0.82, by = p.y - r * 0.82;
+    ctx.beginPath(); ctx.arc(bx, by, 8, 0, TAU);
+    ctx.fillStyle = rgba(e.lane, 0.95); ctx.fill();
+    ctx.strokeStyle = "rgba(4,14,18,0.9)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "rgba(4,20,26,0.95)"; ctx.font = FONT(10, true);
+    ctx.fillText("✓", bx, by + 3.5);
+  } else if (locked) {
+    drawLockGlyph(p.x + r * 0.86, p.y - r * 0.86, 7, "rgba(160,186,196,0.7)");
+  }
+
+  // 站点信息：站在路的外侧，避免压住路线
+  const side = p.x <= CX ? -1 : 1;
+  const lx = p.x + side * (r + 15);
+  ctx.textAlign = side < 0 ? "right" : "left";
+  if (locked) {
+    // 未解锁的站点只留一行解锁提示，地图别被 12 段"？？？"糊住
+    ctx.font = FONT(10);
+    ctx.fillStyle = "rgba(140,166,176,0.48)";
+    ctx.fillText(`通关第 ${lv.id - 1} 关后解锁`, lx, p.y + 3);
+  } else {
+    const fy = p.y - 10;
+    const longFormula = String(lv.formula).length > 9;
+    ctx.font = FONT(longFormula ? 15 : 18, true);
+    ctx.fillStyle = "rgba(234,252,255,0.96)";
+    ctx.fillText(lv.formula, lx, fy);
+    ctx.font = FONT(11);
+    ctx.fillStyle = rgba(mix(e.accent, "#ffffff", 0.15), 0.82);
+    ctx.fillText(lv.name, lx, fy + 18);
+    ctx.font = FONT(10.5);
+    ctx.fillStyle = "rgba(154,196,207,0.75)";
+    ctx.fillText(cleared ? `已通关 · 最佳 ${best}` : `交付 ×${lv.goal} 过关`, lx, fy + 34);
+  }
+  ctx.textAlign = "left";
+}
+
+function drawMapHeader() {
   ctx.textAlign = "left";
   ctx.fillStyle = "rgba(234,252,255,0.96)";
   ctx.font = FONT(26, true);
-  ctx.fillText("关卡选择", MARGIN, 62);
+  ctx.fillText("分子进化地图", MARGIN, 58);
   ctx.font = FONT(12);
-  ctx.fillStyle = "rgba(154,196,207,0.8)";
-  ctx.fillText("选择要合成的分子 · 通关解锁下一关", MARGIN, 90);
-  ctx.textAlign = "right";
-  ctx.fillStyle = "rgba(120,239,255,0.9)";
-  ctx.fillText(`已解锁 ${Math.min(save.unlocked, LEVELS.length)} / ${LEVELS.length}`, W - MARGIN, 62);
-  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(154,196,207,0.78)";
+  ctx.fillText("从海水一路走到 DNA · 13 个关卡 · 通关解锁下一关", MARGIN, 86);
 
-  LEVELS.forEach((lv, i) => {
-    const r = cardRect(i), locked = i + 1 > save.unlocked, sel = i === G.menuSel;
-    const envc = ENV[lv.environment] || ENV.primordial_ocean;
-    ctx.save();
-    if (sel) { ctx.translate(r.x + r.w / 2, r.y + r.h / 2); ctx.scale(1.03, 1.03); ctx.translate(-(r.x + r.w / 2), -(r.y + r.h / 2)); }
-    roundRect(r.x, r.y, r.w, r.h, 16);
-    ctx.fillStyle = locked ? "rgba(6,20,26,0.75)" : "rgba(6,20,26,0.94)";
-    ctx.fill();
-    ctx.strokeStyle = sel ? "rgba(120,239,255,0.95)" : "rgba(41,92,107,0.9)";
-    ctx.lineWidth = sel ? 2 : 1;
-    ctx.stroke();
-    // 顶部色条
-    roundRect(r.x + 1, r.y, r.w - 2, 4, 2);
-    ctx.fillStyle = locked ? "rgba(120,140,150,0.35)" : rgba(envc.edge, 0.9);
-    ctx.fill();
-    ctx.textAlign = "center";
-    ctx.font = FONT(13);
-    ctx.fillStyle = "rgba(154,196,207,0.9)";
-    ctx.textAlign = "left";
-    ctx.fillText(String(lv.id).padStart(2, "0"), r.x + 12, r.y + 24);
-    ctx.textAlign = "right";
-    const best = save.best[lv.id] || 0;
-    ctx.fillText(locked ? "未解锁" : best > 0 ? `最佳 ${best}` : "未通关", r.x + r.w - 12, r.y + 24);
-    ctx.textAlign = "center";
-    ctx.font = FONT(lv.formula.length > 8 ? 16 : 22, true);
-    ctx.fillStyle = locked ? "rgba(150,170,180,0.5)" : "rgba(234,252,255,0.96)";
-    ctx.fillText(lv.formula, r.x + r.w / 2, r.y + 62);
-    ctx.font = FONT(11);
-    ctx.fillStyle = locked ? "rgba(150,170,180,0.45)" : "rgba(154,196,207,0.9)";
-    ctx.fillText(lv.name, r.x + r.w / 2, r.y + 84);
-    // 模块小球
-    const n = lv.modules.length, rr = 9, g2 = 6;
-    const totW = n * rr * 2 + (n - 1) * g2;
-    let mx = r.x + r.w / 2 - totW / 2;
-    for (let k = 0; k < n; k++) {
-      const col = MODULE_COLOR[lv.modules[k]] || COL_CYAN;
-      ctx.beginPath(); ctx.arc(mx + rr, r.y + 110, rr, 0, TAU);
-      ctx.fillStyle = locked ? "rgba(120,140,150,0.35)" : rgba(col, 0.92); ctx.fill();
-      ctx.fillStyle = "rgba(10,26,32,0.9)";
-      ctx.font = FONT(9, true);
-      ctx.fillText(MODULE_LABEL[lv.modules[k]] || "?", mx + rr, r.y + 113);
-      mx += rr * 2 + g2;
+  // 图例
+  let lx = MARGIN + 2;
+  const ly = 112;
+  ctx.font = FONT(11);
+  for (const it of [{ k: "cleared", label: "已通关" }, { k: "open", label: "可挑战" }, { k: "locked", label: "未解锁" }]) {
+    ctx.beginPath(); ctx.arc(lx, ly - 4, 4.5, 0, TAU);
+    if (it.k === "cleared") { ctx.fillStyle = "rgba(169,248,255,0.9)"; ctx.fill(); }
+    else if (it.k === "open") { ctx.strokeStyle = "rgba(120,239,255,0.85)"; ctx.lineWidth = 1.4; ctx.stroke(); }
+    else {
+      ctx.setLineDash([2, 2]);
+      ctx.strokeStyle = "rgba(140,166,176,0.6)"; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.setLineDash([]);
     }
-    ctx.fillStyle = locked ? "rgba(150,170,180,0.4)" : "rgba(154,196,207,0.8)";
-    ctx.font = FONT(11);
-    ctx.fillText(`目标 ×${lv.goal} 交付`, r.x + r.w / 2, r.y + 136);
-    ctx.restore();
-  });
+    ctx.fillStyle = "rgba(154,196,207,0.72)";
+    ctx.fillText(it.label, lx + 10, ly);
+    lx += 10 + ctx.measureText(it.label).width + 22;
+  }
 
+  // 右上角进度
+  const total = LEVELS.length;
+  const cleared = LEVELS.filter((lv) => (save.best[lv.id] || 0) > 0).length;
+  ctx.textAlign = "right";
+  ctx.font = FONT(12);
+  ctx.fillStyle = "rgba(120,239,255,0.9)";
+  ctx.fillText(`已通关 ${cleared} / ${total}`, W - MARGIN, 58);
+  ctx.font = FONT(10.5);
+  ctx.fillStyle = "rgba(154,196,207,0.65)";
+  ctx.fillText(`已解锁 ${Math.min(save.unlocked, total)} / ${total}`, W - MARGIN, 78);
+  const bw = 124, bx = W - MARGIN - bw, by = 88;
+  ctx.fillStyle = "rgba(120,239,255,0.14)";
+  roundRect(bx, by, bw, 4, 2); ctx.fill();
+  if (cleared > 0) {
+    ctx.fillStyle = "rgba(120,239,255,0.75)";
+    roundRect(bx, by, Math.max(2, (bw * cleared) / total), 4, 2); ctx.fill();
+  }
+  ctx.textAlign = "left";
+}
+
+function drawMapFooter() {
+  const lv = LEVELS[G.menuSel], e = envOf(lv);
   const sr = startRect();
+  const locked = G.menuSel + 1 > save.unlocked;
   roundRect(sr.x, sr.y, sr.w, sr.h, 26);
-  ctx.fillStyle = "rgba(163,242,255,0.95)"; ctx.fill();
-  ctx.fillStyle = "rgba(8,33,41,0.95)";
-  ctx.font = FONT(18, true);
+  if (locked) {
+    ctx.fillStyle = "rgba(26,44,50,0.9)";
+  } else {
+    const grd = ctx.createLinearGradient(sr.x, sr.y, sr.x + sr.w, sr.y);
+    grd.addColorStop(0, rgba(mix(e.lane, "#ffffff", 0.22), 0.96));
+    grd.addColorStop(1, rgba(e.accent, 0.9));
+    ctx.fillStyle = grd;
+  }
+  ctx.fill();
+  if (!locked) {
+    ctx.strokeStyle = rgba(mix(e.lane, "#ffffff", 0.4), 0.55);
+    ctx.lineWidth = 1.2; ctx.stroke();
+  }
+
   ctx.textAlign = "center";
-  ctx.fillText(`开始 · 第 ${LEVELS[G.menuSel].id} 关`, sr.x + sr.w / 2, sr.y + sr.h / 2 + 6);
+  ctx.font = FONT(18, true);
+  ctx.fillStyle = locked ? "rgba(190,214,220,0.55)" : "rgba(6,30,38,0.95)";
+  ctx.fillText(locked ? `第 ${lv.id} 关未解锁 · 先通关第 ${lv.id - 1} 关` : `出发 · 第 ${lv.id} 关 · ${lv.formula}`,
+    sr.x + sr.w / 2, sr.y + sr.h / 2 + 6);
+
   ctx.font = FONT(12);
   ctx.fillStyle = "rgba(154,196,207,0.8)";
-  ctx.fillText("←↑↓→ / WASD 选择 · Enter 开始 · 点卡片直接进", W / 2, 1250);
-  ctx.font = FONT(12);
+  ctx.fillText("↑↓ / ←→ / WASD 沿线选择 · Enter 出发 · 点关卡直接进", W / 2, 1250);
   ctx.fillStyle = MUTED ? "rgba(154,196,207,0.55)" : "rgba(120,239,255,0.7)";
   ctx.fillText(MUTED ? "♪ 已静音 · 按 M 或点右上 ♪ 开启声音" : "♪ 背景音已开启 · 按 M 或点右上 ♪ 静音", W / 2, 1278);
   ctx.textAlign = "left";
+}
+
+function drawMenu() {
+  const t = G.menuT || 0;
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#061019");
+  bg.addColorStop(0.45, "#041219");
+  bg.addColorStop(1, "#03080c");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawMapTerrain(t);
+  drawMapPath(t);
+  LEVELS.forEach((_, i) => drawMapNode(i, t));
+  drawMapHeader();
+  drawMapFooter();
 }
 
 function drawIntro() {
@@ -1523,7 +1802,7 @@ function drawIntro() {
   ctx.fillText("开始", b.x + b.w / 2, b.y + b.h * 0.64);
   ctx.font = FONT(15);
   ctx.fillStyle = "rgba(158,204,214,0.55)";
-  ctx.fillText("Enter / 空格 也可开始　·　Esc 返回关卡选择", W / 2, H - 42);
+  ctx.fillText("Enter / 空格 也可开始　·　Esc 返回地图", W / 2, H - 42);
   ctx.textAlign = "left";
 }
 
@@ -1875,7 +2154,7 @@ function drawLose() {
   ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.4; ctx.stroke();
   ctx.fillStyle = "rgba(234,252,255,0.9)";
   ctx.font = FONT(16, true);
-  ctx.fillText("返回关卡选择", px + pw / 2, py + 363);
+  ctx.fillText("返回地图", px + pw / 2, py + 363);
   ctx.font = FONT(11);
   ctx.fillStyle = "rgba(154,196,207,0.7)";
   ctx.fillText("最佳成绩仅保存在当前浏览器", px + pw / 2, py + 404);
@@ -1920,16 +2199,17 @@ window.addEventListener("keydown", (ev) => {
   const k = ev.key.toLowerCase();
   unlockAudio();
   if (G.mode === "menu") {
-    if (k === "arrowleft" || k === "a") { G.menuSel = (G.menuSel + LEVELS.length - 1) % LEVELS.length; ev.preventDefault(); }
-    else if (k === "arrowright" || k === "d") { G.menuSel = (G.menuSel + 1) % LEVELS.length; ev.preventDefault(); }
-    else if (k === "arrowup" || k === "w") { G.menuSel = (G.menuSel + LEVELS.length - 3) % LEVELS.length; ev.preventDefault(); }
-    else if (k === "arrowdown" || k === "s") { G.menuSel = (G.menuSel + 3) % LEVELS.length; ev.preventDefault(); }
+    // 地图是"沿线"的：上下左右都只走相邻站点（前后一站）
+    if (k === "arrowleft" || k === "a" || k === "arrowup" || k === "w") { G.menuSel = (G.menuSel + LEVELS.length - 1) % LEVELS.length; ev.preventDefault(); }
+    else if (k === "arrowright" || k === "d" || k === "arrowdown" || k === "s") { G.menuSel = (G.menuSel + 1) % LEVELS.length; ev.preventDefault(); }
     else if (k === "enter" || k === " ") { if (G.menuSel + 1 <= save.unlocked) startLevel(G.menuSel); ev.preventDefault(); }
+    else if (k === "m") { setMuted(!MUTED); }
     return;
   }
   if (G.mode === "intro") {
     if (k === "enter" || k === " ") beginCountdown();
     else if (k === "escape") backToMenu();
+    else if (k === "m") setMuted(!MUTED);
     ev.preventDefault();
     return;
   }
@@ -1965,11 +2245,12 @@ cv.addEventListener("pointerdown", (ev) => {
   const p = canvasPos(ev);
   touchStart = { p, t: performance.now() };
   if (G.mode === "menu") {
-    for (let i = 0; i < LEVELS.length; i++) {
-      if (inRect(p, cardRect(i))) {
-        if (i + 1 <= save.unlocked) { unlockAudio(); G.menuSel = i; startLevel(i); }
-        return;
-      }
+    const hit = nodeHit(p);
+    if (hit >= 0) {
+      G.menuSel = hit;
+      if (hit + 1 <= save.unlocked) { unlockAudio(); startLevel(hit); }
+      else play("ui");
+      return;
     }
     if (inRect(p, startRect()) && G.menuSel + 1 <= save.unlocked) { unlockAudio(); startLevel(G.menuSel); }
     return;
@@ -2016,7 +2297,8 @@ cv.addEventListener("pointermove", (ev) => {
   const p = canvasPos(ev);
   if (G.mode === "intro") G.introHover = inRect(p, G.introBtn);
   if (G.mode === "menu") {
-    for (let i = 0; i < LEVELS.length; i++) if (inRect(p, cardRect(i))) G.menuSel = i;
+    const hit = nodeHit(p);
+    if (hit >= 0) G.menuSel = hit;
   }
 });
 
@@ -2072,6 +2354,18 @@ if (new URLSearchParams(location.search).get("selftest") === "1") {
 // 调试定格：?shot=intro|countdown|play|collapse|lose（仅用于截图核对）
 const qs = new URLSearchParams(location.search);
 const shotName = qs.get("shot");
+// 地图预览：?shot=menu&all=1（全部打通）/ all=mid（打到第 6 站）。只改内存，不写存档。
+if (shotName === "menu" && qs.get("all")) {
+  const all = qs.get("all");
+  if (all === "1") {
+    save.unlocked = LEVELS.length;
+    LEVELS.forEach((lv, i) => { save.best[lv.id] = [3, 2, 2, 2, 2, 1, 2, 1, 3, 3, 3, 3, 3][i] || 1; });
+  } else if (all === "mid") {
+    save.unlocked = 6;
+    save.best[1] = 3; save.best[2] = 2; save.best[3] = 2; save.best[4] = 1;
+  }
+  G.menuSel = Math.max(0, Math.min(save.unlocked, LEVELS.length) - 1);
+}
 if (shotName && shotName !== "menu") {
   const shotLevel = Math.max(1, Math.min(LEVELS.length, parseInt(qs.get("level") || "1", 10) || 1));
   startLevel(shotLevel - 1);

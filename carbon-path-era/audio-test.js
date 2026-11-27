@@ -98,8 +98,80 @@ setTimeout(() => {
   ok("静音状态可读", A.isMuted() === true);
   A.stopMusic();
 
+  // ───────── 采样曲模式（假 <audio>，验证会去放 Godot 的 bgm_normal.*）─────────
+  const els = [];
+  class FakeAudio {
+    constructor(src) {
+      this.src = src; this.loop = false; this.preload = ""; this.volume = 0; this.paused = true;
+      this.handlers = {};
+      els.push(this);
+    }
+    addEventListener(type, fn) { (this.handlers[type] = this.handlers[type] || []).push(fn); }
+    canPlayType(t) { return /ogg|mpeg/.test(t) ? "probably" : ""; }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+  const fileSandbox = {
+    console, Math, setInterval, clearInterval, setTimeout, Date, Promise,
+    AudioContext: Ctx,
+    Audio: FakeAudio,
+    document: { createElement: () => new FakeAudio("probe") },
+    addEventListener: () => {},
+  };
+  fileSandbox.window = fileSandbox;
+  fileSandbox.globalThis = fileSandbox;
+  vm.createContext(fileSandbox);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "audio.js"), "utf8"), fileSandbox, { filename: "audio.js" });
+  const F = fileSandbox.GameAudio;
+  F.init();
+  F.startMusic();
+  const el = els.find((e) => /\.ogg$/.test(e.src)) || null;
+  ok("采样曲模式：创建 <audio>", !!el);
+  ok("采样曲模式：优先 ogg", el && /bgm_normal\.ogg$/.test(el.src));
+  ok("采样曲模式：loop = true", el && el.loop === true);
+  ok("采样曲模式：已开始播放", el && el.paused === false);
+  ok("采样曲模式：bgmInfo 指向文件", F.bgmInfo.usingFile === true && F.bgmInfo.failed === false);
+
+  setTimeout(() => {
+    ok("采样曲模式：音量淡入（0–0.30）", el && el.volume > 0.03 && el.volume <= 0.31);
+    F.setMuted(true);
+    ok("采样曲模式：静音即暂停", el && el.paused === true);
+    F.setMuted(false);
+    ok("采样曲模式：取消静音恢复播放", el && el.paused === false);
+    F.stopMusic(0.1);
+    setTimeout(() => {
+      ok("采样曲模式：stopMusic 后暂停", el && el.paused === true);
+
+      // 采样曲坏掉/缺失时，必须自动回到合成版
+      const F2 = (() => {
+        const sb = {
+          console, Math, setInterval, clearInterval, setTimeout, Date, Promise,
+          AudioContext: Ctx,
+          Audio: FakeAudio,
+          document: { createElement: () => new FakeAudio("probe") },
+          addEventListener: () => {},
+        };
+        sb.window = sb;
+        sb.globalThis = sb;
+        vm.createContext(sb);
+        vm.runInContext(fs.readFileSync(path.join(__dirname, "audio.js"), "utf8"), sb, { filename: "audio.js" });
+        return sb.GameAudio;
+      })();
+      F2.init();
+      F2.startMusic();
+      const el2 = els[els.length - 1];
+      (el2.handlers.error || []).forEach((fn) => fn());
+      ok("采样曲出错：回退合成版", F2.bgmInfo.usingFile === false && F2.bgmInfo.synth === true);
+      F2.stopMusic(0.1);
+
+      report();
+    }, 400);
+  }, 900);
+}, 300);
+
+function report() {
   console.log(out.join("\n"));
   const failed = out.filter((l) => l.startsWith("FAIL")).length;
   console.log(`\n${out.length - failed}/${out.length} passed`);
   process.exit(failed ? 1 : 0);
-}, 300);
+}

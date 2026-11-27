@@ -12,6 +12,8 @@
 <canvas id="cv" width="720" height="720"></canvas>
 <script>
 // 用 OfflineAudioContext 把 BGM 真正渲染出来，量 RMS/峰值后再画成文字 —— 用来确认"确实有声音"
+// 这一页核对的是"合成版 BGM"（采样曲缺失时的后备），所以先禁掉 <audio> 通道
+window.Audio = undefined;
 const SR = 48000, DUR = 3.0;
 let offline = null;
 window.AudioContext = function () {

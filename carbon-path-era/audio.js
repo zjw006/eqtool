@@ -1,7 +1,7 @@
-/* 碳途纪元 · 网页版程序化音频（D-61）
- * 全部用 Web Audio 合成，不加载任何音频文件：
- *   - 音效：打击三层（低频 thump / 中频 crack / 高频 swish）+ 成键/交付/湮灭/UI
- *   - 背景音：84 BPM 的和弦 pad + 心跳 kick + 沙锤，随交付次数升档
+/* 碳途纪元 · 网页版音频
+ * 音效：全部用 Web Audio 合成（打击三层 / 成键 / 交付 / 湮灭 / UI），不加载文件。
+ * 背景音乐：优先播放 Godot 端的采样曲 audio/bgm_normal.ogg（mp3 / wav 兜底），
+ *           取不到或者浏览器不让播时，回退到 140 BPM F# 小调的合成版。
  * 浏览器策略：AudioContext 必须在用户手势后创建/恢复，所以 init() 由点击/按键触发。
  */
 (() => {
@@ -10,7 +10,86 @@
 const GameAudio = (() => {
   let ctx = null, master = null, comp = null, sfxBus = null, musicBus = null, noiseBuf = null;
   let muted = false;
-  let musicOn = false, tier = 0, schedTimer = null, nextBeatAt = 0, beat = 0;
+  let musicOn = false, synthOn = false, tier = 0, schedTimer = null, nextBeatAt = 0, beat = 0;
+
+  // ───────── 背景音乐：Godot 采样曲 ─────────
+  const HAS_DOM = typeof window !== "undefined" && typeof document !== "undefined" && typeof Audio !== "undefined";
+  const BGM_SRC = ["audio/bgm_normal.ogg", "audio/bgm_normal.mp3", "audio/bgm_normal.wav"];
+  const BGM_VOL = 0.30;              // 对齐 Godot 的 -11 dB 音乐床（MUSIC_DB/TIER_DB），压在音效下面
+  const BGM_FADE_IN = 1.6;
+  let bgmEl = null, bgmFailed = false, bgmFadeTimer = null, bgmPauseTimer = null;
+
+  function pickBgmSrc() {
+    if (!HAS_DOM) return null;
+    const probe = document.createElement("audio");
+    for (const src of BGM_SRC) {
+      const type = src.endsWith(".ogg") ? 'audio/ogg; codecs="vorbis"'
+        : src.endsWith(".mp3") ? "audio/mpeg" : "audio/wav";
+      if (probe.canPlayType(type)) return src;
+    }
+    return BGM_SRC[0];               // 都报不支持也交给 <audio> 试一次
+  }
+
+  const bgmTarget = () => Math.min(0.6, BGM_VOL + tier * 0.06);   // 升档 ≈ +1.3 dB，贴近 Godot 的 -11 → -9.5 dB
+
+  function fadeBgm(to, dur) {
+    if (!bgmEl) return;
+    if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+    const clock = () => (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now());
+    const from = bgmEl.volume, t0 = clock(), ms = Math.max(30, dur * 1000);
+    bgmFadeTimer = setInterval(() => {
+      if (!bgmEl) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; return; }
+      const k = Math.min(1, (clock() - t0) / ms);
+      bgmEl.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if (k >= 1) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+    }, 40);
+  }
+
+  // 自动播放被拦时，下一次按键/点击再补一次 play()
+  function resumeFileMusic() {
+    if (!HAS_DOM || !musicOn || !bgmEl || !bgmEl.paused || muted) return;
+    const p = bgmEl.play();
+    if (p && p.catch) p.catch(() => {});
+    if (bgmEl.volume < 0.01) fadeBgm(bgmTarget(), 0.6);
+  }
+
+  function startFileMusic() {
+    if (!HAS_DOM || bgmFailed) return false;
+    if (!bgmEl) {
+      const src = pickBgmSrc();
+      if (!src) { bgmFailed = true; return false; }
+      const el = new Audio(src);
+      el.loop = true;
+      el.preload = "auto";
+      el.volume = 0;
+      el.addEventListener("error", () => {
+        // 采样曲不存在 / 解不开：立刻回退合成版，别让游戏没声音
+        bgmFailed = true;
+        bgmEl = null;
+        if (musicOn) startSynthMusic();
+      });
+      bgmEl = el;
+    }
+    if (bgmPauseTimer) { clearTimeout(bgmPauseTimer); bgmPauseTimer = null; }
+    bgmEl.volume = 0;
+    if (!muted) {
+      const p = bgmEl.play();
+      if (p && p.catch) p.catch(() => {});
+      fadeBgm(bgmTarget(), BGM_FADE_IN);
+    }
+    return true;
+  }
+
+  function stopFileMusic(fade = 0.8) {
+    if (!bgmEl) return;
+    fadeBgm(0, fade);
+    if (bgmPauseTimer) clearTimeout(bgmPauseTimer);
+    bgmPauseTimer = setTimeout(() => {
+      bgmPauseTimer = null;
+      if (!musicOn && bgmEl) bgmEl.pause();
+    }, fade * 1000 + 60);
+  }
+
 
   // 对齐 godot/audio/bgm/bgm_normal.wav 的实测特征：≈140 BPM、F# 调（F#/B/A/C# 最突出）
   const BPM = 140;
@@ -271,7 +350,7 @@ const GameAudio = (() => {
   function hash01(v) { return Math.abs(Math.sin(v * 12.9898) * 43758.5453) % 1; }
 
   function scheduler() {
-    if (!ctx || !musicOn) return;
+    if (!ctx || !synthOn) return;
     const ahead = now() + LOOKAHEAD;
     while (nextBeatAt < ahead) {
       scheduleBar(nextBeatAt);
@@ -280,10 +359,9 @@ const GameAudio = (() => {
     }
   }
 
-  function startMusic() {
-    init();
-    if (!ctx || musicOn) return;
-    musicOn = true;
+  function startSynthMusic() {
+    if (!ctx || synthOn) return;
+    synthOn = true;
     nextBeatAt = now() + 0.12;
     beat = 0;
     musicBus.gain.cancelScheduledValues(now());
@@ -293,19 +371,41 @@ const GameAudio = (() => {
     schedTimer = setInterval(scheduler, TICK_MS);
   }
 
-  function stopMusic(fade = 0.8) {
-    if (!ctx || !musicOn) return;
-    musicOn = false;
+  function stopSynthMusic(fade) {
+    if (!synthOn) return;
+    synthOn = false;
     if (schedTimer) { clearInterval(schedTimer); schedTimer = null; }
     musicBus.gain.cancelScheduledValues(now());
     musicBus.gain.setValueAtTime(musicBus.gain.value, now());
     musicBus.gain.linearRampToValueAtTime(0.0001, now() + fade);
   }
 
-  function setTier(n) { tier = Math.max(0, Math.min(2, n | 0)); }
+  function startMusic() {
+    init();
+    if (!ctx || musicOn) return;
+    musicOn = true;
+    if (startFileMusic()) return;   // 有采样曲就用采样曲
+    startSynthMusic();              // 没有就回退到合成版
+  }
+
+  function stopMusic(fade = 0.8) {
+    if (!musicOn) return;
+    musicOn = false;
+    stopFileMusic(fade);
+    stopSynthMusic(fade);
+  }
+
+  function setTier(n) {
+    tier = Math.max(0, Math.min(2, n | 0));
+    if (bgmEl && musicOn && !muted) fadeBgm(bgmTarget(), 0.9);
+  }
 
   function setMuted(m) {
     muted = !!m;
+    if (bgmEl) {
+      if (muted) bgmEl.pause();
+      else resumeFileMusic();
+    }
     if (!ctx) return;
     const t = now();
     master.gain.cancelScheduledValues(t);
@@ -314,8 +414,25 @@ const GameAudio = (() => {
   }
   const isMuted = () => muted;
 
+  // 自动播放被拦时补播：任何一次按键/点击都再试一次
+  if (HAS_DOM) {
+    window.addEventListener("pointerdown", resumeFileMusic, true);
+    window.addEventListener("keydown", resumeFileMusic, true);
+  }
+
   return { init, ui, bond, full, deliver, impact, shatter, clear, tick, startMusic, stopMusic, setTier, setMuted, isMuted,
-           get ready() { return !!ctx; } };
+           get ready() { return !!ctx; },
+           // 诊断用：现在放的是采样曲还是合成版
+           get bgmInfo() {
+             return {
+               usingFile: !!bgmEl,
+               src: bgmEl ? bgmEl.src : "",
+               paused: bgmEl ? bgmEl.paused : true,
+               volume: bgmEl ? bgmEl.volume : 0,
+               failed: bgmFailed,
+               synth: synthOn,
+             };
+           } };
 })();
 
 window.GameAudio = GameAudio;
