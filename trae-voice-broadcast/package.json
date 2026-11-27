@@ -1,0 +1,67 @@
+{
+  "name": "trae-voice-broadcast",
+  "displayName": "Trae 语音播报",
+  "description": "一键开关语音播报，朗读选中文本、剪贴板内容，支持监听剪贴板自动朗读（edge-tts 晓晓音色，默认开启）。",
+  "version": "0.2.1",
+  "publisher": "eqtool",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "traeVoice.toggle",
+        "title": "语音播报：开启/关闭"
+      },
+      {
+        "command": "traeVoice.speak",
+        "title": "语音播报：播报对话内容"
+      },
+      {
+        "command": "traeVoice.toggleAutoRead",
+        "title": "语音播报：自动朗读开关"
+      },
+      {
+        "command": "traeVoice.stop",
+        "title": "语音播报：停止"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "traeVoice.speak",
+        "key": "ctrl+alt+v",
+        "mac": "cmd+alt+v"
+      }
+    ],
+    "configuration": {
+      "title": "Trae 语音播报",
+      "properties": {
+        "traeVoice.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否开启语音播报（默认开启）"
+        },
+        "traeVoice.autoReadClipboard": {
+          "type": "boolean",
+          "default": false,
+          "description": "监听剪贴板：复制新内容后自动朗读（仅在 Trae 窗口获得焦点时生效）"
+        },
+        "traeVoice.voice": {
+          "type": "string",
+          "default": "zh-CN-XiaoxiaoNeural",
+          "description": "edge-tts 音色，例如 zh-CN-XiaoxiaoNeural、zh-CN-YunxiNeural、zh-CN-YunjianNeural"
+        },
+        "traeVoice.rate": {
+          "type": "number",
+          "default": 0,
+          "minimum": -50,
+          "maximum": 100,
+          "description": "语速调整百分比，0 为正常，20 表示加快 20%"
+        }
+      }
+    }
+  }
+}
