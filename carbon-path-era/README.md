@@ -47,9 +47,9 @@ npm run dev
 | 撞碎模块 | 同三层但更短更轻（220→90 Hz） |
 | 倒计时 / UI | 短正弦 tick / 方波 click |
 
-**背景音**由 `HTMLAudioElement` 循环播放，取自 Godot 同一份母带（`godot/audio/bgm/bgm_normal.wav`：
-PCM 16bit、单声道、44100Hz、约 **149.493 秒**）的网页转码。原始 WAV 有 **12.9MB**，直接放网页太重，
-因此导出两份等价音源，`audio.js` 用 `canPlayType` 按浏览器能力挑一份（结果缓存，只探测一次）：
+**背景音**取自 Godot 同一份母带（`godot/audio/bgm/bgm_normal.wav`：PCM 16bit、单声道、44100Hz、约
+**149.493 秒**）的网页转码。原始 WAV 有 **12.9MB**，直接放网页太重，因此导出两份等价音源，
+`audio.js` 用 `canPlayType` 按浏览器能力挑一份（结果缓存，只探测一次）：
 
 | 文件 | 编码 | 体积 | 说明 |
 |---|---|---|---|
@@ -59,11 +59,29 @@ PCM 16bit、单声道、44100Hz、约 **149.493 秒**）的网页转码。原始
 两份时长均 149.493 秒、44100Hz 单声道，与原始 WAV 一致。音量 0.80；不再用振荡器模拟原曲，
 也不做合成升档。SFX 仍经 `DynamicsCompressor` 收口。
 
-**什么时候开始响**：第一次点击/按键解锁 AudioContext 与 HTMLAudio，但只有真正进入跑酷才播放 BGM；地图、介绍、教学、倒计时和结算不播，暂停保留进度、继续后续播。
-再点 ♪ 或按 M 静音，状态记在 `localStorage`；无交互的调试定格被浏览器拒绝自动播放时不报错，真实点击会重试。
+### 循环实现（v2.18.0 改）
+
+以前用 `new Audio(url)` + `loop = true`，**圈接处会出问题**，原因有两层：
+
+1. **媒体元素依赖 HTTP Range**。Ogg 的时长要读文件末尾那页的 granule，服务器不支持 Range 时
+   浏览器退化成按码率估算 —— 实测把 149.5s 的曲子报成 **136.2s**，于是循环点提前 13 秒把尾巴切掉。
+   `server.mjs` 以前还只回 `Accept-Ranges: bytes` 却整包 200，等于主动把浏览器往这条路上带。
+2. **文件首尾本身有静音**：头部 0.120s、尾部 0.503s。整段循环等于每圈静音 0.62 秒。
+
+现在改成 WebAudio：`fetch` → `decodeAudioData` → `AudioBufferSourceNode`（`loop = true`，
+`loopStart = 0.12`、`loopEnd = 148.99`）→ 独立 `musicBus` 增益 0.80。
+
+- 采样级无缝循环，不再有媒体元素重新起播的缝隙，也不依赖服务器是否支持 Range
+- `loopStart/loopEnd` 跳过首尾静音，循环长度 = **148.87s** 的音乐本体
+- 暂停时记下播放位置，继续时从该位置新建采样源续播；静音走 `musicBus` 增益斜坡
+- 取文件 / 解码失败只记一条警告，不抛异常，本局静音继续玩
+- `server.mjs` 同步补上真正的 Range 响应（206 / `Content-Range` / `bytes=-N` / 416），本地预览也能正确拖动进度
+
+**什么时候开始响**：第一次点击/按键解锁 AudioContext，但只有真正进入跑酷才播放 BGM；地图、介绍、教学、倒计时和结算不播，暂停保留进度、继续后续播。
+再点 ♪ 或按 M 静音，状态记在 `localStorage`。
 
 想核对转码文件，在本地预览中打开 `audio-signal.html`：它把两份文件都交给 WebAudio 解码，
-比对时长 / 采样率 / 声道 / 前 3 秒 RMS 与峰值，并确认两版响度接近、没有削波。
+比对时长 / 采样率 / 声道 / 前 3 秒 RMS 与峰值，并核对首尾静音是否正是 `loopStart/loopEnd` 要跳过的那一段。
 
 ## 移植了什么
 
@@ -95,21 +113,21 @@ PCM 16bit、单声道、44100Hz、约 **149.493 秒**）的网页转码。原始
 |---|---|
 | `index.html` | 入口（canvas + 全屏布局） |
 | `game.js` | 全部游戏逻辑与绘制 |
-| `audio.js` | Web Audio 程序化音效 + HTMLAudio 原曲循环 |
+| `audio.js` | Web Audio 程序化音效 + WebAudio 采样级循环 BGM |
 | `audio/bgm_normal.ogg` | Ogg Vorbis 转码（1.56MB，默认优先） |
 | `audio/bgm_normal.mp3` | MP3 转码（2.28MB，老内核回退） |
 | `data.js` | **自动导出**的关卡数据（来自 `godot/data/levels.json`，勿手改） |
 | `achievements.js` | 与 Godot 同步的 10 档本地机器人基准与 8 项成就数据 |
 | `selftest.js` | Node 端游戏自检：假 DOM 跑 `?selftest=1`，20 项覆盖换道/成键/多重集/交付/时间奖励/最快纪录/连关积分/撞墙滑停/难度爬坡/介绍页/按钮音效/排行榜/成就与页面返回 |
-| `audio-test.js` | Node 端音频自检：假 AudioContext / HTMLAudio，验证音效、格式选择（Ogg 优先 / MP3 回退）、播放/静音/暂停，并核对两份转码文件的头部、采样率、声道与时长（29 项） |
-| `audio-signal.html` | 手动核对页：WebAudio 解码两份转码，比对时长 / 采样率 / 声道 / 前 3 秒 RMS 与峰值 |
+| `audio-test.js` | Node 端音频自检：假 AudioContext / 假 fetch，验证音效、格式选择（Ogg 优先 / MP3 回退）、WebAudio 循环点与回绕、暂停续播、静音、解码/取文件失败降级，并核对两份转码文件的头部、采样率、声道与时长（37 项） |
+| `audio-signal.html` | 手动核对页：WebAudio 解码两份转码，比对时长 / 采样率 / 声道 / 前 3 秒 RMS 与峰值，并核对首尾静音与循环区 |
 | `server.mjs` | 零依赖本地预览服务器，支持 `--host` / `--port` 和音频文件长度响应头 |
 
 ## 自检
 
 ```bash
 node selftest.js       # 期望 20/20 passed
-node audio-test.js     # 期望 29/29 passed
+node audio-test.js     # 期望 37/37 passed
 ```
 
 页内调试定格（截图核对用）：`index.html?shot=menu|intro|countdown|play|pause|transition|lose|records|achievements`；换关可用 `&at=0` 或 `&at=78` 分别看初始与约 1.3 秒状态；排行榜可用 `&tab=level&level=N` 定格指定单关榜；`?shot=play&toast=achievement` 可核对 HUD 纯文字成就提示。

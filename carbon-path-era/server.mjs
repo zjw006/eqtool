@@ -37,10 +37,40 @@ const server = http.createServer(async (req, res) => {
     }
     const info = await stat(file);
     if (!info.isFile()) { res.writeHead(404); res.end("Not found"); return; }
+    const type = mime[path.extname(file)] || "application/octet-stream";
+    const size = info.size;
+
+    // 真正的 Range 支持：媒体元素靠它读文件末尾的 granule 来算时长 / 拖动进度。
+    // 之前只回 Accept-Ranges 却整包 200，浏览器会把时长按码率估算（149.5s 报成 136.2s），
+    // 循环点因此提前十几秒把尾巴切掉。
+    const range = req.headers.range;
+    const match = range && /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    if (match && (match[1] || match[2])) {
+      let start = match[1] === "" ? null : Number(match[1]);
+      let end = match[2] === "" ? null : Number(match[2]);
+      if (start === null) { start = Math.max(0, size - end); end = size - 1; }
+      else if (end === null || end >= size) { end = size - 1; }
+      if (start > end || start >= size) {
+        res.writeHead(416, { "Content-Range": `bytes */${size}` });
+        res.end();
+        return;
+      }
+      const body = await readFile(file);
+      res.writeHead(206, {
+        "Content-Type": type,
+        "Content-Length": end - start + 1,
+        "Content-Range": `bytes ${start}-${end}/${size}`,
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "no-store",
+      });
+      res.end(body.subarray(start, end + 1));
+      return;
+    }
+
     const body = await readFile(file);
     res.writeHead(200, {
-      "Content-Type": mime[path.extname(file)] || "application/octet-stream",
-      "Content-Length": info.size,
+      "Content-Type": type,
+      "Content-Length": size,
       "Accept-Ranges": "bytes",
       "Cache-Control": "no-store",
     });

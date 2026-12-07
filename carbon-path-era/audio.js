@@ -9,7 +9,7 @@
 const GameAudio = (() => {
   let ctx = null, master = null, comp = null, sfxBus = null, noiseBuf = null;
   let muted = false;
-  let musicOn = false, musicEl = null;
+  let musicOn = false;
   // 背景音：Godot 原曲是 12.9MB 的 44.1kHz 单声道 16bit PCM，网页里改放同一份母带的转码：
   // Ogg Vorbis（优先，1.6MB）与 MP3（Safari 等老内核回退，2.3MB）。
   const BGM_SOURCES = [
@@ -164,36 +164,106 @@ const GameAudio = (() => {
   }
 
   // ───────── 背景音：Godot 原曲的 Ogg / MP3 转码 ─────────
-  function ensureMusic() {
-    if (musicEl) return;
-    musicEl = new Audio(pickBgmUrl());
-    musicEl.loop = true;
-    musicEl.preload = "auto";
-    musicEl.volume = muted ? 0 : BGM_VOLUME;
+  // 用 WebAudio 解码后循环播放，而不是 <audio loop>：
+  // 1) 采样级无缝循环，不会在圈接处塞进媒体元素的重新起播空隙；
+  // 2) 不依赖服务器支持 HTTP Range —— 媒体元素读不到文件末尾的 granule 时会按码率估算时长
+  //    （实测把 149.5s 的曲子报成 136.2s，于是循环点提前 13 秒把尾巴切掉）；
+  // 3) 可以只循环音乐本体：文件首尾各有静音（0.12s / 0.50s），直接整段循环等于每圈静音 0.6 秒。
+  const BGM_LOOP_START = 0.12;
+  const BGM_LOOP_END = 148.99;
+  let bgmBuffer = null, bgmLoading = null, bgmSource = null, musicBus = null;
+  let bgmOffset = 0;      // 停播后保留的播放位置（相对循环区起点，秒）
+  let bgmStartedAt = 0;   // 本次起播的 ctx.currentTime
+
+  function ensureMusicBus() {
+    if (musicBus) return musicBus;
+    musicBus = ctx.createGain();
+    musicBus.gain.value = muted ? 0 : BGM_VOLUME;
+    musicBus.connect(ctx.destination);
+    return musicBus;
+  }
+
+  function decodeBgm(bytes) {
+    return new Promise((resolve, reject) => {
+      try {
+        const maybe = ctx.decodeAudioData(bytes, resolve, reject);
+        if (maybe && typeof maybe.then === "function") maybe.then(resolve, reject);
+      } catch (e) { reject(e); }
+    });
+  }
+
+  function loadBgm() {
+    if (bgmBuffer) return Promise.resolve(bgmBuffer);
+    if (bgmLoading) return bgmLoading;
+    bgmLoading = fetch(pickBgmUrl())
+      .then((res) => {
+        if (!res.ok) throw new Error(`BGM HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((bytes) => decodeBgm(bytes))
+      .then((buffer) => { bgmBuffer = buffer; return buffer; })
+      .catch((err) => { bgmLoading = null; throw err; });
+    return bgmLoading;
+  }
+
+  function loopRange() {
+    const dur = bgmBuffer ? bgmBuffer.duration : BGM_LOOP_END;
+    const start = Math.min(BGM_LOOP_START, Math.max(0, dur - 1));
+    const end = Math.min(BGM_LOOP_END, dur);
+    return { start, end, length: Math.max(0.1, end - start) };
+  }
+
+  function currentBgmTime() {
+    const r = loopRange();
+    const elapsed = bgmOffset + (bgmSource ? Math.max(0, ctx.currentTime - bgmStartedAt) : 0);
+    return r.start + (elapsed % r.length);
   }
 
   function startMusic() {
     init();
     if (!ctx || musicOn) return;
-    ensureMusic();
     musicOn = true;
-    musicEl.volume = muted ? 0 : BGM_VOLUME;
-    const playing = musicEl.play();
-    if (playing && typeof playing.catch === "function") {
-      playing.catch((err) => {
+    ensureMusicBus();
+    const begin = () => {
+      if (!musicOn || !bgmBuffer) return;
+      try {
+        const r = loopRange();
+        const src = ctx.createBufferSource();
+        src.buffer = bgmBuffer;
+        src.loop = true;
+        src.loopStart = r.start;
+        src.loopEnd = r.end;
+        src.connect(ensureMusicBus());
+        // 位置限制在循环区内，避免从尾部静音区起播
+        const at = ((bgmOffset % r.length) + r.length) % r.length;
+        src.start(0, r.start + at);
+        bgmStartedAt = ctx.currentTime;
+        bgmSource = src;
+      } catch (err) {
         musicOn = false;
-        // 无交互的调试定格会被浏览器拒绝自动播放；下次真实点击会重试，不当作运行错误。
-        if (!err || err.name !== "NotAllowedError") console.error("BGM 播放失败", err);
-      });
-    }
+        console.error("BGM 播放失败", err);
+      }
+    };
+    if (bgmBuffer) { begin(); return; }
+    loadBgm().then(begin, (err) => {
+      musicOn = false;
+      console.warn("BGM 解码失败，本局无背景乐", err);
+    });
   }
 
   function stopMusic(keepPosition = false) {
+    if (musicOn && bgmSource) {
+      // 暂停保留进度；退出地图、重进介绍或结算后，下次从头播放。
+      bgmOffset = keepPosition ? (ctx.currentTime - bgmStartedAt) + bgmOffset : 0;
+    } else {
+      bgmOffset = 0;
+    }
     musicOn = false;
-    if (!musicEl) return;
-    if (!musicEl.paused) musicEl.pause();
-    // 暂停续播保留进度；退出地图、重进介绍或结算后，下次从头播放。
-    if (!keepPosition) musicEl.currentTime = 0;
+    if (bgmSource) {
+      try { bgmSource.stop(); } catch (e) { /* 已停止 */ }
+      try { bgmSource.disconnect(); } catch (e) { /* 已断开 */ }
+      bgmSource = null;
+    }
   }
 
   // 保留原有关卡调用接口；采样原曲不再做合成升档。
@@ -201,7 +271,12 @@ const GameAudio = (() => {
 
   function setMuted(m) {
     muted = !!m;
-    if (musicEl) musicEl.volume = muted ? 0 : BGM_VOLUME;
+    if (musicBus) {
+      const t = now();
+      musicBus.gain.cancelScheduledValues(t);
+      musicBus.gain.setValueAtTime(musicBus.gain.value, t);
+      musicBus.gain.linearRampToValueAtTime(muted ? 0 : BGM_VOLUME, t + 0.12);
+    }
     if (!ctx) return;
     const t = now();
     master.gain.cancelScheduledValues(t);
@@ -212,12 +287,13 @@ const GameAudio = (() => {
 
   return { init, ui, hover, bond, full, deliver, impact, shatter, clear, tick, startMusic, stopMusic, setTier, setMuted, isMuted,
            get ready() { return !!ctx; },
-           get musicSrc() { return musicEl ? musicEl.src : ""; },
-           get musicLoop() { return musicEl ? musicEl.loop : false; },
-           get musicVolume() { return musicEl ? musicEl.volume : 0; },
-           get musicPaused() { return musicEl ? musicEl.paused : true; },
-           get musicTime() { return musicEl ? musicEl.currentTime : 0; },
-           get musicDuration() { return musicEl ? musicEl.duration : 0; } };
+           get musicSrc() { return pickBgmUrl(); },
+           get musicLoop() { return true; },
+           get musicVolume() { return musicBus ? musicBus.gain.value : 0; },
+           get musicPaused() { return !(musicOn && bgmSource); },
+           get musicTime() { return bgmBuffer ? currentBgmTime() : 0; },
+           get musicDuration() { return bgmBuffer ? loopRange().length : 0; },
+           get musicLoaded() { return !!bgmBuffer; } };
 })();
 
 window.GameAudio = GameAudio;

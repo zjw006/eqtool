@@ -54,7 +54,7 @@ draw(["载入中…（请通过本地 HTTP 预览打开）"]);
         decodeError = String(e && e.message || e);
       }
       const sizeMb = bytes.byteLength / 1048576;
-      let rms = 0, peak = 0;
+      let rms = 0, peak = 0, headSilence = 0, tailSilence = 0;
       if (buffer) {
         const data = buffer.getChannelData(0);
         const count = Math.min(data.length, Math.floor(buffer.sampleRate * 3));
@@ -65,8 +65,15 @@ draw(["载入中…（请通过本地 HTTP 预览打开）"]);
           peak = Math.max(peak, Math.abs(v));
         }
         rms = Math.sqrt(sum / Math.max(1, count));
+        // 首尾静音：音频循环时会变成每圈的空档，audio.js 用 loopStart/loopEnd 跳过
+        const SIL = 0.001;
+        let first = 0, last = data.length - 1;
+        while (first < data.length && Math.abs(data[first]) < SIL) first++;
+        while (last > 0 && Math.abs(data[last]) < SIL) last--;
+        headSilence = first / buffer.sampleRate;
+        tailSilence = (data.length - 1 - last) / buffer.sampleRate;
       }
-      probes.push({ f, head, buffer, sizeMb, rms, peak, decodeError });
+      probes.push({ f, head, buffer, sizeMb, rms, peak, decodeError, headSilence, tailSilence });
     }
 
     for (const p of probes) {
@@ -84,6 +91,9 @@ draw(["载入中…（请通过本地 HTTP 预览打开）"]);
       lines.push(`      ${name} 前 3 秒 RMS=${p.rms.toFixed(4)} PEAK=${p.peak.toFixed(4)}`);
       lines.push(p.rms > 0.005 ? `PASS ${name} 有实际声音信号` : `FAIL ${name} 接近静音`);
       lines.push(p.peak > 0.05 && p.peak <= 1 ? `PASS ${name} 峰值正常未削波` : `FAIL ${name} 峰值异常`);
+      lines.push(`      首静音 ${p.headSilence.toFixed(3)}s · 尾静音 ${p.tailSilence.toFixed(3)}s → 循环区 0.12–148.99s`);
+      const okLoop = p.headSilence < 0.2 && p.tailSilence < 0.6 && Math.abs(p.headSilence - 0.12) < 0.05 && Math.abs(p.tailSilence - 0.50) < 0.05;
+      lines.push(okLoop ? `PASS ${name} 首尾静音与 loopStart/loopEnd 补偿一致` : `FAIL ${name} 首尾静音超出补偿范围`);
     }
 
     const ready = probes.filter((p) => p.buffer);
