@@ -280,7 +280,7 @@ trigonometry-visualization/
   - **涂鸦界面（配图除外）**：卡片改成手绘感厚墨边 + 硬投影 + 不规则圆角，纸面横线底纹，标题卡右下角小火柴人涂鸦；地图路线加粗黑虚线
   - **按钮突出**：朗读（黄）/「这句会了」（浅绿→绿）/ 全文通读（白底厚边）统一 2.5px 墨边 + 3px 硬投影，按下有位移反馈；顶栏工具同款
   - **界面文字**：本地内置手写体 **霞鹜文楷 Lite**（`fonts/lxgw/`，97 个 woff2 分片共 3.9 MB，OFL 协议），正文/标题统一手写笔记风，离线可用；缺字体时回退楷体
-  - **MiniMax TTS**：音色 **`male-qn-badao`**（speed 0.95），逐句 mp3 + `manifest.js`；有音频播 mp3（逐句/全篇连播），无音频回退 Web Speech；换音色后正在全量重合成（约 20–30 分钟）
+  - **MiniMax TTS**：音色 **`female-shaonv`**，语速 0.80；每句在逗号/顿号/句号处插入 `<#秒#>` 停顿标记（逗号 0.30s、顿号 0.18s、句号 0.55s）做古诗词韵律，逐句 mp3 + `manifest.js`（72 篇 / 524 句全部完成，86 MB）；有音频播 mp3（逐句/全篇连播），无音频回退 Web Speech
   - 背诵进度存 `localStorage`（`manhua-progress-v1`），左上角 `← 返回书馆` 回语文页签；纯 HTML + 内联 CSS/JS、无外部依赖
   - 首页语文页签卡片数 4 → 5，模块总数 43 → 44；README 内容表、项目结构、i18n 说明同步
   - **备注**：AI 配图样张见 `.screenshots/seedream/` 与 `.screenshots/pilot/`

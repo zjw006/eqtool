@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>漫画文言文 · 原文 / 译注 / 漫画 对照</title>
+<link rel="stylesheet" href="fonts/lxgw/lxgw.css">
+<style>
+:root{
+  --paper:#f5efdf; --card:#fffdf6; --ink:#2b2622; --ink2:#5a524a;
+  --red:#b03a2e; --red-d:#8e2f24; --line:#e3d9c2; --blue:#3a6b8a; --green:#5a7d4f;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"LXGW WenKai Lite","LXGW WenKai","KaiTi","STKaiti","Noto Sans SC",system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+/* ===== 顶栏 ===== */
+.topbar{background:linear-gradient(160deg,#c0392b,#8e2f24);color:#fff;padding:0 16px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.topbar-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 0}
+.brand{background:#fff;color:var(--red);font-weight:900;font-size:20px;padding:4px 10px;border-radius:6px;letter-spacing:2px;transform:rotate(-1.5deg);box-shadow:2px 2px 0 rgba(0,0,0,.3)}
+.topbar h1{font-size:17px;margin:0;font-weight:700;letter-spacing:1px}
+.slogan{font-size:12px;opacity:.9;width:100%;border-top:1px dashed rgba(255,255,255,.35);padding-top:6px}
+.tools{margin-left:auto;display:flex;gap:8px}
+.tools button{font-family:inherit;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:5px 12px;font-size:13px;cursor:pointer}
+.tools button.on{background:#fff;color:var(--red);font-weight:700}
+.back-link{color:#fff;text-decoration:none;font-size:13px;border:1px solid rgba(255,255,255,.55);border-radius:6px;padding:4px 10px;background:rgba(255,255,255,.14);white-space:nowrap}
+.back-link:hover{background:#fff;color:var(--red)}
+/* ===== 布局 ===== */
+.layout{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:250px 1fr;gap:18px;padding:16px}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.sidebar{position:sticky;top:108px;align-self:start;max-height:calc(100vh - 130px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+@media(max-width:860px){.sidebar{position:static;max-height:none}}
+.side-title{font-size:13px;font-weight:800;color:#fff;background:var(--red);border-radius:5px;padding:3px 8px;margin:10px 0 6px}
+.side-title:first-child{margin-top:0}
+.pitem{display:flex;align-items:baseline;gap:6px;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:14px;line-height:1.4}
+.pitem:hover{background:#f3ecd8}
+.pitem.active{background:#f7e9d4;outline:2px solid var(--red)}
+.pitem .t{flex:1}
+.pitem .au{font-size:11px;color:var(--ink2)}
+.pitem .day{font-size:10px;color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 3px;white-space:nowrap}
+.pitem.done-tag .t::after{content:" ✓";color:var(--green);font-weight:700}
+.pitem.pending{opacity:.55;cursor:default}
+/* ===== 主区 ===== */
+.poem-head{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px;position:relative;overflow:hidden}
+.poem-head::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--red)}
+.poem-head h2{margin:0 0 4px;font-size:26px;letter-spacing:3px}
+.poem-head .meta{color:var(--ink2);font-size:13px}
+.poem-head .meta b{color:var(--red)}
+.plan-chip{display:inline-block;background:#fdf3e3;border:1px dashed var(--red);color:var(--red);font-size:12px;border-radius:6px;padding:2px 8px;margin-top:8px}
+.know-card{background:#fff8e8;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:14px}
+.know-card h3{margin:0 0 6px;font-size:14px;color:var(--red)}
+.know-card p{margin:4px 0;line-height:1.7}
+/* ===== 句卡 ===== */
+.line-card{display:grid;grid-template-columns:1fr 250px 1fr;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;align-items:center}
+@media(max-width:860px){.line-card{grid-template-columns:1fr}}
+.orig{font-size:23px;font-weight:700;line-height:1.7;letter-spacing:1px}
+.orig.vertical{writing-mode:vertical-rl;height:230px;font-size:21px;margin:0 auto}
+.frame{border:2.5px solid var(--ink);border-radius:8px;overflow:hidden;background:#fff;line-height:0}
+body.ink-mode .frame{border:none;border-radius:8px}
+.frame svg{width:100%;height:auto;display:block}
+.frame img.art{width:100%;height:auto;display:block;border-radius:3px}
+.recite .frame,body.recite .frame{display:none}
+.trans{font-size:15px;color:var(--ink2);line-height:1.75;border-left:3px solid var(--red);padding-left:12px}
+.trans .tip{display:block;margin-top:6px;font-size:12px;color:var(--red)}
+body.recite .trans,body.recite .frame{display:none}
+.mask{background:repeating-linear-gradient(45deg,#efe7d2,#efe7d2 8px,#e7ddc4 8px,#e7ddc4 16px);border-radius:8px;min-height:80px;display:flex;align-items:center;justify-content:center;color:#a89a7c;font-size:13px;cursor:pointer;letter-spacing:2px}
+body.recite .orig{cursor:pointer}
+.line-card.passed{outline:2px solid var(--green)}
+.pass-badge{position:absolute}
+.card-foot{display:flex;gap:8px;margin:2px 0 12px;justify-content:flex-end}
+.card-foot button{font-family:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 10px;cursor:pointer;color:var(--ink2)}
+.card-foot button.ok{border-color:var(--green);color:var(--green);font-weight:700}
+.card-foot button.say-btn{border-color:#c9d6dd;color:var(--blue)}
+.card-foot button.say-btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.quiz-bar button#qSay{border-color:var(--blue);color:var(--blue)}
+.quiz-bar button#qSay.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+body.no-tts .say-btn, body.no-tts #qSay{display:none}
+/* 印章 */
+.sealbox{position:absolute;right:14px;top:12px;width:34px;height:34px;background:var(--red);color:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;transform:rotate(6deg);box-shadow:1px 1px 3px rgba(0,0,0,.3);opacity:.92}
+.quiz-bar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.quiz-bar button{font-family:inherit;background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:6px 14px;font-size:14px;cursor:pointer}
+.quiz-bar button.on{background:var(--ink);color:var(--paper)}
+.fulltext{background:#fffdf6;border:1.5px dashed var(--line);border-radius:10px;padding:14px 18px;font-size:19px;line-height:2.1;letter-spacing:1px;margin-bottom:14px}
+.fulltext.hide p span{color:transparent;text-shadow:0 0 9px rgba(43,38,34,.85);user-select:none}
+.fulltext p{margin:0}
+.hidden-svg{position:absolute;width:0;height:0}
+/* ================= 竖屏优先 / 关卡地图 ================= */
+html,body{height:100%}
+body{padding:0;overscroll-behavior:none}
+.topbar{padding:0 12px;padding-top:env(safe-area-inset-top)}
+.topbar-inner{max-width:1080px;gap:10px}
+.slogan{display:none}
+.topbar h1{font-size:15px}
+@media(max-width:820px){
+  .brand{font-size:15px;padding:3px 8px;letter-spacing:1px;transform:none}
+  .topbar h1{display:none}
+  .tools button{padding:5px 9px;font-size:12px}
+  .back-link{font-size:12px;padding:4px 8px}
+}
+/* 读者页：自适应列宽 */
+.layout{display:block;max-width:1080px;margin:0 auto;padding:12px 14px calc(70px + env(safe-area-inset-bottom))}
+.sidebar{display:none}
+.poem-head{padding:14px 16px}
+.poem-head h2{font-size:clamp(21px,3.2vw,28px);letter-spacing:2px}
+.line-card{grid-template-columns:1fr;gap:10px;padding:12px;align-items:stretch}
+.orig{font-size:clamp(20px,2.4vw,25px);line-height:1.65}
+.orig.vertical{height:190px;font-size:19px}
+.frame{border:2px solid var(--ink);border-radius:6px;max-width:100%}
+.trans{font-size:clamp(14px,1.5vw,16px);line-height:1.7;border-left-width:2px;padding-left:10px}
+.card-foot{justify-content:flex-start;gap:10px}
+.card-foot button{padding:6px 12px;font-size:13px}
+.know-card{font-size:clamp(13px,1.4vw,15px);padding:12px 14px}
+.quiz-bar button{padding:8px 12px;font-size:14px}
+.fulltext{font-size:clamp(17px,2vw,20px);line-height:2}
+@media(min-width:900px){
+  .line-card{grid-template-columns:1fr 280px 1fr;align-items:center;gap:18px}
+  .frame{max-width:320px;justify-self:center}
+  .layout{padding:18px 24px 40px}
+}
+@media(min-width:640px) and (max-width:899px){
+  .line-card{grid-template-columns:1fr 1fr;align-items:center}
+  .orig-wrap{grid-column:1/-1}
+}
+/* 地图视图 */
+#mapView{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:linear-gradient(180deg,#f7f1e3,#efe5d0);overflow:hidden}
+body.reader #mapView{display:none}
+.map-head{background:linear-gradient(160deg,#c0392b,#8e2f24);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;box-shadow:0 2px 10px rgba(0,0,0,.22);flex:none}
+.map-head .row1{display:flex;align-items:center;gap:10px}
+.map-head h2{margin:0;font-size:18px;letter-spacing:1px}
+.map-head .prog{margin-left:auto;font-size:12px;opacity:.95;white-space:nowrap}
+.map-head a{color:#fff;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.55);border-radius:6px;padding:3px 8px;white-space:nowrap}
+/* 手写体标题 */
+.brand, .poem-head h2, .map-head h2, .map-chapter, .side-title, .know-card h3{
+  font-family:"LXGW WenKai Lite","LXGW WenKai","KaiTi","STKaiti",serif;
+  font-weight:900; letter-spacing:1.5px;
+}
+.map-head .sub{display:flex;gap:12px;font-size:11px;opacity:.82;margin-top:6px;flex-wrap:wrap}
+.map-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 0 100px}
+.map-inner{position:relative;width:min(calc(100% - 16px), 640px);margin:0 auto}
+.map-inner>svg{position:absolute;left:0;top:0;width:100%}
+.map-chapter{position:absolute;left:10px;transform:translateY(-50%);font:800 clamp(11px,1.3vw,13px)/1 "Noto Serif SC",serif;color:#8e2f24;letter-spacing:1px;background:rgba(255,253,246,.92);border:1px solid #e3d9c2;border-radius:999px;padding:5px 10px;z-index:2;box-shadow:0 1px 3px rgba(74,59,42,.12)}
+.lvl{position:absolute;transform:translate(-50%,-50%);width:clamp(46px,7vw,62px);height:clamp(46px,7vw,62px);border-radius:50%;border:2px solid #c3b493;background:#fffdf6;color:var(--ink);font-family:inherit;font-size:clamp(15px,1.8vw,18px);font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 6px rgba(74,59,42,.16);padding:0;z-index:3;transition:transform .15s}
+.lvl:active{transform:translate(-50%,-50%) scale(.94)}
+.lvl .d{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:9px;background:var(--red);color:#fff;border-radius:999px;padding:1px 5px;font-weight:700;line-height:1.5;letter-spacing:.5px}
+.lvl .nm{position:absolute;top:50%;transform:translateY(-50%);font-size:11.5px;font-weight:600;color:#4a3f33;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+.lvl.right .nm{left:64px}
+.lvl.left .nm{right:64px;text-align:right}
+.lvl.done{background:linear-gradient(160deg,#ffe9a8,#f2c14e);border-color:#c08a1e;color:#5a3a00}
+.lvl.done::after{content:"✓";position:absolute;right:-3px;top:-3px;width:19px;height:19px;border-radius:50%;background:#5a7d4f;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.lvl.part{border-color:var(--red);box-shadow:0 0 0 4px rgba(176,58,46,.14)}
+.lvl.cur{outline:3px solid rgba(176,58,46,.40);outline-offset:3px}
+.map-tip{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;font-size:11px;color:#8b7c63;z-index:2;white-space:nowrap}
+/* 火柴人画框 */
+/* ================= 火柴人涂鸦界面（配图除外） ================= */
+body{
+  background:
+    radial-gradient(circle at 18% 8%, rgba(176,58,46,.05), transparent 42%),
+    radial-gradient(circle at 82% 92%, rgba(58,107,138,.05), transparent 40%),
+    repeating-linear-gradient(0deg, rgba(43,38,34,.035) 0 1px, transparent 1px 26px),
+    var(--paper);
+}
+.poem-head, .know-card, .line-card, .fulltext, .map-head, .map-chapter{
+  border:2.5px solid var(--ink) !important;
+  border-radius:16px 10px 18px 8px / 10px 18px 8px 16px !important;
+  box-shadow:4px 4px 0 rgba(43,38,34,.88);
+  background:#fffdf6;
+}
+.poem-head::after{
+  content:""; position:absolute; right:12px; bottom:8px; width:44px; height:54px; opacity:.45;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 50'%3E%3Cg fill='none' stroke='%232b2622' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='20' cy='9' r='5'/%3E%3Cpath d='M20 14v15M20 19l-9 6M20 19l9 6M20 29l-7 12M20 29l7 12'/%3E%3C/g%3E%3C/svg%3E") no-repeat center/contain;
+}
+.topbar{border-bottom:3px solid var(--ink);box-shadow:0 4px 0 rgba(43,38,34,.85)}
+.topbar .tools button{
+  background:#fffdf6 !important; color:var(--ink) !important;
+  border:2px solid var(--ink) !important;
+  box-shadow:2px 2px 0 var(--ink);
+  font-weight:800; border-radius:10px 6px 10px 6px / 6px 10px 6px 10px;
+}
+.topbar .tools button.on{background:#ffe066 !important}
+.topbar .tools button:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.back-link{border:2px solid var(--ink) !important;color:var(--ink) !important;background:#fffdf6 !important;box-shadow:2px 2px 0 var(--ink);font-weight:800}
+.poem-head h2{font-weight:900}
+.sealbox{border:2px solid var(--ink);box-shadow:2px 2px 0 rgba(43,38,34,.85)}
+.quiz-bar button{
+  border:2.5px solid var(--ink) !important; background:#fffdf6;
+  box-shadow:3px 3px 0 rgba(43,38,34,.9);
+  font-weight:900; border-radius:12px 8px 12px 8px / 8px 12px 8px 12px;
+  padding:10px 14px; color:var(--ink);
+}
+.quiz-bar button.on{background:var(--ink);color:var(--paper)}
+.quiz-bar button#qSay{background:#ffe066}
+.card-foot button{
+  border:2.5px solid var(--ink) !important; background:#fffdf6;
+  box-shadow:2px 2px 0 rgba(43,38,34,.9);
+  font-weight:900; font-size:14px; padding:8px 14px;
+  border-radius:10px 7px 10px 7px / 7px 10px 7px 10px; color:var(--ink);
+}
+.card-foot button.say-btn{background:#ffe066}
+.card-foot button[data-lk]{background:#dff0d0}
+.card-foot button[data-lk].ok{background:#5a7d4f;color:#fff}
+.card-foot button:active{transform:translate(2px,2px);box-shadow:0 0 0 rgba(43,38,34,.9)}
+.lvl{
+  border-width:2.5px !important; box-shadow:3px 3px 0 rgba(43,38,34,.85) !important;
+  border-radius:50% !important;
+}
+.lvl.has-thumb{padding:0;overflow:visible;background:#fffdf6}
+.lvl .thumb{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.lvl.has-thumb .day-badge{position:absolute;left:-2px;bottom:-2px;background:var(--ink);color:#fff;font-size:9px;line-height:1.4;border-radius:999px;padding:1px 5px;font-weight:800}
+.map-chapter{box-shadow:3px 3px 0 rgba(43,38,34,.85)}
+.map-head{border:0 !important;border-bottom:3px solid var(--ink) !important;border-radius:0 !important;box-shadow:0 4px 0 rgba(43,38,34,.85);background:linear-gradient(160deg,#c0392b,#8e2f24) !important;color:#fff}
+#mapView{background:repeating-linear-gradient(0deg, rgba(43,38,34,.03) 0 1px, transparent 1px 26px), var(--paper)}
+.map-inner>svg polyline:first-child{stroke:#2b2622 !important;opacity:.55 !important}
+
+
+</style>
+</head>
+<body class="comic-mode">
+<svg class="hidden-svg" aria-hidden="true"><defs>
+<filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter>
+<filter id="rough2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5"/></filter>
+</defs></svg>
+<header class="topbar"><div class="topbar-inner">
+  <a class="back-link" href="./index.html?subject=chinese">← 返回书馆</a>
+  <span class="brand">漫画文言文</span>
+  <h1>原文 · 译注 · 漫画　对照着看，更好懂</h1>
+  <div class="tools">
+    <button id="btnMap">🗺 关卡</button>
+    <button id="btnRecite">背诵模式</button>
+    <button id="btnInk">水墨画风</button>
+    <button id="btnVert">竖排原文</button>
+  </div>
+  <div class="slogan">读一句原文 → 看一句译注 → 再看对应漫画，弄懂句子在说什么　·　配套《72 天背诵计划》</div>
+</div></header>
+<div id="mapView">
+  <div class="map-head">
+    <div class="row1">
+      <a href="./index.html?subject=chinese">← 书馆</a>
+      <h2>背诵关卡地图</h2>
+      <span class="prog" id="mapProg">0 / 72</span>
+    </div>
+    <div class="sub"><span>72 关 · 《诗经》到《滕王阁序》</span><span>点关卡进入</span></div>
+  </div>
+  <div class="map-scroll"><div class="map-inner" id="mapInner"></div></div>
+</div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main id="main"></main>
+</div>
+<script src="audio/tts/manifest.js"></script>
+<script src="poems/art-manifest.js"></script>
+<script>
+
+/* ================= 目录（72 篇 + 背诵计划天数） ================= */
+const CATALOG = [
+["静女","《诗经》","1","shi"],["无衣","《诗经·秦风》","2","shi"],["涉江采芙蓉","《古诗十九首》","3","shi"],
+["短歌行","曹操","4","shi"],["归园田居·其一","陶渊明","5","shi"],["拟行路难·其四","鲍照","6","shi"],["山居秋暝","王维","7","shi"],
+["《论语》十二章","孔子门人","8","wen"],["大学之道","《礼记》","9","wen"],["《老子》八章","老子","10","wen"],["中庸（节选）","子思","11","wen"],
+["虞美人","李煜","12","shi"],["声声慢","李清照","13","shi"],["鹊桥仙","秦观","14","shi"],
+["礼运（大道之行也）","《礼记》","15","wen"],["《孟子》一则","孟子","16","wen"],["季氏将伐颛臾","《论语》","17","wen"],
+["望海潮","柳永","18","shi"],["桂枝香·金陵怀古","王安石","19","shi"],["苏幕遮","周邦彦","20","shi"],["书愤","陆游","21","shi"],
+["离骚（节选）","屈原","22","shi"],["菩萨蛮（小山重叠金明灭）","温庭筠","23","shi"],["锦瑟","李商隐","24","shi"],["春江花月夜","张若虚","25","shi"],
+["贺新郎（国脉微如缕）","刘克庄","26","shi"],["登快阁","黄庭坚","27","shi"],["江城子·乙卯正月二十日夜记梦","苏轼","28","shi"],
+["蜀道难","李白","29","shi"],["将进酒","李白","30","shi"],["梦游天姥吟留别","李白","31","shi"],["师说","韩愈","32","wen"],
+["朝天子·咏喇叭","王磐","33","shi"],["扬州慢","姜夔","34","shi"],["临安春雨初霁","陆游","35","shi"],
+["蜀相","杜甫","36","shi"],["客至","杜甫","37","shi"],["登高","杜甫","38","shi"],["登岳阳楼","杜甫","39","shi"],
+["答司马谏议书","王安石","40","wen"],["五代史伶官传序","欧阳修","41","wen"],["谏太宗十思疏","魏征","42","wen"],
+["陈情表","李密","43","wen"],["归去来兮辞","陶渊明","44","wen"],["兰亭集序","王羲之","45","wen"],["滕王阁序","王勃","46","wen"],
+["念奴娇·赤壁怀古","苏轼","47","shi"],["永遇乐·京口北固亭怀古","辛弃疾","48","shi"],["青玉案·元夕","辛弃疾","49","shi"],
+["逍遥游（节选）","《庄子》","50","wen"],["谏逐客书","李斯","51","wen"],["过秦论（上）","贾谊","52","wen"],["阿房宫赋","杜牧","53","wen"],
+["赤壁赋","苏轼","54","shi"],["琵琶行（并序）","白居易","55","shi"],["燕歌行","高适","56","shi"],
+["李凭箜篌引","李贺","57","shi"],["六国论","苏洵","58","wen"],["项脊轩志","归有光","59","wen"],["种树郭橐驼传","柳宗元","60","wen"],
+["石钟山记","苏轼","61","wen"],["登泰山记","姚鼐","62","wen"],["念奴娇·过洞庭","张孝祥","63","shi"],
+["黄冈竹楼记","王禹偁","64","wen"],["上枢密韩太尉书","苏辙","65","wen"],["劝学","《荀子》","66","wen"],
+["报任安书（节选）","司马迁","67","wen"],["屈原列传（节选）","司马迁","68","wen"],["长亭送别（端正好）","王实甫","69","shi"],
+["古代文论选段","诸家","70","wen"],["子路、曾皙、冉有、公西华侍坐","《论语》","71","wen"],["菩萨蛮·书江西造口壁","辛弃疾","72","shi"]
+];
+
+/* ================= 已完成的 12 篇（句级原文+译注+漫画意象） ================= */
+const POEMS = {
+jingnv:{t:"静女",au:"《诗经·邶风》",day:1,
+bg:"爱情诗。男子回忆与心上人在城墙角约会：姑娘故意躲藏，急得他挠头打转；姑娘送他红管笔和茅茅草芽，他觉得美得不得了——其实不是草美，是送草的人美。",
+kp:["『爱而不见』的『爱』通『薆』，隐藏；『见』通『现』，出现。","『说怿女美』：『说』通『悦』；『女』通『汝』，指彤管。","『自牧归荑』：『归』通『馈』，赠送。","默写常考：爱而不见，搔首踟蹰。"],
+lines:[
+{t:"静女其姝，俟我于城隅。",y:"娴静的姑娘真漂亮，约我在城墙角等我。",img:["woman","wall"],art:"poems/jingnv/01.webp"},
+{t:"爱而不见，搔首踟蹰。",y:"她故意躲起来不肯露面，急得我挠着头来回打转。",img:["scratch","wall"],art:"poems/jingnv/02.webp"},
+{t:"静女其娈，贻我彤管。",y:"娴静的姑娘真美好，送给我一支红管笔。",img:["woman","pen"],art:"poems/jingnv/03.webp"},
+{t:"彤管有炜，说怿女美。",y:"红笔闪闪发亮，我打心底喜爱你的美。",img:["pen","heart"],art:"poems/jingnv/04.webp"},
+{t:"自牧归荑，洵美且异。",y:"她从郊外采来白茅草芽送给我，确实又美又稀奇。",img:["grass","heart"],art:"poems/jingnv/05.webp"},
+{t:"匪女之为美，美人之贻。",y:"并不是这草有多美，只因为是美人送的啊。",img:["heart","woman"],art:"poems/jingnv/06.webp"}]},
+
+wuyi:{t:"无衣",au:"《诗经·秦风》",day:2,
+bg:"战歌。秦军出征前，战士们互相打气：谁说没衣裳？我跟你合穿！君王起兵了，修好武器，同仇敌忾一起上战场。全诗三章，只换几个字，一遍比一遍激昂。",
+kp:["『与子同泽』『泽』通『襗』，贴身内衣。","『修我甲兵』『兵』指兵器。","重章叠句：三章结构相同，只换『袍/泽/裳』『戈矛/矛戟/甲兵』。","默写常考：岂曰无衣？与子同袍。"],
+lines:[
+{t:"岂曰无衣？与子同袍。",y:"谁说没有衣裳？我和你同穿一件战袍。",img:["coat"]},
+{t:"王于兴师，修我戈矛。与子同仇！",y:"君王起兵打仗，修好我的戈和矛，与你同仇敌忾！",img:["ge","flag"]},
+{t:"岂曰无衣？与子同泽。",y:"谁说没有衣裳？我和你同穿一件贴身内衣。",img:["coat"]},
+{t:"王于兴师，修我矛戟。与子偕作！",y:"修好我的矛和戟，与你一同奋起作战！",img:["ji","spear"]},
+{t:"岂曰无衣？与子同裳。",y:"谁说没有衣裳？我和你同穿一件下裙。",img:["coat"]},
+{t:"王于兴师，修我甲兵。与子偕行！",y:"修好铠甲和兵器，与你一起奔赴战场！",img:["armor","march"]}]},
+
+xiejiang:{t:"涉江采芙蓉",au:"《古诗十九首》",day:3,
+bg:"游子思乡诗。过江采莲花想送给心上人，可人在远方；回头望故乡，路茫茫看不到头。相爱却要分离，只能忧伤到老。",
+kp:["芙蓉：荷花。","『遗』读 wèi，赠送。","默写常考：同心而离居，忧伤以终老。"],
+lines:[
+{t:"涉江采芙蓉，兰泽多芳草。",y:"我趟过江水去采莲花，兰草沼泽里到处长满芳草。",img:["boat","lotus"]},
+{t:"采之欲遗谁？所思在远道。",y:"采了想送给谁呢？思念的人在那遥远的路上。",img:["lotus","road"]},
+{t:"还顾望旧乡，长路漫浩浩。",y:"回头望望故乡，归乡的路茫茫无尽头。",img:["manback","road"]},
+{t:"同心而离居，忧伤以终老。",y:"两心相爱却分居两地，只能怀着忧伤直到老去。",img:["heart","moon"]}]},
+
+duange:{t:"短歌行",au:"曹操",day:4,
+bg:"赤壁大战前夕，曹操宴请部下：人生太短，贤才难得——『月明星稀，乌鹊南飞』用乌鹊绕树比喻贤士在乱世中找不到归宿，最后周公一典点题：我愿像周公那样礼贤下士，让天下人心归附。",
+kp:["『杜康』代指酒。","『青青子衿』出自《诗经·郑风》，青衿=读书人衣领，这里代指贤才。","『周公吐哺』：周公吃饭时听说贤士来，把饭吐出来去接见。","默写常考：山不厌高，海不厌深。周公吐哺，天下归心。"],
+lines:[
+{t:"对酒当歌，人生几何？",y:"一边喝酒一边高歌，人生短促能有多少时日？",img:["cup","note"]},
+{t:"譬如朝露，去日苦多。",y:"好比早晨的露水，逝去的日子实在太多。",img:["dew","sun"]},
+{t:"慨当以慷，忧思难忘。何以解忧？唯有杜康。",y:"歌声慷慨激昂，心中的忧思难以忘怀。靠什么排解？只有酒。",img:["manthink","winejar"]},
+{t:"青青子衿，悠悠我心。但为君故，沉吟至今。",y:"你们这些读书人，让我思念不断。正是因为你们的缘故，我低吟沉思到如今。",img:["hat","heart"]},
+{t:"呦呦鹿鸣，食野之苹。我有嘉宾，鼓瑟吹笙。",y:"鹿群呦呦鸣叫，在原野吃艾蒿。我一旦有了贤才嘉宾，就弹瑟吹笙来款待。",img:["deer","zither"]},
+{t:"明明如月，何时可掇？",y:"贤才像那明亮的月亮，什么时候才能摘取（得到）呢？",img:["moon","star"]},
+{t:"忧从中来，不可断绝。",y:"忧愁从心底涌出，怎么也断不了。",img:["cloud","heart"]},
+{t:"越陌度阡，枉用相存。",y:"贤才们穿过纵横的小路，屈尊来探望我。",img:["field","walker"]},
+{t:"契阔谈䜩，心念旧恩。",y:"久别重逢，畅饮欢谈，心中感念旧日的情谊。",img:["duo","cup"]},
+{t:"月明星稀，乌鹊南飞。",y:"月光明亮星光稀疏，乌鸦向南飞去。",img:["moon","crow"]},
+{t:"绕树三匝，何枝可依？",y:"绕着树飞了三圈，哪根树枝可以栖息？——贤士在乱世无处安身。",img:["tree","crow"]},
+{t:"山不厌高，海不厌深。",y:"山不嫌自己高，海不嫌自己深（我都想要更多贤才）。",img:["mountain","water"]},
+{t:"周公吐哺，天下归心。",y:"我愿像周公那样礼贤下士，让天下人心都归向我。",img:["manwave","trio"]}]},
+
+guiyuan:{t:"归园田居·其一",au:"陶渊明",day:5,
+bg:"陶渊明辞官归隐的自白：我天生不是做官的料，误落尘网三十年；现在像笼中鸟回到树林、池里鱼回到深潭，守着拙朴的心回到田园。全诗白描村落烟火，是『田园诗』的祖师爷。",
+kp:["『羁鸟恋旧林』比喻诗人在官场受束缚。","『守拙』：守住愚拙的本性，不投机。","『樊笼』比喻官场。","默写常考：羁鸟恋旧林，池鱼思故渊。"],
+lines:[
+{t:"少无适俗韵，性本爱丘山。",y:"从小没有适应世俗的气韵，天性本来就热爱山川田园。",img:["hat","mountain"]},
+{t:"误落尘网中，一去三十年。",y:"错误地落进尘世的罗网，一离开就是三十年。",img:["net","road"]},
+{t:"羁鸟恋旧林，池鱼思故渊。",y:"笼中的鸟眷恋旧日的树林，池里的鱼思念从前的深潭。",img:["cage","bird"]},
+{t:"开荒南野际，守拙归园田。",y:"到南边的原野去开荒，守住拙朴的心，回归田园。",img:["hoe","fence"]},
+{t:"方宅十余亩，草屋八九间。",y:"宅地周围十余亩，茅草屋有八九间。",img:["house","fence"]},
+{t:"榆柳荫后檐，桃李罗堂前。",y:"榆树柳树遮蔽着后檐，桃树李树罗列在堂前。",img:["tree","plumflower"]},
+{t:"暧暧远人村，依依墟里烟。",y:"远处村落影影绰绰，村里的炊烟袅袅升起。",img:["village","smoke"]},
+{t:"狗吠深巷中，鸡鸣桑树颠。",y:"狗在深巷里叫，鸡在桑树顶上鸣。",img:["dog","alley"]},
+{t:"户庭无尘杂，虚室有余闲。",y:"门庭里没有尘俗杂事，空空的屋子装得下满满的悠闲。",img:["broom","cloud"]},
+{t:"久在樊笼里，复得返自然。",y:"长久关在笼子里，如今总算回归自然了。",img:["cage","mountain"]}]},
+
+shanju:{t:"山居秋暝",au:"王维",day:7,
+bg:"王维隐居终南山下辋川别业时所作：空山新雨、明月清泉、浣女归舟，一幅有声有色的山村秋夜图，最后一句反用《楚辞》——秋色虽美，王孙公子自可留下。",
+kp:["『暝』：日落，傍晚。","『竹喧归浣女』倒装：浣女归而竹喧。","『随意春芳歇，王孙自可留』反用《楚辞·招隐士》『王孙兮归来，山中兮不可以久留』。","默写常考：明月松间照，清泉石上流。"],
+lines:[
+{t:"空山新雨后，天气晚来秋。",y:"空旷的山中刚下过雨，傍晚的天气已带秋意。",img:["mountain","rain"]},
+{t:"明月松间照，清泉石上流。",y:"明月透过松林洒下清光，清泉在山石上淙淙流淌。",img:["moon","pine"]},
+{t:"竹喧归浣女，莲动下渔舟。",y:"竹林里传来喧闹声，是洗衣的姑娘回来了；荷叶摇动，是渔舟顺流而下。",img:["bamboo","woman"]},
+{t:"莲动下渔舟。随意春芳歇，王孙自可留。",y:"春日的芳华随它消散吧，秋色如此美好，王孙公子自可以留下来。",img:["lotus","boat"]}]},
+
+yumei:{t:"虞美人",au:"李煜",day:12,
+bg:"李煜被俘到北宋都城汴京后写的绝命词：春花秋月年年有，可亡国之人日子什么时候是个头？小楼东风、故国月明，栏杆还在，人却老了。最后一句把愁比作一江春水，成为千古绝唱——写完后不久他就被毒死了。",
+kp:["『虞美人』词牌名。","『了』：了结，完结。","『朱颜』：红颜，这里也指故国的宫殿。","结句比喻：愁→一江春水（数量、动态、绵长）。","默写常考：问君能有几多愁？恰似一江春水向东流。"],
+lines:[
+{t:"春花秋月何时了？往事知多少。",y:"春花年年开、秋月年年圆，什么时候才能了结？往事又知道有多少！",img:["plumflower","moon"]},
+{t:"小楼昨夜又东风，故国不堪回首月明中。",y:"小楼昨夜又刮起东风，在这明月夜里，故国已不忍回首。",img:["tower","wind"]},
+{t:"雕栏玉砌应犹在，只是朱颜改。",y:"精美的栏杆、玉石的台阶应该还在，只是朱红的面容已经改变（国家已亡）。",img:["railing","mirror"]},
+{t:"问君能有几多愁？恰似一江春水向东流。",y:"要问你心中有多少哀愁？正像那一江春水，滔滔向东流去，无穷无尽。",img:["question","water"]}]},
+
+shengsheng:{t:"声声慢",au:"李清照",day:13,
+bg:"李清照晚年名作。靖康之变后丈夫去世、金石书画散失，一个人在秋日黄昏里：寻寻觅觅却冷冷清清，淡酒敌不过急风，北雁南飞正是旧时相识，满地残菊无人来摘。十四个叠字开篇，把孤独写到极致。",
+kp:["十四个叠字：寻寻觅觅，冷冷清清，凄凄惨惨戚戚。","『将息』：休养、休息。","『梧桐更兼细雨』：引温庭筠『梧桐树，三更雨』。","默写常考：寻寻觅觅……怎一个愁字了得！"],
+lines:[
+{t:"寻寻觅觅，冷冷清清，凄凄惨惨戚戚。",y:"寻啊寻，找啊找，空空荡荡、冷冷清清，凄凄惨惨，悲悲戚戚。",img:["eye","wind"]},
+{t:"乍暖还寒时候，最难将息。",y:"忽暖忽寒的时节，最难保养休息。",img:["sun","snow"]},
+{t:"三杯两盏淡酒，怎敌他、晚来风急！",y:"喝上三杯两盏淡酒，怎能抵挡得住傍晚那急急的风！",img:["cup","wind"]},
+{t:"雁过也，正伤心，却是旧时相识。",y:"大雁飞过，正在伤心，那雁却是从前就相识的（北方旧物，勾起故国之思）。",img:["goose","heart"]},
+{t:"满地黄花堆积，憔悴损，如今有谁堪摘？",y:"满地菊花堆积，枯萎凋零，如今还有谁来摘取欣赏？",img:["chrysanthemum","fallleaf"]},
+{t:"守着窗儿，独自怎生得黑！",y:"独自守着窗户，怎么才能熬到天黑啊！",img:["window","mansolo"]},
+{t:"梧桐更兼细雨，到黄昏、点点滴滴。",y:"梧桐树上又加上绵绵细雨，到黄昏时还点点滴滴下个不停。",img:["wutong","rain"]},
+{t:"这次第，怎一个愁字了得！",y:"这般光景，一个『愁』字又怎能概括得了！",img:["qiu","rain"]}]},
+
+queqiao:{t:"鹊桥仙",au:"秦观",day:14,
+bg:"咏牛郎织女七夕相会。不同于一般爱情诗的哀伤，秦观说：金风玉露般短暂而珍贵的相逢，胜过人间无数平凡的相守；两情若真长久，何必在乎朝夕相伴？结尾翻出新意，成为爱情观的名句。",
+kp:["『银汉』：银河。","『金风玉露』：秋风白露，指七夕。","『忍顾』：怎么忍心回头看。","『朝朝暮暮』语出宋玉《高唐赋》。","默写常考：两情若是久长时，又岂在朝朝暮暮。"],
+lines:[
+{t:"纤云弄巧，飞星传恨，银汉迢迢暗度。",y:"纤细的云彩织出巧妙的图案，流星飞过传递着离恨，牛郎织女悄悄渡过遥远的银河相会。",img:["cloud2","meteor"]},
+{t:"金风玉露一相逢，便胜却人间无数。",y:"秋风白露中这一次相逢，便胜过人间无数的平庸相守。",img:["wind","dew"]},
+{t:"柔情似水，佳期如梦，忍顾鹊桥归路！",y:"温柔的情意像水一样绵长，美好的时光像梦一样短暂，怎么忍心回头去看那鹊桥的归路！",img:["water","bridge"]},
+{t:"两情若是久长时，又岂在朝朝暮暮。",y:"两人的感情如果真正长久，又何必在乎是不是朝夕相处呢？",img:["heart","sunmoon"]}]},
+
+jinse:{t:"锦瑟",au:"李商隐",day:24,
+bg:"李商隐最难懂也最动人的诗：锦瑟五十弦，一弦一柱都牵动对逝去年华的追忆。庄生梦蝶、望帝化鹃、沧海珠泪、蓝田玉烟——四个迷离的意象，写给亡妻？写自己一生？千年聚讼，但『此情可待成追忆，只是当时已惘然』人人共鸣。",
+kp:["『瑟』本二十五弦，『五十弦』含断弦之痛（一说）。","『可待』：岂待，何待。","四个典故：庄周梦蝶、望帝化鹃、鲛人泣珠、蓝田生烟。","默写常考：沧海月明珠有泪，蓝田日暖玉生烟。"],
+lines:[
+{t:"锦瑟无端五十弦，一弦一柱思华年。",y:"锦瑟没来由地有五十根弦，每一根弦、每一个柱，都让我思念逝去的年华。",img:["zither","string"]},
+{t:"庄生晓梦迷蝴蝶，望帝春心托杜鹃。",y:"庄周拂晓梦见自己化作蝴蝶，望帝把一片春心寄托给杜鹃鸟的啼鸣。",img:["butterfly","cuckoo"]},
+{t:"沧海月明珠有泪，蓝田日暖玉生烟。",y:"沧海明月下，珍珠像含着泪水；蓝田暖日里，美玉升起朦胧的烟霭。",img:["moon","dew"]},
+{t:"此情可待成追忆，只是当时已惘然。",y:"这份感情岂是到今天才追忆？就在当时，我就已经迷惘怅然了。",img:["manthink","fog"]}]},
+
+shufen:{t:"书愤",au:"陆游",day:21,
+bg:"陆游晚年重提壮心：年轻时哪里知道世事艰难，北望中原，收复的豪气如山；楼船雪夜、铁马秋风，那是当年在瓜洲渡、大散关的战斗岁月。如今镜中两鬓已斑，只有诸葛亮的《出师表》还在——千载之下，谁能与我比肩？",
+kp:["『书愤』：书写愤懑。","『楼船』两句回忆宋金战事中的胜利时刻（瓜洲渡、大散关）。","『塞上长城』：用檀道济自比万里长城的典故。","『伯仲』：兄弟，引申为不相上下。","默写常考：楼船夜雪瓜洲渡，铁马秋风大散关。"],
+lines:[
+{t:"早岁那知世事艰，中原北望气如山。",y:"年轻时哪里知道世事如此艰难，北望中原，收复失地的豪气如山一般高。",img:["man","mountain"]},
+{t:"楼船夜雪瓜洲渡，铁马秋风大散关。",y:"雪夜里楼船战舰巡守瓜洲渡口，秋风中铁甲战马驰骋大散关。",img:["boat","snow"]},
+{t:"塞上长城空自许，镜中衰鬓已先斑。",y:"空自期许要做守边的长城，可对镜一看，衰弱的鬓发已经斑白。",img:["greatwall","mirror"]},
+{t:"出师一表真名世，千载谁堪伯仲间！",y:"诸葛亮的《出师表》真正名传后世，千年之间，谁能和他相提并论呢！",img:["scroll","mountain"]}]},
+
+linan:{t:"临安春雨初霁",au:"陆游",day:35,
+bg:"陆游晚年客居临安（杭州）时作：世态人情淡薄如纱，谁让我骑着马客居京城？小楼听雨、深巷卖花——江南春色越美，越显出诗人壮志难酬的无聊；好在清明前还赶得及回家。",
+kp:["『霁』：雨后天晴。","『矮纸』：短纸。","『分茶』：点茶时的一种茶艺。","与《书愤》同为陆游名篇，但情调一闲一愤，常对比考查。","默写常考：小楼一夜听春雨，深巷明朝卖杏花。"],
+lines:[
+{t:"世味年来薄似纱，谁令骑马客京华。",y:"近年来世态人情淡薄得像一层纱，是谁让我骑着马客居这京城临安？",img:["fog","horse"]},
+{t:"小楼一夜听春雨，深巷明朝卖杏花。",y:"小楼里听了一整夜春雨，明日清晨深巷中就该有人叫卖杏花了。",img:["tower","rain"]},
+{t:"矮纸斜行闲作草，晴窗细乳戏分茶。",y:"在短纸上歪歪斜斜地写着草书，雨晴的窗边，看茶沫细白、玩着分茶的游戏。",img:["paper","tea"]},
+{t:"素衣莫起风尘叹，犹及清明可到家。",y:"不要叹息白衣会被京城的尘土染污，还来得及在清明之前回到家乡。",img:["coat","gate"]}]}
+};
+
+/* ================= 补充篇目 · 第 1 批（4 首） ================= */
+Object.assign(POEMS, {
+niluxingnan:{t:"拟行路难·其四",au:"鲍照",day:6,
+bg:"鲍照《拟行路难》十八首里最有名的一首。以「泻水置平地」起兴：水往哪里流由地势决定，人走哪条路由门第决定——寒门才士在门阀制度下的愤懑与无奈，最后一句「吞声踯躅不敢言」把不敢说的压抑写到了顶。",
+kp:["「泻水置平地」以水喻人：流向由地势决定，暗喻门第决定命运。","「安能行叹复坐愁」互文，行、坐都愁。","「吞声踯躅」吞声：忍住哭声；踯躅：徘徊不前。","默写常考：心非木石岂无感？吞声踯躅不敢言。"],
+lines:[
+{t:"泻水置平地，各自东西南北流。",y:"把水倒在平地上，水就向东西南北各自流去。",img:["water","road"]},
+{t:"人生亦有命，安能行叹复坐愁！",y:"人生也各有命运，怎能走着叹气、坐着发愁！",img:["manthink","road"]},
+{t:"酌酒以自宽，举杯断绝歌路难。",y:"喝酒来自我宽解，举起杯却唱不出《行路难》。",img:["winejar","cup"]},
+{t:"心非木石岂无感？吞声踯躅不敢言。",y:"人心不是木石，怎能没有感触？只能忍气吞声、徘徊不敢说。",img:["heart","manback"]}]},
+
+pusaman:{t:"菩萨蛮（小山重叠金明灭）",au:"温庭筠",day:23,
+bg:"温庭筠「花间词」的代表作。写女子晨起梳妆：屏风、鬓云、蛾眉、镜花、绣罗襦，一层层铺陈，最后「双双金鹧鸪」反衬人的孤独——成双的是鸟，不是人。",
+kp:["「小山」指屏风上的山景（一说指眉样）。","「鬓云欲度香腮雪」鬓发如云、面颊如雪：比喻兼借代。","「新帖绣罗襦」帖：绣贴；襦：短袄。","默写常考：照花前后镜，花面交相映。"],
+lines:[
+{t:"小山重叠金明灭，鬓云欲度香腮雪。",y:"晨光里屏山重叠、金光忽明忽暗，鬓发如云快要拂过雪白的面颊。",img:["window","woman"]},
+{t:"懒起画蛾眉，弄妆梳洗迟。",y:"懒懒地起身画蛾眉，梳妆打扮也慢吞吞。",img:["mirror","woman"]},
+{t:"照花前后镜，花面交相映。",y:"前后两面镜子照着簪花，花与人面交相辉映。",img:["mirror","plumflower"]},
+{t:"新帖绣罗襦，双双金鹧鸪。",y:"新绣的罗袄上，贴着一对金色的鹧鸪。",img:["coat","bird"]}]},
+
+dengkuaige:{t:"登快阁",au:"黄庭坚",day:27,
+bg:"黄庭坚在太和知县任上所作。公事之余登快阁：落木千山、澄江月明，境界阔大；由景入情，叹知音难遇，最后以「白鸥盟」表达归隐之志。",
+kp:["「痴儿」诗人自称，反用「痴儿了却公家事」的典故。","「朱弦已为佳人绝」用伯牙绝弦典，叹知音不在。","「青眼」用阮籍青白眼典，指赏识、看重。","默写常考：落木千山天远大，澄江一道月分明。"],
+lines:[
+{t:"痴儿了却公家事，快阁东西倚晚晴。",y:"我这个「痴儿」办完了公事，傍晚在快阁上倚栏看晴景。",img:["tower","sun"]},
+{t:"落木千山天远大，澄江一道月分明。",y:"千山落叶、天空高远，一道清澈的江水映着明月。",img:["mountain","moon","water"]},
+{t:"朱弦已为佳人绝，青眼聊因美酒横。",y:"知音不在，朱弦早已断绝；只因美酒，才用青眼相看。",img:["string","winejar"]},
+{t:"万里归船弄长笛，此心吾与白鸥盟。",y:"多想乘船万里、吹着长笛归去，我的心愿是和白鸥结盟。",img:["water","bird"]}]},
+
+chaotianzi:{t:"朝天子·咏喇叭",au:"王磐",day:33,
+bg:"王磐散曲名篇。借喇叭、唢呐讽刺宦官装腔作势、仗势欺人：曲小腔大、官船如麻，军民皆怕，最后「水尽鹅飞」写尽扰民之害。",
+kp:["「曲儿小腔儿大」一语双关：喇叭曲小腔大，讽刺宦官本事小、排场大。","「抬声价」指抬高身价、装腔作势。","「水尽鹅飞」比喻被搜刮一空、倾家荡产。","默写常考：眼见的吹翻了这家，吹伤了那家，只吹的水尽鹅飞罢！"],
+lines:[
+{t:"喇叭，唢呐，曲儿小腔儿大。",y:"喇叭、唢呐，曲子短小，腔调却大。",img:["man","note"]},
+{t:"官船来往乱如麻，全仗你抬声价。",y:"官船来来往往乱如麻，全靠你抬高声价。",img:["water","flag"]},
+{t:"军听了军愁，民听了民怕。",y:"军人听了发愁，百姓听了害怕。",img:["spear","man"]},
+{t:"哪里去辨甚么真共假？",y:"哪里还分得清什么是真、什么是假？",img:["question","man"]},
+{t:"眼见的吹翻了这家，吹伤了那家，只吹的水尽鹅飞罢！",y:"眼看着吹垮了这家、吹伤了那家，直吹得水干鹅飞才罢休。",img:["wind","water","bird"]}]}
+});
+
+/* ================= 补充篇目 · 第 2 批（7 首） ================= */
+Object.assign(POEMS, {
+shuxiang:{t:"蜀相",au:"杜甫",day:36,
+bg:"杜甫寓居成都时拜谒武侯祠所作。由寻祠、写景到论史，最后落在「出师未捷身先死」，既悼诸葛亮，也是自伤。",
+kp:["「锦官城」成都别称。","「三顾频烦天下计」指刘备三顾茅庐、屡次问计。","「两朝开济」先主刘备、后主刘禅两朝。","默写常考：出师未捷身先死，长使英雄泪满襟。"],
+lines:[
+{t:"丞相祠堂何处寻？锦官城外柏森森。",y:"诸葛丞相的祠堂到哪里去找？就在锦官城外柏树森森的地方。",img:["gate","pine"]},
+{t:"映阶碧草自春色，隔叶黄鹂空好音。",y:"阶前碧草空自呈现春色，叶间黄鹂白白婉转啼鸣。",img:["grass","bird"]},
+{t:"三顾频烦天下计，两朝开济老臣心。",y:"刘备三顾茅庐、屡次问以天下大计；先主后主两朝开国济世，全凭老臣一片忠心。",img:["manthink","scroll"]},
+{t:"出师未捷身先死，长使英雄泪满襟。",y:"出师还没成功就先病逝，常让后世英雄泪湿衣襟。",img:["flag","manback"]}]},
+
+kezhi:{t:"客至",au:"杜甫",day:37,
+bg:"杜甫在成都草堂接待客人所作。写春水、群鸥、花径、蓬门，见其幽居与贫寒；结句邀邻翁共饮，见其真率与热肠。",
+kp:["「蓬门」柴门。","「盘飧」饭食；「兼味」两种以上的菜肴。","「旧醅」隔年未滤的浊酒。","默写常考：花径不曾缘客扫，蓬门今始为君开。"],
+lines:[
+{t:"舍南舍北皆春水，但见群鸥日日来。",y:"草堂南北都是春水，只看见成群鸥鸟天天飞来。",img:["water","bird"]},
+{t:"花径不曾缘客扫，蓬门今始为君开。",y:"花间小路从没为来客扫过，柴门今天才为您打开。",img:["road","house"]},
+{t:"盘飧市远无兼味，樽酒家贫只旧醅。",y:"集市太远，盘中只有几样菜；家贫，樽里只有隔年的浊酒。",img:["cup","house"]},
+{t:"肯与邻翁相对饮，隔篱呼取尽余杯。",y:"您若愿意和邻家老翁对饮，我就隔着篱笆喊他来干完这杯。",img:["fence","cup"]}]},
+
+denggao:{t:"登高",au:"杜甫",day:38,
+bg:"杜甫夔州重阳登高所作，七律典范。前四句写景，后四句抒情，八重悲意层层叠加，被誉为「古今七律第一」。",
+kp:["「渚」水中小洲。","「百年」指一生。","「新停」刚刚停止（因病戒酒）。","默写常考：无边落木萧萧下，不尽长江滚滚来。"],
+lines:[
+{t:"风急天高猿啸哀，渚清沙白鸟飞回。",y:"风急天高，猿声哀切；水清沙白，鸟儿盘旋飞回。",img:["wind","bird"]},
+{t:"无边落木萧萧下，不尽长江滚滚来。",y:"无边无际的落叶萧萧飘下，望不到头的长江滚滚奔来。",img:["fallleaf","water"]},
+{t:"万里悲秋常作客，百年多病独登台。",y:"离家万里、悲秋伤怀，常年作客他乡；一生多病，今日独自登台。",img:["manback","mountain"]},
+{t:"艰难苦恨繁霜鬓，潦倒新停浊酒杯。",y:"世事艰难、愁苦怨恨，使两鬓白如繁霜；穷困潦倒，又刚刚停了浊酒杯。",img:["cup","manthink"]}]},
+
+dengyueyang:{t:"登岳阳楼",au:"杜甫",day:39,
+bg:"杜甫晚年漂泊至岳阳所作。开头「昔闻」「今上」对举，中间写洞庭壮阔，结尾由个人身世转向国家战乱，境界由大而悲。",
+kp:["「坼」分裂。","「乾坤」天地。","「戎马」指战事。","默写常考：吴楚东南坼，乾坤日夜浮。"],
+lines:[
+{t:"昔闻洞庭水，今上岳阳楼。",y:"从前就听说洞庭湖的壮阔，今天终于登上岳阳楼。",img:["tower","water"]},
+{t:"吴楚东南坼，乾坤日夜浮。",y:"吴楚两地在这里向东南分裂，天地日月仿佛在湖面上日夜浮动。",img:["mountain","water"]},
+{t:"亲朋无一字，老病有孤舟。",y:"亲戚朋友没有一字音信，年老多病只剩一叶孤舟。",img:["water","manback"]},
+{t:"戎马关山北，凭轩涕泗流。",y:"关山以北战事未息，倚着栏杆涕泪横流。",img:["flag","manthink"]}]},
+
+sumuzhe:{t:"苏幕遮",au:"周邦彦",day:20,
+bg:"周邦彦写夏日思乡。「水面清圆，一一风荷举」被王国维赞为「真能得荷之神理」；由眼前荷写到梦中芙蓉浦，乡愁自然收束。",
+kp:["「溽暑」潮湿闷热。","「吴门」苏州一带。","「芙蓉浦」荷花塘。","默写常考：水面清圆，一一风荷举。"],
+lines:[
+{t:"燎沉香，消溽暑。鸟雀呼晴，侵晓窥檐语。",y:"点燃沉香，消解闷热。鸟雀呼唤晴天，天刚亮就在檐下窥探啼叫。",img:["smoke","bird"]},
+{t:"叶上初阳干宿雨，水面清圆，一一风荷举。",y:"初升的太阳晒干叶上隔夜的雨珠，水面荷叶清润圆正，在风中一一挺举。",img:["sun","lotus"]},
+{t:"故乡遥，何日去？家住吴门，久作长安旅。",y:"故乡遥远，何日才能归去？家在吴门，却长久做长安的客子。",img:["manback","moon"]},
+{t:"五月渔郎相忆否？小楫轻舟，梦入芙蓉浦。",y:"五月里打鱼的伙伴还记得我吗？梦里划着小桨轻舟，驶入荷花塘。",img:["water","lotus"]}]},
+
+'niannujiao':{t:"念奴娇·赤壁怀古",au:"苏轼",day:47,
+bg:"苏轼贬黄州时游赤壁所作，豪放词典范。上片写赤壁壮景，下片怀周瑜、叹自身，结句「人生如梦」把豪迈与旷达收在一处。",
+kp:["「周郎」周瑜，二十四岁为中郎将，人称周郎。","「纶巾」青丝带做的头巾。","「樯橹」桅杆和船桨，代指曹军战船。","默写常考：乱石穿空，惊涛拍岸，卷起千堆雪。"],
+lines:[
+{t:"大江东去，浪淘尽，千古风流人物。",y:"长江滚滚东流，浪涛淘尽了千古以来的英雄人物。",img:["water","moon"]},
+{t:"故垒西边，人道是，三国周郎赤壁。",y:"旧营垒的西边，人们说，那就是三国时周瑜大破曹军的赤壁。",img:["wall","flag"]},
+{t:"乱石穿空，惊涛拍岸，卷起千堆雪。",y:"陡峭乱石直插天空，惊涛拍打江岸，卷起千堆雪浪。",img:["mountain","water"]},
+{t:"江山如画，一时多少豪杰。",y:"江山美得像一幅画，那时曾涌现多少豪杰！",img:["mountain","sun"]},
+{t:"遥想公瑾当年，小乔初嫁了，雄姿英发。",y:"遥想周瑜当年，小乔刚刚嫁给他，他英姿勃发。",img:["man","woman"]},
+{t:"羽扇纶巾，谈笑间，樯橹灰飞烟灭。",y:"手摇羽扇、头戴纶巾，谈笑之间，曹军战船便灰飞烟灭。",img:["man","flag"]},
+{t:"故国神游，多情应笑我，早生华发。",y:"神游故国，多情的人该笑我，早早生出白发。",img:["manthink","moon"]},
+{t:"人生如梦，一尊还酹江月。",y:"人生如梦，还是举一杯酒，祭奠这江上的明月吧。",img:["cup","moon"]}]},
+
+qingyuan:{t:"青玉案·元夕",au:"辛弃疾",day:49,
+bg:"辛弃疾写元宵灯市。前面极写灯火、车马、歌舞之盛，最后「蓦然回首，那人却在，灯火阑珊处」——在热闹之外另立一个清冷高洁的身影，寄托自己不肯随俗的怀抱。",
+kp:["「花千树」指满城花灯。","「蛾儿雪柳黄金缕」都是宋代妇女元宵的头饰。","「阑珊」将尽、零落。","默写常考：众里寻他千百度，蓦然回首，那人却在，灯火阑珊处。"],
+lines:[
+{t:"东风夜放花千树，更吹落、星如雨。",y:"元宵夜里，东风吹开千树花灯，又吹落漫天星火如雨。",img:["star","tree"]},
+{t:"宝马雕车香满路。",y:"宝马拉着雕饰的车子，香气洒满长街。",img:["horse","road"]},
+{t:"凤箫声动，玉壶光转，一夜鱼龙舞。",y:"凤箫声起，玉壶灯的光影流转，鱼龙灯舞了一整夜。",img:["note","moon"]},
+{t:"蛾儿雪柳黄金缕，笑语盈盈暗香去。",y:"女子们戴着蛾儿、雪柳、黄金缕，笑语盈盈，留下淡淡暗香远去。",img:["woman","plumflower"]},
+{t:"众里寻他千百度，蓦然回首，那人却在，灯火阑珊处。",y:"在人群里找了她千百回，猛然回头，那人却站在灯火将尽的地方。",img:["manback","star"]}]}
+});
+
+/* ================= 补充篇目 · 第 3 批（6 首） ================= */
+Object.assign(POEMS, {
+wanghaichao:{t:"望海潮",au:"柳永",day:18,
+bg:"柳永投赠杭州地方官之作。上片写杭州形胜、市井繁华，下片写西湖风物与官民同乐，层层铺陈，是宋词里写城市最阔大的一首。",
+kp:["「三吴」吴兴、吴郡、会稽一带。","「天堑」天然壕沟，指钱塘江。","「高牙」大将的牙旗，代指高官仪仗。","默写常考：重湖叠巘清嘉，有三秋桂子，十里荷花。"],
+lines:[
+{t:"东南形胜，三吴都会，钱塘自古繁华。",y:"东南一带地理形胜，是三吴的大都会，钱塘自古以来就繁华。",img:["tower","water"]},
+{t:"烟柳画桥，风帘翠幕，参差十万人家。",y:"如烟的柳树、彩绘的桥梁，挡风的帘子、翠色的帷幕，高低错落十万户人家。",img:["bridge","house"]},
+{t:"云树绕堤沙，怒涛卷霜雪，天堑无涯。",y:"高耸入云的树木环绕江堤，怒涛卷起霜雪般的浪花，天然壕堑一望无边。",img:["water","mountain"]},
+{t:"市列珠玑，户盈罗绮，竞豪奢。",y:"市场上陈列珠宝，家家堆满绫罗绸缎，竞相炫耀豪华。",img:["field","house"]},
+{t:"重湖叠巘清嘉，有三秋桂子，十里荷花。",y:"里湖外湖、层层山峦清秀美好，有三秋桂子、十里荷花。",img:["mountain","lotus"]},
+{t:"羌管弄晴，菱歌泛夜，嬉嬉钓叟莲娃。",y:"晴日里羌笛悠扬，夜里菱歌飘荡，钓鱼老翁与采莲姑娘嬉笑欢乐。",img:["note","water"]},
+{t:"千骑拥高牙，乘醉听箫鼓，吟赏烟霞。",y:"千名骑兵簇拥着高官仪仗，乘醉听箫鼓，吟诗赏烟霞。",img:["horse","flag"]},
+{t:"异日图将好景，归去凤池夸。",y:"日后把这好景画成图，回京时向朝中同僚夸耀。",img:["scroll","tower"]}]},
+
+guizhixiang:{t:"桂枝香·金陵怀古",au:"王安石",day:19,
+bg:"王安石罢相后登金陵高处而作。上片写晚秋江天，下片借六朝兴亡发议论，结句化用杜牧「商女不知亡国恨」，把怀古之思落到当世。",
+kp:["「故国」指金陵（六朝故都）。","「星河」指长江。","「门外楼头」用杜牧《台城曲》典：隋兵已到门外，陈后主还在楼上。","默写常考：六朝旧事随流水，但寒烟衰草凝绿。"],
+lines:[
+{t:"登临送目，正故国晚秋，天气初肃。",y:"登高远望，正当故都金陵晚秋，天气开始肃杀。",img:["manthink","tower"]},
+{t:"千里澄江似练，翠峰如簇。",y:"千里长江清澈如白练，青翠山峰簇拥在一起。",img:["water","mountain"]},
+{t:"归帆去棹残阳里，背西风，酒旗斜矗。",y:"残阳里归帆去棹，背着西风，酒旗斜斜高挂。",img:["water","flag"]},
+{t:"彩舟云淡，星河鹭起，画图难足。",y:"彩舟行在淡云间，银河般的江面白鹭飞起，画图也难画尽。",img:["water","bird"]},
+{t:"念往昔，繁华竞逐，叹门外楼头，悲恨相续。",y:"想当年竞逐繁华，可叹「门外楼头」的亡国悲剧接连不断。",img:["tower","flag"]},
+{t:"千古凭高对此，谩嗟荣辱。",y:"千古以来登高面对此景，空自感叹荣辱。",img:["manthink","moon"]},
+{t:"六朝旧事随流水，但寒烟衰草凝绿。",y:"六朝旧事都随流水去了，只剩寒烟衰草凝成一片绿。",img:["water","grass"]},
+{t:"至今商女，时时犹唱，后庭遗曲。",y:"到如今，歌女还时时唱着《后庭花》这亡国之音。",img:["note","woman"]}]},
+
+jiangchengzi:{t:"江城子·乙卯正月二十日夜记梦",au:"苏轼",day:28,
+bg:"苏轼为亡妻王弗所作，词牌下只此一篇悼亡。十年生死、千里孤坟，梦里小窗梳妆，相顾无言，结于「明月夜，短松冈」，是悼亡词的绝唱。",
+kp:["「十年」指王弗去世十年（1055—1075）。","「小轩窗，正梳妆」写梦中亡妻如生前。","「短松冈」指坟地松树。","默写常考：十年生死两茫茫，不思量，自难忘。"],
+lines:[
+{t:"十年生死两茫茫，不思量，自难忘。",y:"生死相隔十年，彼此茫茫；不去想，也自然难忘。",img:["moon","man"]},
+{t:"千里孤坟，无处话凄凉。",y:"千里外的孤坟，没有地方诉说凄凉。",img:["mountain","moon"]},
+{t:"纵使相逢应不识，尘满面，鬓如霜。",y:"即使相逢也该认不出我：满脸风尘，两鬓如霜。",img:["man","mirror"]},
+{t:"夜来幽梦忽还乡，小轩窗，正梳妆。",y:"夜里幽梦忽然回到故乡，小窗前，她正在梳妆。",img:["window","woman"]},
+{t:"相顾无言，惟有泪千行。",y:"相视无言，只有泪流千行。",img:["heart","man"]},
+{t:"料得年年肠断处，明月夜，短松冈。",y:"料想年年令人肠断的地方，是明月夜里的短松冈。",img:["moon","pine"]}]},
+
+yongyule:{t:"永遇乐·京口北固亭怀古",au:"辛弃疾",day:48,
+bg:"辛弃疾六十六岁镇守京口时作。上片怀孙权、刘裕，下片借刘义隆草率北伐警告韩侂胄，结句以廉颇自比，忧愤深沉。",
+kp:["「寄奴」刘裕小名。","「元嘉草草」宋文帝刘义隆元嘉北伐草率失败。","「佛狸祠」北魏太武帝拓跋焘小名佛狸，祠在瓜步山。","默写常考：想当年，金戈铁马，气吞万里如虎。"],
+lines:[
+{t:"千古江山，英雄无觅，孙仲谋处。",y:"千古江山依旧，却再也找不到孙权那样的英雄。",img:["mountain","flag"]},
+{t:"舞榭歌台，风流总被，雨打风吹去。",y:"舞榭歌台、英雄风流的遗迹，总被雨打风吹去。",img:["wind","tower"]},
+{t:"斜阳草树，寻常巷陌，人道寄奴曾住。",y:"斜阳照着草树，寻常街巷，人们说刘裕曾住在这里。",img:["sun","house"]},
+{t:"想当年，金戈铁马，气吞万里如虎。",y:"想当年，他金戈铁马，气吞万里如虎。",img:["horse","armor"]},
+{t:"元嘉草草，封狼居胥，赢得仓皇北顾。",y:"元嘉年间草率北伐，想封狼居胥，只落得仓皇北顾。",img:["flag","horse"]},
+{t:"四十三年，望中犹记，烽火扬州路。",y:"四十三年过去，望中还记得扬州一带的烽火。",img:["flag","water"]},
+{t:"可堪回首，佛狸祠下，一片神鸦社鼓。",y:"哪堪回首：佛狸祠下，已是一片神鸦社鼓。",img:["bird","tower"]},
+{t:"凭谁问，廉颇老矣，尚能饭否？",y:"还有谁来问：廉颇老了，还能吃饭吗？",img:["man","question"]}]},
+
+yangzhouman:{t:"扬州慢",au:"姜夔",day:34,
+bg:"姜夔过扬州所见。绍兴三十年金兵南侵后，扬州萧条；词中以「废池乔木，犹厌言兵」写战乱之痛，又以「波心荡、冷月无声」写空城之寂，是南宋「黍离之悲」的名篇。",
+kp:["「淮左名都」扬州。","「胡马窥江」指金兵南侵。","「杜郎」杜牧，曾写扬州诗。","默写常考：二十四桥仍在，波心荡、冷月无声。"],
+lines:[
+{t:"淮左名都，竹西佳处，解鞍少驻初程。",y:"淮左的名都扬州、竹西亭的好地方，我解鞍稍作停留。",img:["tower","road"]},
+{t:"过春风十里，尽荠麦青青。",y:"走过当年「春风十里」的扬州路，满眼却是青青荠麦。",img:["field","road"]},
+{t:"自胡马窥江去后，废池乔木，犹厌言兵。",y:"自从金兵南侵之后，废池边的老树，至今还厌恶提起战争。",img:["water","tree"]},
+{t:"渐黄昏，清角吹寒，都在空城。",y:"渐近黄昏，清冷的号角吹着寒意，回荡在空城里。",img:["sun","tower"]},
+{t:"杜郎俊赏，算而今、重到须惊。",y:"杜牧那样善于赏景的人，算来今日重来也必定吃惊。",img:["manthink","tower"]},
+{t:"纵豆蔻词工，青楼梦好，难赋深情。",y:"纵有「豆蔻」的词工、「青楼」的好梦，也难写出此刻深情。",img:["note","woman"]},
+{t:"二十四桥仍在，波心荡、冷月无声。",y:"二十四桥还在，水波荡漾，冷月无声。",img:["bridge","moon"]},
+{t:"念桥边红药，年年知为谁生？",y:"想那桥边的红芍药，年年开给谁看呢？",img:["grass","moon"]}]},
+
+pusaman2:{t:"菩萨蛮·书江西造口壁",au:"辛弃疾",day:72,
+bg:"辛弃疾任江西提点刑狱时题于造口壁。郁孤台下的江水混着逃难者的泪；「青山遮不住，毕竟东流去」写江水，也写民心与归向。全词四十四字，沉痛而含蓄。",
+kp:["「郁孤台」在今江西赣州。","「长安」借指北宋故都汴京。","「鹧鸪」叫声似「行不得也哥哥」，添羁旅之愁。","默写常考：青山遮不住，毕竟东流去。"],
+lines:[
+{t:"郁孤台下清江水，中间多少行人泪。",y:"郁孤台下的清江水，中间有多少逃难行人的眼泪。",img:["tower","water"]},
+{t:"西北望长安，可怜无数山。",y:"向西北遥望故都，可惜被无数山遮挡。",img:["mountain","sun"]},
+{t:"青山遮不住，毕竟东流去。",y:"青山遮不住江水，它终究向东流去。",img:["water","mountain"]},
+{t:"江晚正愁余，山深闻鹧鸪。",y:"江上傍晚正令人发愁，山深处又传来鹧鸪啼声。",img:["bird","moon"]}]}
+});
+
+/* ================= 补充篇目 · 第 4 批（4 首） ================= */
+Object.assign(POEMS, {
+jiangjinjiu:{t:"将进酒",au:"李白",day:30,
+bg:"李白被赐金放还后与友人宴饮所作。表面劝酒，实则抒发怀才不遇的悲愤：黄河、白发写时光之速，千金、五花马写豪情，最后「与尔同销万古愁」。",
+kp:["「将进酒」请饮酒，「将」音 qiāng，请。","「钟鼓馔玉」指富贵生活。","「陈王」曹植，曾封陈王。","默写常考：天生我材必有用，千金散尽还复来。"],
+lines:[
+{t:"君不见黄河之水天上来，奔流到海不复回。",y:"你没看见黄河之水从天上奔来，奔流入海不再回还。",img:["water","cloud"]},
+{t:"君不见高堂明镜悲白发，朝如青丝暮成雪。",y:"你没看见高堂明镜里悲叹白发，早上还青丝晚上已成雪。",img:["mirror","man"]},
+{t:"人生得意须尽欢，莫使金樽空对月。",y:"人生得意就该尽情欢乐，别让金杯空对着月亮。",img:["cup","moon"]},
+{t:"天生我材必有用，千金散尽还复来。",y:"天生我材必有用，千金散尽还会再来。",img:["man","scroll"]},
+{t:"烹羊宰牛且为乐，会须一饮三百杯。",y:"烹羊宰牛姑且行乐，该当一饮三百杯。",img:["winejar","cup"]},
+{t:"岑夫子，丹丘生，将进酒，杯莫停。",y:"岑夫子、丹丘生，快喝酒，别停杯。",img:["duo","cup"]},
+{t:"与君歌一曲，请君为我倾耳听。",y:"我为你们唱一曲，请你们侧耳倾听。",img:["note","duo"]},
+{t:"钟鼓馔玉不足贵，但愿长醉不复醒。",y:"钟鼓馔玉不足珍贵，只愿长醉不愿醒来。",img:["cup","moon"]},
+{t:"古来圣贤皆寂寞，惟有饮者留其名。",y:"古来圣贤都寂寞，只有饮者留下名声。",img:["man","winejar"]},
+{t:"陈王昔时宴平乐，斗酒十千恣欢谑。",y:"陈王曹植当年宴于平乐观，斗酒十千尽情欢谑。",img:["cup","tower"]},
+{t:"主人何为言少钱，径须沽取对君酌。",y:"主人为何说钱少？只管去买来与你对饮。",img:["winejar","man"]},
+{t:"五花马，千金裘，呼儿将出换美酒，与尔同销万古愁。",y:"五花马、千金裘，叫儿子拿去换美酒，与你同消万古愁。",img:["horse","coat"]}]},
+
+liping:{t:"李凭箜篌引",au:"李贺",day:57,
+bg:"李贺听李凭弹箜篌而作。全诗不直接写人，只写乐声的奇诡效果：山云、湘妃、玉碎、凤凰、女娲、神妪、老鱼、瘦蛟、吴刚、寒兔，想象奇崛，是摹写声音的名篇。",
+kp:["「江娥」湘妃；「素女」善鼓瑟的神女。","「中国」即国中、京城。","「二十三丝」箜篌的弦数。","默写常考：昆山玉碎凤凰叫，芙蓉泣露香兰笑。"],
+lines:[
+{t:"吴丝蜀桐张高秋，空山凝云颓不流。",y:"吴丝蜀桐制成的箜篌在深秋弹响，空山流云凝滞不流。",img:["mountain","cloud"]},
+{t:"江娥啼竹素女愁，李凭中国弹箜篌。",y:"湘妃啼竹、素女发愁，李凭在京城弹起箜篌。",img:["string","note"]},
+{t:"昆山玉碎凤凰叫，芙蓉泣露香兰笑。",y:"乐声如玉碎、如凤鸣，如芙蓉泣露、香兰含笑。",img:["bird","plumflower"]},
+{t:"十二门前融冷光，二十三丝动紫皇。",y:"十二门前的冷光被乐声融化，二十三弦惊动天帝。",img:["tower","star"]},
+{t:"女娲炼石补天处，石破天惊逗秋雨。",y:"女娲炼石补天处，石破天惊，引下秋雨。",img:["meteor","cloud"]},
+{t:"梦入神山教神妪，老鱼跳波瘦蛟舞。",y:"梦入神山教神妪弹奏，老鱼跳波、瘦蛟起舞。",img:["fish","water"]},
+{t:"吴质不眠倚桂树，露脚斜飞湿寒兔。",y:"吴刚不眠倚着桂树，露珠斜飞打湿寒兔。",img:["moon","tree"]}]},
+
+niannujiaodongting:{t:"念奴娇·过洞庭",au:"张孝祥",day:63,
+bg:"张孝祥被谗落职北归，过洞庭而作。上片写湖光月色的澄澈，下片写胸襟的冰雪，物我两忘，是豪放词里极清旷的一首。",
+kp:["「青草」青草湖，与洞庭相连。","「岭海」指岭南贬所。","「挹」舀；「斟」倒酒。","默写常考：素月分辉，明河共影，表里俱澄澈。"],
+lines:[
+{t:"洞庭青草，近中秋、更无一点风色。",y:"洞庭湖与青草湖相连，临近中秋，没有一点风色。",img:["water","cloud"]},
+{t:"玉鉴琼田三万顷，着我扁舟一叶。",y:"三万顷玉镜琼田，载着我这一叶扁舟。",img:["water","moon"]},
+{t:"素月分辉，明河共影，表里俱澄澈。",y:"明月分辉、银河共影，里里外外一片澄澈。",img:["moon","water"]},
+{t:"悠然心会，妙处难与君说。",y:"悠然心领神会，妙处难以对你说。",img:["manthink","moon"]},
+{t:"应念岭海经年，孤光自照，肝肺皆冰雪。",y:"该念我岭海多年，孤光自照，肝肺如冰雪。",img:["manthink","snow"]},
+{t:"短发萧骚襟袖冷，稳泛沧浪空阔。",y:"短发稀疏、襟袖生寒，稳稳泛舟在空阔沧浪上。",img:["water","man"]},
+{t:"尽挹西江，细斟北斗，万象为宾客。",y:"舀尽西江为酒，细斟北斗为杯，以万象为宾客。",img:["cup","star"]},
+{t:"扣舷独啸，不知今夕何夕。",y:"扣舷独啸，不知今夕是何夕。",img:["water","moon"]}]},
+
+changting:{t:"长亭送别（端正好）",au:"王实甫",day:69,
+bg:"《西厢记》第四本第三折，崔莺莺送张生赴考。这支【端正好】以秋景起兴，把离愁化入碧云、黄花、西风、霜林，是「情景相生」的典范。",
+kp:["「黄花」菊花。","「霜林醉」枫叶经霜变红，像人喝醉。","这支曲由崔莺莺唱。","默写常考：碧云天，黄花地，西风紧，北雁南飞。"],
+lines:[
+{t:"碧云天，黄花地，西风紧，北雁南飞。",y:"碧蓝的天、满地黄花，西风紧吹，北雁南飞。",img:["cloud","fallleaf"]},
+{t:"晓来谁染霜林醉？",y:"清晨是谁把霜林染得像喝醉了酒？",img:["tree","sun"]},
+{t:"总是离人泪。",y:"都是离别人的眼泪。",img:["heart","manback"]}]}
+});
+
+/* ================= 补充篇目 · 第 5 批（2 首长篇） ================= */
+Object.assign(POEMS, {
+mengyoutianmu:{t:"梦游天姥吟留别",au:"李白",day:31,
+bg:"李白将离东鲁南游所作。借梦游天姥写神仙世界：飞度镜湖、谢公宿处、海日天鸡、熊咆龙吟、洞天石扉、云君霓衣，醒来烟霞尽失，最后以「安能摧眉折腰事权贵」点明主旨——梦境越奇，对现实的傲岸越强。",
+kp:["「天姥」山名，在今浙江新昌。","「谢公」谢灵运，曾游天姥。","「殷」读 yǐn，震动。","默写常考：安能摧眉折腰事权贵，使我不得开心颜！"],
+lines:[
+{t:"海客谈瀛洲，烟涛微茫信难求。",y:"航海的人谈起瀛洲，烟涛浩渺实在难以寻求。",img:["water","cloud"]},
+{t:"越人语天姥，云霞明灭或可睹。",y:"越人说起天姥山，云霞明灭之间或许可以看见。",img:["mountain","cloud"]},
+{t:"天姥连天向天横，势拔五岳掩赤城。",y:"天姥山连着天、横在天际，气势超出五岳、遮蔽赤城。",img:["mountain","sun"]},
+{t:"天台四万八千丈，对此欲倒东南倾。",y:"天台山高四万八千丈，面对天姥也要向东南倾倒。",img:["mountain","cloud"]},
+{t:"我欲因之梦吴越，一夜飞度镜湖月。",y:"我想凭此梦游吴越，一夜飞度明月下的镜湖。",img:["moon","water"]},
+{t:"湖月照我影，送我至剡溪。谢公宿处今尚在，渌水荡漾清猿啼。",y:"湖月照着我的影子，送我到了剡溪。谢公住过的地方还在，绿水荡漾、猿声清啼。",img:["moon","water"]},
+{t:"脚著谢公屐，身登青云梯。半壁见海日，空中闻天鸡。",y:"脚穿谢公屐，身登青云梯。半山腰看见海上日出，空中听见天鸡啼鸣。",img:["mountain","sun"]},
+{t:"千岩万转路不定，迷花倚石忽已暝。",y:"千岩万转，路径不定；迷于花丛、倚着石头，忽然天已昏黑。",img:["mountain","plumflower"]},
+{t:"熊咆龙吟殷岩泉，栗深林兮惊层巅。",y:"熊咆龙吟震响岩泉，使深林战栗、层巅惊动。",img:["mountain","water"]},
+{t:"云青青兮欲雨，水澹澹兮生烟。列缺霹雳，丘峦崩摧。",y:"云色青青将要下雨，水波澹澹生出烟雾。闪电霹雳，山峦崩摧。",img:["cloud","rain"]},
+{t:"洞天石扉，訇然中开。青冥浩荡不见底，日月照耀金银台。",y:"洞天石门的门扇，轰然从中间打开。青冥浩荡不见底，日月照耀金银台。",img:["gate","sun"]},
+{t:"霓为衣兮风为马，云之君兮纷纷而来下。虎鼓瑟兮鸾回车，仙之人兮列如麻。",y:"以霓为衣、以风为马，云神纷纷降下。虎鼓瑟、鸾驾车，仙人排列如麻。",img:["cloud","man"]},
+{t:"忽魂悸以魄动，恍惊起而长嗟。惟觉时之枕席，失向来之烟霞。",y:"忽然魂悸魄动，恍然惊起长叹。醒来只有枕席，梦中的烟霞全都消失。",img:["man","cloud"]},
+{t:"世间行乐亦如此，古来万事东流水。",y:"世间行乐也像这场梦，古来万事都如东流水。",img:["water","moon"]},
+{t:"别君去兮何时还？且放白鹿青崖间，须行即骑访名山。",y:"告别你们，何时才回来？且把白鹿放在青崖之间，要走时便骑着它去访名山。",img:["deer","mountain"]},
+{t:"安能摧眉折腰事权贵，使我不得开心颜！",y:"怎能低眉弯腰去侍奉权贵，让我不能舒展心胸！",img:["man","flag"]}]},
+
+shudaonan:{t:"蜀道难",au:"李白",day:29,
+bg:"李白用乐府旧题写蜀道。以「难于上青天」反复咏叹，从蚕丛开国、太白鸟道写到六龙回日、子规夜月、剑阁峥嵘，想象雄奇、句式长短错落，是李白歌行体的代表作。",
+kp:["「蚕丛」「鱼凫」传说中古蜀国的开国君主。","「六龙回日」神话：羲和驾六龙载日，至此也要回转。","「剑阁」剑门关，一夫当关，万夫莫开。","默写常考：蜀道之难，难于上青天。"],
+lines:[
+{t:"噫吁嚱，危乎高哉！蜀道之难，难于上青天！",y:"哎呀呀，多么高危！蜀道的艰难，比上青天还难！",img:["mountain","cloud"]},
+{t:"蚕丛及鱼凫，开国何茫然！尔来四万八千岁，不与秦塞通人烟。",y:"蚕丛和鱼凫开国的事多么渺茫！从那以来四万八千年，不与秦地通人烟。",img:["mountain","fog"]},
+{t:"西当太白有鸟道，可以横绝峨眉巅。地崩山摧壮士死，然后天梯石栈相钩连。",y:"西面太白山只有鸟道，可横越峨眉山顶。地崩山摧、壮士牺牲，然后才有天梯石栈相连。",img:["mountain","bird"]},
+{t:"上有六龙回日之高标，下有冲波逆折之回川。黄鹤之飞尚不得过，猿猱欲度愁攀援。",y:"上面有六龙回日的高峰，下面有冲波逆折的回川。黄鹤尚不得过，猿猱想度也愁攀援。",img:["mountain","water"]},
+{t:"青泥何盘盘，百步九折萦岩峦。扪参历井仰胁息，以手抚膺坐长叹。",y:"青泥岭多么盘曲，百步九折绕着岩峦。摸着参井、仰头屏息，手抚胸口坐下长叹。",img:["mountain","star"]},
+{t:"问君西游何时还？畏途巉岩不可攀。",y:"问你西游何时回来？可怕的路、险峻的岩不可攀登。",img:["man","mountain"]},
+{t:"但见悲鸟号古木，雄飞雌从绕林间。又闻子规啼夜月，愁空山。",y:"只见悲鸟在古木上啼号，雄飞雌随绕于林间。又听见子规在夜月下啼叫，愁满空山。",img:["bird","moon"]},
+{t:"蜀道之难，难于上青天，使人听此凋朱颜！",y:"蜀道艰难，比上青天还难，让人听了容颜凋谢！",img:["man","mountain"]},
+{t:"连峰去天不盈尺，枯松倒倚绝壁。飞湍瀑流争喧豗，砯崖转石万壑雷。",y:"连绵山峰离天不足一尺，枯松倒挂在绝壁上。飞湍瀑布争相喧响，水击山崖、石转万壑如雷。",img:["mountain","rain"]},
+{t:"其险也如此，嗟尔远道之人胡为乎来哉！",y:"这样的险峻，可叹你这远道之人为什么还要来呢！",img:["man","question"]},
+{t:"剑阁峥嵘而崔嵬，一夫当关，万夫莫开。所守或匪亲，化为狼与豺。",y:"剑阁高峻险要，一夫当关，万夫莫开。守关的若不是亲信，就会变成豺狼。",img:["wall","flag"]},
+{t:"朝避猛虎，夕避长蛇；磨牙吮血，杀人如麻。",y:"早上要躲猛虎，晚上要避长蛇；它们磨牙吸血，杀人如麻。",img:["man","spear"]},
+{t:"锦城虽云乐，不如早还家。蜀道之难，难于上青天，侧身西望长咨嗟！",y:"锦城虽说快乐，不如早早回家。蜀道艰难，比上青天还难，侧身西望长长叹息！",img:["tower","cloud"]}]}
+});
+
+/* ================= 补充篇目 · 第 6 批（1 首长篇） ================= */
+Object.assign(POEMS, {
+yangexing:{t:"燕歌行",au:"高适",day:56,
+bg:"高适边塞诗的代表作。全诗四句一转韵，从出征、苦战写到思妇、死节，层层推进；「战士军前半死生，美人帐下犹歌舞」对比尖锐，结句怀念李广，讽意自见。",
+kp:["「摐金伐鼓」敲钲击鼓。","「腓」枯萎。","「玉箸」喻思妇的眼泪。","默写常考：战士军前半死生，美人帐下犹歌舞。"],
+lines:[
+{t:"汉家烟尘在东北，汉将辞家破残贼。",y:"汉家东北起了战事，汉将辞别家乡去破残敌。",img:["flag","mountain"]},
+{t:"男儿本自重横行，天子非常赐颜色。",y:"男儿本就看重纵横沙场，天子特别赏赐恩宠。",img:["man","armor"]},
+{t:"摐金伐鼓下榆关，旌旆逶迤碣石间。",y:"敲金击鼓出榆关，旌旗蜿蜒在碣石之间。",img:["flag","mountain"]},
+{t:"校尉羽书飞瀚海，单于猎火照狼山。",y:"校尉的羽书飞越瀚海，单于的猎火照到狼山。",img:["horse","flag"]},
+{t:"山川萧条极边土，胡骑凭陵杂风雨。",y:"山川萧条直到边土尽头，胡骑凭陵如风雨交加。",img:["mountain","rain"]},
+{t:"战士军前半死生，美人帐下犹歌舞。",y:"战士在前线半死半生，美人还在帐下歌舞。",img:["spear","note"]},
+{t:"大漠穷秋塞草腓，孤城落日斗兵稀。",y:"大漠深秋塞草枯萎，孤城落日下斗兵稀少。",img:["sun","wall"]},
+{t:"身当恩遇常轻敌，力尽关山未解围。",y:"身受恩遇常常轻敌，力尽关山仍未解围。",img:["armor","mountain"]},
+{t:"铁衣远戍辛勤久，玉箸应啼别离后。",y:"铁衣远戍辛苦已久，家中妻子应在别后啼哭。",img:["armor","woman"]},
+{t:"少妇城南欲断肠，征人蓟北空回首。",y:"少妇在城南肝肠欲断，征人在蓟北空自回首。",img:["woman","moon"]},
+{t:"边庭飘飖那可度，绝域苍茫无所有。",y:"边庭飘摇哪可度日，绝域苍茫一无所有。",img:["fog","mountain"]},
+{t:"杀气三时作阵云，寒声一夜传刁斗。",y:"杀气三时化作阵云，寒声一夜传来刁斗。",img:["cloud","wind"]},
+{t:"相看白刃血纷纷，死节从来岂顾勋！",y:"相看白刃血纷纷，为国死节哪里顾得上功勋！",img:["spear","man"]},
+{t:"君不见沙场征战苦，至今犹忆李将军。",y:"你没见沙场征战之苦，至今还怀念李广将军。",img:["horse","heart"]}]}
+});
+
+/* ================= 补充篇目 · 第 7 批（2 首） ================= */
+Object.assign(POEMS, {
+chunjiang:{t:"春江花月夜",au:"张若虚",day:25,
+bg:"张若虚仅存两首诗，这一首被闻一多称为「诗中的诗，顶峰上的顶峰」。全诗以春江月夜为背景，从月升写到月落，由景入理、由理入情，把宇宙之问与游子思妇之情融成一片。",
+kp:["「滟滟」波光闪动。","「芳甸」花草丛生的郊野。","「裴回」同「徘徊」。","默写常考：江畔何人初见月？江月何年初照人？"],
+lines:[
+{t:"春江潮水连海平，海上明月共潮生。滟滟随波千万里，何处春江无月明！",y:"春江潮水与海面连平，海上明月随潮涌生。波光随波千万里，哪一处春江没有月明！",img:["water","moon"]},
+{t:"江流宛转绕芳甸，月照花林皆似霰。空里流霜不觉飞，汀上白沙看不见。",y:"江流宛转绕着芳甸，月光照着花林像落霰。空中流霜不觉飞，洲上白沙看不见。",img:["water","plumflower"]},
+{t:"江天一色无纤尘，皎皎空中孤月轮。",y:"江天一色没有一点纤尘，皎皎空中一轮孤月。",img:["moon","water"]},
+{t:"江畔何人初见月？江月何年初照人？人生代代无穷已，江月年年望相似。",y:"江边何人最初见到月亮？江月何年最初照人？人生代代无穷尽，江月年年看来相似。",img:["manthink","moon"]},
+{t:"不知江月待何人，但见长江送流水。",y:"不知江月在等待何人，只见长江送走流水。",img:["water","moon"]},
+{t:"白云一片去悠悠，青枫浦上不胜愁。谁家今夜扁舟子？何处相思明月楼？",y:"一片白云悠悠远去，青枫浦上愁不胜愁。今夜谁家扁舟游子？何处明月楼中相思？",img:["cloud","water"]},
+{t:"可怜楼上月裴回，应照离人妆镜台。玉户帘中卷不去，捣衣砧上拂还来。",y:"可怜楼上月光徘徊，该照着离人的妆镜台。玉户帘中卷不去，捣衣砧上拂了还来。",img:["moon","mirror"]},
+{t:"此时相望不相闻，愿逐月华流照君。",y:"此时相望却不相闻，愿随着月光流照到你身边。",img:["moon","heart"]},
+{t:"鸿雁长飞光不度，鱼龙潜跃水成文。",y:"鸿雁长飞也飞不出月光，鱼龙潜跃水面成纹。",img:["bird","fish"]},
+{t:"昨夜闲潭梦落花，可怜春半不还家。江水流春去欲尽，江潭落月复西斜。",y:"昨夜闲潭梦见落花，可怜春已过半还不能回家。江水流春将尽，江潭落月又西斜。",img:["fallleaf","water"]},
+{t:"斜月沉沉藏海雾，碣石潇湘无限路。",y:"斜月沉沉藏进海雾，碣石到潇湘路远无限。",img:["moon","fog"]},
+{t:"不知乘月几人归，落月摇情满江树。",y:"不知有几人乘月归去，落月摇情洒满江树。",img:["moon","tree"]}]},
+
+hexinlang:{t:"贺新郎·国脉微如缕",au:"刘克庄",day:26,
+bg:"刘克庄送友人赴边之作。上片忧国脉衰微，盼有英雄缚敌，举韩世忠为证；下片叹自己事机屡误，鼓励友人投笔从戎。全词议论纵横，是南宋豪放词中少见的「政论式」作品。",
+kp:["「长缨」用终军请缨典，指从军杀敌。","「韩五」韩世忠，排行第五。","「投鞭」用苻坚「投鞭断流」典。","默写常考：未必人间无好汉，谁与宽些尺度？"],
+lines:[
+{t:"国脉微如缕。",y:"国家的命脉细如丝缕。",img:["heart","fog"]},
+{t:"问长缨、何时入手，缚将戎主？",y:"问长缨何时到手，去捆住敌酋？",img:["spear","flag"]},
+{t:"未必人间无好汉，谁与宽些尺度？",y:"未必人间没有好汉，谁能放宽些尺度？",img:["man","question"]},
+{t:"试看取、当年韩五。岂有谷城公付授，也不干、曾遇骊山母。谈笑起，两河路。",y:"试看当年的韩世忠：哪有谷城公传授兵法，也不曾遇骊山老母。谈笑之间，收复两河路。",img:["horse","flag"]},
+{t:"少时棋柝曾联句。叹而今、登楼揽镜，事机频误。",y:"少年时曾联句、闻棋柝；叹如今登楼照镜，事机屡屡耽误。",img:["manthink","mirror"]},
+{t:"闻说北风吹面急，边上冲梯屡舞。",y:"听说北风扑面急，边地冲梯屡屡舞动。",img:["wind","wall"]},
+{t:"君莫道、投鞭虚语。自古一贤能制难，有金汤、便可无张许？",y:"你别说「投鞭断流」是空话。自古一贤能制难，有金城汤池就可以没有张巡、许远吗？",img:["flag","tower"]},
+{t:"快投笔，莫题柱。",y:"快投笔从戎，不要只题柱求功名。",img:["pen","man"]}]}
+});
+
+/* ================= 补充篇目 · 第 8 批（离骚节选、赤壁赋） ================= */
+Object.assign(POEMS, {
+lisao:{t:"离骚（节选）",au:"屈原",day:22,
+bg:"《离骚》是屈原自叙生平与志节的长篇抒情诗。教材节选开篇部分：从家世、生辰、名字写起，继写内美与修能、惜时与修身，最后以「乘骐骥以驰骋兮，来吾道夫先路」表明愿为国先驱的抱负。",
+kp:["「苗裔」后代子孙。","「摄提贞于孟陬」指寅年正月。","「扈」「纫」都是佩带、编结。","默写常考：路漫漫其修远兮，吾将上下而求索。（全篇名句）"],
+lines:[
+{t:"帝高阳之苗裔兮，朕皇考曰伯庸。摄提贞于孟陬兮，惟庚寅吾以降。",y:"我是古帝高阳氏的后裔，先父名叫伯庸。岁星在寅年正月，庚寅日我降生。",img:["man","star"]},
+{t:"皇览揆余初度兮，肇锡余以嘉名：名余曰正则兮，字余曰灵均。",y:"父亲审视我初生的气度，赐我美好的名字：给我取名正则，取字灵均。",img:["man","scroll"]},
+{t:"纷吾既有此内美兮，又重之以修能。扈江离与辟芷兮，纫秋兰以为佩。",y:"我既有这内在的美质，又加上修习的才能。披着江离与幽芷，把秋兰编成佩饰。",img:["plumflower","grass"]},
+{t:"汩余若将不及兮，恐年岁之不吾与。朝搴阰之木兰兮，夕揽洲之宿莽。",y:"时光如流水我赶不及，怕年岁不等待我。早晨拔取山坡的木兰，晚上采摘洲上的宿莽。",img:["water","grass"]},
+{t:"日月忽其不淹兮，春与秋其代序。惟草木之零落兮，恐美人之迟暮。",y:"日月匆匆不停留，春与秋依次更替。想到草木凋零，怕美人也会迟暮。",img:["sun","fallleaf"]},
+{t:"不抚壮而弃秽兮，何不改乎此度？乘骐骥以驰骋兮，来吾道夫先路！",y:"为什么不趁壮年抛弃污秽、改变这种法度？乘上骐骥奔驰吧，来，我为你引路！",img:["horse","road"]}]},
+
+chibifu:{t:"赤壁赋",au:"苏轼",day:54,
+bg:"苏轼贬黄州时与客泛舟赤壁所作。以主客问答展开：客叹人生须臾，苏子以水月之变与不变解之，归结到「江上清风、山间明月」的旷达。骈散结合，是宋代文赋的代表。",
+kp:["「既望」农历十六日。","「冯虚御风」凌空驾风。","「无尽藏」无穷的宝藏。","默写常考：寄蜉蝣于天地，渺沧海之一粟。"],
+lines:[
+{t:"壬戌之秋，七月既望，苏子与客泛舟游于赤壁之下。清风徐来，水波不兴。举酒属客，诵明月之诗，歌窈窕之章。",y:"壬戌年秋，七月十六，我与客人泛舟游于赤壁之下。清风徐来，水波不起。举酒劝客，诵《明月》之诗，歌《窈窕》之章。",img:["water","moon"]},
+{t:"少焉，月出于东山之上，徘徊于斗牛之间。白露横江，水光接天。纵一苇之所如，凌万顷之茫然。",y:"一会儿，月亮从东山升起，徘徊在斗宿牛宿之间。白露横江，水光接天。任凭一叶小舟漂去，凌越万顷茫然。",img:["moon","mountain"]},
+{t:"浩浩乎如冯虚御风，而不知其所止；飘飘乎如遗世独立，羽化而登仙。",y:"浩浩荡荡像凌空驾风，不知将停何处；飘飘然像遗世独立，羽化登仙。",img:["wind","cloud"]},
+{t:"于是饮酒乐甚，扣舷而歌之。歌曰：桂棹兮兰桨，击空明兮溯流光。渺渺兮予怀，望美人兮天一方。",y:"于是饮酒乐极，扣舷而歌：桂棹兰桨，划破空明、逆流而上；我的心怀渺远，望美人却在天一方。",img:["cup","note"]},
+{t:"客有吹洞箫者，倚歌而和之。其声呜呜然，如怨如慕，如泣如诉，余音袅袅，不绝如缕。舞幽壑之潜蛟，泣孤舟之嫠妇。",y:"客人中有吹洞箫的，依歌相和。箫声呜呜，如怨如慕、如泣如诉，余音袅袅不绝如缕。能使深谷潜蛟起舞，孤舟寡妇哭泣。",img:["man","fog"]},
+{t:"苏子愀然，正襟危坐而问客曰：何为其然也？客曰：月明星稀，乌鹊南飞，此非曹孟德之诗乎？西望夏口，东望武昌，山川相缪，郁乎苍苍，此非孟德之困于周郎者乎？",y:"我神色改变，整襟端坐问客：为什么这样？客说：「月明星稀，乌鹊南飞」，这不是曹孟德的诗吗？西望夏口、东望武昌，山川盘绕、郁郁苍苍，这不是孟德被周瑜所困的地方吗？",img:["moon","bird"]},
+{t:"方其破荆州，下江陵，顺流而东也，舳舻千里，旌旗蔽空，酾酒临江，横槊赋诗，固一世之雄也，而今安在哉？",y:"当年他破荆州、下江陵，顺流东下，战船千里、旌旗蔽空，临江斟酒、横槊赋诗，本是一世之雄，如今在哪里呢？",img:["flag","water"]},
+{t:"况吾与子渔樵于江渚之上，侣鱼虾而友麋鹿，驾一叶之扁舟，举匏樽以相属。寄蜉蝣于天地，渺沧海之一粟。哀吾生之须臾，羡长江之无穷。",y:"何况你我渔樵江渚，与鱼虾为侣、与麋鹿为友，驾一叶扁舟、举匏樽相劝。寄身如蜉蝣于天地，渺小如沧海一粟。哀叹此生须臾，羡慕长江无穷。",img:["water","deer"]},
+{t:"挟飞仙以遨游，抱明月而长终。知不可乎骤得，托遗响于悲风。",y:"想挟飞仙遨游、抱明月长存，明知不能骤得，只好把余音托付给悲风。",img:["moon","wind"]},
+{t:"苏子曰：客亦知夫水与月乎？逝者如斯，而未尝往也；盈虚者如彼，而卒莫消长也。盖将自其变者而观之，则天地曾不能以一瞬；自其不变者而观之，则物与我皆无尽也，而又何羡乎！",y:"我说：你也懂水与月吗？流逝的像这样，却未曾真正逝去；盈虚的像那样，却终究没有消长。从变的角度看，天地不能有一瞬不变；从不变的角度看，万物与我都是无尽的，又羡慕什么呢！",img:["water","moon"]},
+{t:"且夫天地之间，物各有主，苟非吾之所有，虽一毫而莫取。惟江上之清风，与山间之明月，耳得之而为声，目遇之而成色，取之无禁，用之不竭，是造物者之无尽藏也，而吾与子之所共适。",y:"何况天地之间物各有主，不是我的，一毫也不取。只有江上清风、山间明月，耳得为声、目遇成色，取之无禁、用之不竭，是造物者的无尽宝藏，你我共同享用。",img:["wind","moon"]},
+{t:"客喜而笑，洗盏更酌。肴核既尽，杯盘狼籍。相与枕藉乎舟中，不知东方之既白。",y:"客人高兴地笑了，洗杯再酌。菜肴果品吃尽，杯盘狼藉。相互枕着睡在舟中，不知东方已经发白。",img:["cup","sun"]}]}
+});
+
+/* ================= 补充篇目 · 第 9 批（琵琶行，补齐全部诗词曲） ================= */
+Object.assign(POEMS, {
+pipaxing:{t:"琵琶行（并序）",au:"白居易",day:55,
+bg:"白居易贬江州司马时所作。秋夜浔阳江头送客，闻舟中琵琶声，听商妇自述身世，遂有「同是天涯沦落人」之叹。以声写情、以情写声，是唐代叙事诗的名篇。",
+kp:["「左迁」贬官；作者时为江州司马。","「嘈嘈」「切切」分别形容大弦、小弦之声。","「霓裳」「六幺」都是唐代名曲。","默写常考：同是天涯沦落人，相逢何必曾相识！"],
+lines:[
+{t:"浔阳江头夜送客，枫叶荻花秋瑟瑟。主人下马客在船，举酒欲饮无管弦。",y:"浔阳江头夜里送客，枫叶荻花在秋风中瑟瑟作响。主人下马、客人上船，举酒欲饮却没有管弦助兴。",img:["water","fallleaf"]},
+{t:"醉不成欢惨将别，别时茫茫江浸月。忽闻水上琵琶声，主人忘归客不发。",y:"醉得并不欢畅，凄惨地将要分别，分别时茫茫江水浸着月色。忽然听到水上琵琶声，主人忘了回去、客人也不肯开船。",img:["moon","water"]},
+{t:"寻声暗问弹者谁？琵琶声停欲语迟。移船相近邀相见，添酒回灯重开宴。",y:"循声暗问弹者是谁？琵琶声停了，那人欲语又迟疑。把船移近邀请相见，添酒回灯重新开宴。",img:["water","note"]},
+{t:"千呼万唤始出来，犹抱琵琶半遮面。转轴拨弦三两声，未成曲调先有情。",y:"千呼万唤才出来，还抱着琵琶半遮着脸。转轴拨弦试了两三声，曲调未成先有情。",img:["woman","string"]},
+{t:"弦弦掩抑声声思，似诉平生不得志。低眉信手续续弹，说尽心中无限事。",y:"一弦一弦低回掩抑，一声一声都是情思，像在诉说平生不得志。低眉随手连续弹奏，说尽心中无限事。",img:["string","heart"]},
+{t:"轻拢慢捻抹复挑，初为《霓裳》后《六幺》。大弦嘈嘈如急雨，小弦切切如私语。",y:"轻拢慢捻、抹了又挑，先弹《霓裳》后弹《六幺》。大弦嘈嘈如急雨，小弦切切如私语。",img:["note","rain"]},
+{t:"嘈嘈切切错杂弹，大珠小珠落玉盘。间关莺语花底滑，幽咽泉流冰下难。",y:"嘈嘈切切交错弹奏，像大珠小珠落在玉盘上。又像花底莺语婉转流利，像冰下泉流幽咽艰难。",img:["note","plumflower"]},
+{t:"冰泉冷涩弦凝绝，凝绝不通声暂歇。别有幽愁暗恨生，此时无声胜有声。",y:"冰泉冷涩，弦声凝结断绝，凝绝不通，声音暂时停歇。另有一种幽愁暗恨生出，此时无声胜有声。",img:["water","snow"]},
+{t:"银瓶乍破水浆迸，铁骑突出刀枪鸣。曲终收拨当心画，四弦一声如裂帛。",y:"像银瓶忽然破裂、水浆迸射，像铁骑突然冲出、刀枪齐鸣。曲终收拨在弦心一划，四弦一声如撕裂绸帛。",img:["horse","spear"]},
+{t:"东船西舫悄无言，唯见江心秋月白。沉吟放拨插弦中，整顿衣裳起敛容。",y:"东船西舫悄然无言，只见江心秋月白。她沉吟着把拨插入弦中，整顿衣裳、起身敛容。",img:["moon","water"]},
+{t:"自言本是京城女，家在虾蟆陵下住。十三学得琵琶成，名属教坊第一部。",y:"她说自己本是京城女子，家在虾蟆陵下。十三岁学成琵琶，名属教坊第一部。",img:["woman","tower"]},
+{t:"曲罢曾教善才服，妆成每被秋娘妒。五陵年少争缠头，一曲红绡不知数。",y:"曲罢曾让乐师叹服，妆成常被同行嫉妒。五陵少年争着送缠头，一曲下来红绡不知多少。",img:["woman","heart"]},
+{t:"钿头银篦击节碎，血色罗裙翻酒污。今年欢笑复明年，秋月春风等闲度。",y:"钿头银篦打节拍打碎了，血色罗裙被酒污了。今年欢笑明年又欢笑，秋月春风就这样随便度过。",img:["cup","woman"]},
+{t:"弟走从军阿姨死，暮去朝来颜色故。门前冷落鞍马稀，老大嫁作商人妇。",y:"弟弟从军、阿姨去世，暮去朝来容颜衰老。门前冷落、鞍马稀少，年纪大了嫁给商人做妻。",img:["woman","house"]},
+{t:"商人重利轻别离，前月浮梁买茶去。去来江口守空船，绕船月明江水寒。夜深忽梦少年事，梦啼妆泪红阑干。",y:"商人重利轻别离，上个月去浮梁买茶。他走后我守着空船，绕船月明、江水清寒。深夜忽然梦见少年旧事，梦中啼哭，妆泪纵横。",img:["moon","water"]},
+{t:"我闻琵琶已叹息，又闻此语重唧唧。同是天涯沦落人，相逢何必曾相识！",y:"我听了琵琶已叹息，又听这番话更觉悲叹。同是天涯沦落人，相逢何必曾相识！",img:["heart","man"]},
+{t:"我从去年辞帝京，谪居卧病浔阳城。浔阳地僻无音乐，终岁不闻丝竹声。",y:"我从去年离开京城，贬居卧病在浔阳城。浔阳偏僻没有音乐，整年听不到丝竹声。",img:["man","house"]},
+{t:"住近湓江地低湿，黄芦苦竹绕宅生。其间旦暮闻何物？杜鹃啼血猿哀鸣。",y:"住近湓江、地势低湿，黄芦苦竹绕着宅子生长。早晚听到什么？只有杜鹃啼血、猿猴哀鸣。",img:["bamboo","bird"]},
+{t:"春江花朝秋月夜，往往取酒还独倾。岂无山歌与村笛？呕哑嘲哳难为听。",y:"春江花朝、秋月之夜，常常取酒独饮。难道没有山歌村笛？呕哑嘲哳实在难听。",img:["cup","moon"]},
+{t:"今夜闻君琵琶语，如听仙乐耳暂明。莫辞更坐弹一曲，为君翻作《琵琶行》。",y:"今夜听你琵琶之语，如听仙乐、耳朵一时清明。请不要推辞再坐下弹一曲，我为你改写《琵琶行》。",img:["note","man"]},
+{t:"感我此言良久立，却坐促弦弦转急。凄凄不似向前声，满座重闻皆掩泣。",y:"她被我的话感动，站了很久，回座紧弦，弦声转急。凄凄不像先前的曲调，满座再听都掩面哭泣。",img:["woman","string"]},
+{t:"座中泣下谁最多？江州司马青衫湿。",y:"座中谁的眼泪最多？江州司马的青衫已经湿透。",img:["man","heart"]}]}
+});
+
+/* ================= 补充篇目 · 第 10 批（文言文 5 篇） ================= */
+Object.assign(POEMS, {
+lunyu12:{t:"《论语》十二章",au:"孔子门人",day:8,
+bg:"统编版《论语》十二章选文，围绕「仁、义、学、君子」展开：论好学、论仁礼、论义利、论自省、论文质、论弘毅、论为山、论知仁勇、论克己复礼、论恕道、论诗教。各章独立，宜分章背默。",
+kp:["「敏于事而慎于言」做事勤快、说话谨慎。","「文质彬彬」文采与质朴配合适当。","「克己复礼」约束自己，使言行合于礼。","默写常考：己所不欲，勿施于人。"],
+lines:[
+{t:"君子食无求饱，居无求安，敏于事而慎于言，就有道而正焉，可谓好学也已。",y:"君子吃不求饱、住不求安，做事勤快、说话谨慎，接近有道之人来匡正自己，就可以说好学了。",img:["man","scroll"]},
+{t:"人而不仁，如礼何？人而不仁，如乐何？",y:"人若不仁，礼对他有什么用？人若不仁，乐对他有什么用？",img:["man","question"]},
+{t:"朝闻道，夕死可矣。",y:"早晨懂得了道，晚上死去也可以了。",img:["sun","man"]},
+{t:"君子喻于义，小人喻于利。",y:"君子懂得义，小人只懂利。",img:["man","heart"]},
+{t:"见贤思齐焉，见不贤而内自省也。",y:"看见贤人就想着向他看齐，看见不贤的人就内心自省。",img:["man","mirror"]},
+{t:"质胜文则野，文胜质则史。文质彬彬，然后君子。",y:"质朴胜过文采就粗野，文采胜过质朴就浮华；文采与质朴配合适当，才是君子。",img:["man","scroll"]},
+{t:"士不可以不弘毅，任重而道远。仁以为己任，不亦重乎？死而后已，不亦远乎？",y:"读书人不可以不志向远大、意志坚强，因为责任重大、道路遥远。以仁为己任，不也重大吗？到死才停止，不也遥远吗？",img:["man","mountain"]},
+{t:"譬如为山，未成一篑，止，吾止也。譬如平地，虽覆一篑，进，吾往也。",y:"好比堆山，只差一筐土就成，若停下来，是我自己停的；好比填平地，虽只倒一筐土，若继续前进，是我自己在前进。",img:["mountain","man"]},
+{t:"知者不惑，仁者不忧，勇者不惧。",y:"有智慧的人不迷惑，有仁德的人不忧愁，勇敢的人不畏惧。",img:["man","heart"]},
+{t:"克己复礼为仁。一日克己复礼，天下归仁焉。为仁由己，而由人乎哉？非礼勿视，非礼勿听，非礼勿言，非礼勿动。",y:"约束自己使言行合于礼就是仁。一旦做到，天下都会称许你仁。行仁靠自己，难道靠别人吗？不合礼的不看、不听、不说、不做。",img:["man","wall"]},
+{t:"其恕乎！己所不欲，勿施于人。",y:"大概就是「恕」吧！自己不愿承受的，不要施加给别人。",img:["man","heart"]},
+{t:"小子何莫学夫《诗》？《诗》可以兴，可以观，可以群，可以怨。",y:"学生们为什么不学《诗》呢？《诗》可以激发情志、可以观察风俗、可以群居切磋、可以怨刺时政。",img:["scroll","note"]}]},
+
+daxue:{t:"大学之道",au:"《礼记》",day:9,
+bg:"《礼记·大学》开篇，提出「三纲领」（明明德、亲民、止于至善）与「八条目」（格物、致知、诚意、正心、修身、齐家、治国、平天下），是儒家修身治世的纲领。",
+kp:["「明明德」彰明光明的德性。","「亲民」一说「新民」，使民更新。","「格物」推究事物之理。","默写常考：欲治其国者，先齐其家；欲齐其家者，先修其身。"],
+lines:[
+{t:"大学之道，在明明德，在亲民，在止于至善。",y:"大学的宗旨，在于彰明光明德性，在于亲爱民众（或使民更新），在于达到至善。",img:["man","sun"]},
+{t:"知止而后有定，定而后能静，静而后能安，安而后能虑，虑而后能得。",y:"知道应达到的境界才能坚定，坚定才能镇静，镇静才能安稳，安稳才能思虑，思虑才能有所得。",img:["manthink","mountain"]},
+{t:"物有本末，事有终始，知所先后，则近道矣。",y:"万物有本有末，万事有始有终，知道先后次序，就接近道了。",img:["scroll","road"]},
+{t:"古之欲明明德于天下者，先治其国；欲治其国者，先齐其家；欲齐其家者，先修其身。",y:"古时想在天下彰明美德的人，先治理好国家；想治好国家，先整治好家族；想整治好家族，先修养自身。",img:["man","house"]},
+{t:"欲修其身者，先正其心；欲正其心者，先诚其意；欲诚其意者，先致其知；致知在格物。",y:"想修养自身，先端正心思；想端正心思，先使意念真诚；想使意念真诚，先获得知识；获得知识在于推究事物。",img:["man","mirror"]},
+{t:"物格而后知至，知至而后意诚，意诚而后心正，心正而后身修，身修而后家齐，家齐而后国治，国治而后天下平。",y:"事物推究而后知识至，知识至而后意念诚，意念诚而后心思正，心思正而后自身修，自身修而后家族齐，家族齐而后国家治，国家治而后天下平。",img:["man","tower"]}]},
+
+laozi8:{t:"《老子》八章",au:"老子",day:10,
+bg:"教材所选《老子》八章，涵盖「上善若水」「持盈之戒」「五色五音」「有无相生」「企者不立」「自知者明」「上士闻道」「柔弱胜刚强」，是道家思想的入门八则。",
+kp:["「上善若水」最高的善像水一样。","「五色」「五音」「五味」泛指声色享乐。","「企者不立」踮脚的人站不久。","默写常考：知人者智，自知者明。"],
+lines:[
+{t:"上善若水。水善利万物而不争，处众人之所恶，故几于道。",y:"最高的善像水一样。水善于利益万物而不争，处在众人厌恶的低处，所以接近于道。",img:["water","heart"]},
+{t:"持而盈之，不如其已；揣而锐之，不可长保。",y:"端着让它盈满，不如适可而止；锤打让它尖锐，不能长久保持。",img:["cup","man"]},
+{t:"五色令人目盲，五音令人耳聋，五味令人口爽。",y:"五色使人眼花，五音使人耳聋，五味使人口伤。",img:["window","note"]},
+{t:"三十辐共一毂，当其无，有车之用。",y:"三十根辐条共用一个车毂，正因为中间空虚，才有车的作用。",img:["road","man"]},
+{t:"企者不立，跨者不行。",y:"踮起脚的人站不久，跨大步的人走不远。",img:["man","road"]},
+{t:"知人者智，自知者明。",y:"了解别人是智慧，了解自己才是明达。",img:["mirror","man"]},
+{t:"上士闻道，勤而行之；中士闻道，若存若亡；下士闻道，大笑之。",y:"上等士人闻道，勤勉实行；中等士人闻道，将信将疑；下等士人闻道，大笑它。",img:["man","road"]},
+{t:"天下莫柔弱于水，而攻坚强者莫之能胜。",y:"天下没有比水更柔弱的，但攻克坚强之物，没有能胜过水的。",img:["water","mountain"]}]},
+
+zhongyong:{t:"中庸（节选）",au:"子思",day:11,
+bg:"《礼记·中庸》节选：开篇讲「性—道—教」，继而讲「慎独」，最后讲「中和」；「博学之，审问之，慎思之，明辨之，笃行之」是著名的为学五步。",
+kp:["「率性」顺着本性。","「慎独」独处时也谨慎不苟。","「中节」合乎节度。","默写常考：博学之，审问之，慎思之，明辨之，笃行之。"],
+lines:[
+{t:"天命之谓性，率性之谓道，修道之谓教。",y:"天所赋予的叫本性，顺着本性行事叫道，修明道叫教化。",img:["man","sun"]},
+{t:"道也者，不可须臾离也；可离，非道也。",y:"道，是一刻也不能离开的；可以离开的，就不是道。",img:["road","man"]},
+{t:"是故君子戒慎乎其所不睹，恐惧乎其所不闻。",y:"所以君子在没人看见的地方也警戒谨慎，在没人听见的地方也畏惧小心。",img:["man","moon"]},
+{t:"莫见乎隐，莫显乎微，故君子慎其独也。",y:"没有比隐蔽处更易显现的，没有比细微处更易显露的，所以君子独处时也谨慎。",img:["man","mirror"]},
+{t:"喜怒哀乐之未发，谓之中；发而皆中节，谓之和。中也者，天下之大本也；和也者，天下之达道也。",y:"喜怒哀乐未发时叫「中」，发出而都合乎节度叫「和」。中是天下的大本，和是天下共行的达道。",img:["heart","man"]},
+{t:"致中和，天地位焉，万物育焉。",y:"达到中和，天地各安其位，万物生长繁育。",img:["sun","grass"]},
+{t:"博学之，审问之，慎思之，明辨之，笃行之。",y:"广泛学习，详细询问，慎重思考，明辨是非，切实实行。",img:["scroll","man"]}]},
+
+liyun:{t:"礼运（大道之行也）",au:"《礼记》",day:15,
+bg:"《礼记·礼运》中孔子论「大同」的著名段落：天下为公、选贤与能、讲信修睦、老有所终、壮有所用、幼有所长，是儒家理想社会的蓝图。",
+kp:["「与」通「举」，选拔。","「矜」通「鳏」，老而无妻。","「大同」理想的大同社会。","默写常考：大道之行也，天下为公。"],
+lines:[
+{t:"大道之行也，天下为公。选贤与能，讲信修睦。",y:"大道施行的时候，天下是公共的。选拔贤能，讲求诚信、修好和睦。",img:["man","sun"]},
+{t:"故人不独亲其亲，不独子其子，使老有所终，壮有所用，幼有所长。",y:"所以人们不只亲爱自己的亲人，不只抚养自己的子女，使老人有归宿、壮年有作用、幼童能成长。",img:["man","house"]},
+{t:"矜、寡、孤、独、废疾者皆有所养，男有分，女有归。",y:"鳏寡孤独、残疾的人都有人供养，男子有职业，女子有归宿。",img:["man","house"]},
+{t:"货恶其弃于地也，不必藏于己；力恶其不出于身也，不必为己。",y:"财物厌恶被弃在地上，但不一定藏在自己家里；力气厌恶不从自己身上使出，但不一定为了自己。",img:["field","man"]},
+{t:"是故谋闭而不兴，盗窃乱贼而不作，故外户而不闭，是谓大同。",y:"因此奸谋闭塞而不兴起，盗窃作乱不发生，所以大门不用关闭，这就叫大同。",img:["gate","sun"]}]}
+});
+
+/* ================= 补充篇目 · 第 11 批（劝学） ================= */
+Object.assign(POEMS, {
+quanxue:{t:"劝学",au:"《荀子》",day:66,
+bg:"《荀子》首篇，节选部分以比喻论证「学不可以已」：青出于蓝、冰寒于水、木受绳则直，说明学习能改变人；登高、假舆马，说明善假于物；积土、积水、骐骥、锲而不舍，说明积累与坚持。",
+kp:["「輮」通「煣」，用火烤使木弯曲。","「参省」检验反省。","「跂」踮起脚跟。","默写常考：故不积跬步，无以至千里；不积小流，无以成江海。"],
+lines:[
+{t:"君子曰：学不可以已。",y:"君子说：学习是不可以停止的。",img:["man","scroll"]},
+{t:"青，取之于蓝，而青于蓝；冰，水为之，而寒于水。",y:"靛青从蓝草中提取，却比蓝草更青；冰是水凝成的，却比水更寒。",img:["water","snow"]},
+{t:"木直中绳，輮以为轮，其曲中规。虽有槁暴，不复挺者，輮使之然也。",y:"木材直得合于墨线，用火烤弯做成车轮，弧度合于圆规。即使晒干也不再挺直，是烤弯使它这样。",img:["tree","man"]},
+{t:"故木受绳则直，金就砺则利，君子博学而日参省乎己，则知明而行无过矣。",y:"所以木材经墨线量过就直，金属在磨石上磨就利；君子广博学习、每天检验反省自己，就智慧明达、行为无过。",img:["scroll","man"]},
+{t:"吾尝终日而思矣，不如须臾之所学也；吾尝跂而望矣，不如登高之博见也。",y:"我曾整天地思考，不如片刻的学习；我曾踮脚远望，不如登高看得广。",img:["manthink","mountain"]},
+{t:"登高而招，臂非加长也，而见者远；顺风而呼，声非加疾也，而闻者彰。",y:"登高招手，手臂没有加长，远处的人却看得见；顺风呼喊，声音没有更响，听的人却更清楚。",img:["man","wind"]},
+{t:"假舆马者，非利足也，而致千里；假舟楫者，非能水也，而绝江河。君子生非异也，善假于物也。",y:"借助车马的人，并非脚走得快，却能到千里之外；借助舟船的人，并非会游泳，却能横渡江河。君子的天性并无不同，只是善于借助外物。",img:["horse","water"]},
+{t:"积土成山，风雨兴焉；积水成渊，蛟龙生焉；积善成德，而神明自得，圣心备焉。",y:"堆积泥土成山，风雨就从这里兴起；汇聚水流成深渊，蛟龙就在这里生长；积累善行养成品德，精神自然通达，圣人的心境就具备了。",img:["mountain","water"]},
+{t:"故不积跬步，无以至千里；不积小流，无以成江海。",y:"所以不积累半步，就无法到达千里；不汇聚细流，就无法形成江海。",img:["road","water"]},
+{t:"骐骥一跃，不能十步；驽马十驾，功在不舍。锲而舍之，朽木不折；锲而不舍，金石可镂。",y:"骏马一跃，不能超过十步；劣马拉车走十天，成功在于不停。雕刻几下就放弃，朽木也刻不断；坚持雕刻，金石也能刻穿。",img:["horse","mountain"]},
+{t:"蚓无爪牙之利，筋骨之强，上食埃土，下饮黄泉，用心一也。蟹六跪而二螯，非蛇鳝之穴无可寄托者，用心躁也。",y:"蚯蚓没有锋利的爪牙、强健的筋骨，却能上吃泥土、下饮泉水，是用心专一。螃蟹有六条腿、两只钳，不靠蛇鳝的洞穴就无处容身，是用心浮躁。",img:["man","grass"]}]}
+});
+
+/* ================= 补充篇目 · 第 12 批（师说、兰亭集序） ================= */
+Object.assign(POEMS, {
+shishuo:{t:"师说",au:"韩愈",day:32,
+bg:"韩愈针砭时弊之作。针对士大夫「耻学于师」的风气，提出「师者，传道受业解惑」「道之所存，师之所存」，并以圣人、巫医百工作对比，论证从师之必要。",
+kp:["「受」通「授」，传授。","「句读」断句停顿。","「不耻相师」不以互相学习为耻。","默写常考：是故弟子不必不如师，师不必贤于弟子。"],
+lines:[
+{t:"古之学者必有师。师者，所以传道受业解惑也。",y:"古时候求学的人一定有老师。老师，是用来传授道、教授学业、解答疑惑的人。",img:["man","scroll"]},
+{t:"人非生而知之者，孰能无惑？惑而不从师，其为惑也，终不解矣。",y:"人不是生下来就懂得道理的，谁能没有疑惑？有疑惑却不从师，那些疑惑终究不能解开。",img:["man","question"]},
+{t:"生乎吾前，其闻道也固先乎吾，吾从而师之；生乎吾后，其闻道也亦先乎吾，吾从而师之。吾师道也，夫庸知其年之先后生于吾乎？",y:"生在我前面的，他懂得道本就早于我，我跟他学；生在我后面的，他懂得道也早于我，我也跟他学。我学的是道，何必管他年龄比我大还是小呢？",img:["man","road"]},
+{t:"是故无贵无贱，无长无少，道之所存，师之所存也。",y:"所以不分贵贱、不分长幼，道在哪里，老师就在哪里。",img:["man","heart"]},
+{t:"嗟乎！师道之不传也久矣！欲人之无惑也难矣！古之圣人，其出人也远矣，犹且从师而问焉；今之众人，其下圣人也亦远矣，而耻学于师。是故圣益圣，愚益愚。",y:"唉！从师的风尚不流传已经很久了，想让人没有疑惑就难了！古时圣人超出常人很远，尚且从师请教；如今众人低于圣人很远，却以从师为耻。所以圣人更圣明，愚人更愚昧。",img:["manthink","fog"]},
+{t:"爱其子，择师而教之；于其身也，则耻师焉，惑矣。句读之不知，惑之不解，或师焉，或不焉，小学而大遗，吾未见其明也。",y:"爱自己的孩子，选老师教他；对自己，却以从师为耻，真是糊涂。不懂断句、不能解惑，有的从师有的不从，学了小的丢了大的，我看不出他明智。",img:["house","man"]},
+{t:"巫医乐师百工之人，不耻相师。士大夫之族，曰师曰弟子云者，则群聚而笑之。呜呼！师道之不复，可知矣。",y:"巫医乐师和各种工匠，不以互相学习为耻。士大夫之流，一听说「老师」「弟子」，就聚在一起嘲笑。唉！从师风尚不能恢复，可想而知了。",img:["man","note"]},
+{t:"圣人无常师。孔子师郯子、苌弘、师襄、老聃。孔子曰：三人行，则必有我师。是故弟子不必不如师，师不必贤于弟子，闻道有先后，术业有专攻，如是而已。",y:"圣人没有固定的老师。孔子曾向郯子、苌弘、师襄、老聃学习。孔子说：三人同行，其中必有我的老师。所以弟子不一定不如老师，老师不一定比弟子贤能，懂得道有先后，学问技艺各有专长，如此而已。",img:["man","scroll"]},
+{t:"李氏子蟠，年十七，好古文，六艺经传皆通习之，不拘于时，学于余。余嘉其能行古道，作《师说》以贻之。",y:"李家子弟蟠，十七岁，喜爱古文，六经经传都普遍学习，不受时俗拘束，向我求学。我赞许他能行古道，作《师说》赠给他。",img:["scroll","man"]}]},
+
+lanting:{t:"兰亭集序",au:"王羲之",day:45,
+bg:"永和九年三月三日，王羲之与谢安等四十一人会于兰亭修禊，饮酒赋诗，事后作序。前半写集会之乐，后半由乐转悲，感叹死生无常，是书文双绝的名篇。",
+kp:["「修禊」三月上巳水边祓除。","「流觞曲水」酒杯顺流而下，停在谁前谁饮。","「彭殇」长寿与夭折。","默写常考：仰观宇宙之大，俯察品类之盛。"],
+lines:[
+{t:"永和九年，岁在癸丑，暮春之初，会于会稽山阴之兰亭，修禊事也。群贤毕至，少长咸集。",y:"永和九年，岁在癸丑，暮春之初，会集在会稽山阴的兰亭，举行修禊之事。群贤都到了，老少都聚齐。",img:["tower","water"]},
+{t:"此地有崇山峻岭，茂林修竹，又有清流激湍，映带左右，引以为流觞曲水，列坐其次。",y:"这里有崇山峻岭、茂林修竹，又有清流急湍映带左右，引作流觞曲水，大家依次列坐。",img:["mountain","bamboo"]},
+{t:"虽无丝竹管弦之盛，一觞一咏，亦足以畅叙幽情。",y:"虽没有丝竹管弦的盛况，一觞一咏，也足以畅叙幽情。",img:["cup","note"]},
+{t:"是日也，天朗气清，惠风和畅。仰观宇宙之大，俯察品类之盛，所以游目骋怀，足以极视听之娱，信可乐也。",y:"这一天，天朗气清、惠风和畅。仰观宇宙之大，俯察万物之盛，借此纵目骋怀，足以尽视听之乐，实在快乐。",img:["sun","wind"]},
+{t:"夫人之相与，俯仰一世。或取诸怀抱，悟言一室之内；或因寄所托，放浪形骸之外。",y:"人与人的交往，转眼就是一生。有人把胸怀抱负在一室之内与人谈论；有人寄托于外物，放浪形骸之外。",img:["man","house"]},
+{t:"虽趣舍万殊，静躁不同，当其欣于所遇，暂得于己，快然自足，不知老之将至。及其所之既倦，情随事迁，感慨系之矣。",y:"虽然取舍万别、静躁不同，但当他对所遇感到欣喜，暂时自得，快然自足，就不知老年将至。等到对所求厌倦，感情随事变迁，感慨就随之而来了。",img:["manthink","moon"]},
+{t:"向之所欣，俯仰之间，已为陈迹，犹不能不以之兴怀。况修短随化，终期于尽。古人云：死生亦大矣。岂不痛哉！",y:"从前所欣喜的，转眼已成陈迹，还不能不因此感怀。何况寿命长短随造化，终归于尽。古人说：死生也是大事。怎能不悲痛！",img:["man","heart"]},
+{t:"每览昔人兴感之由，若合一契，未尝不临文嗟悼，不能喻之于怀。固知一死生为虚诞，齐彭殇为妄作。",y:"每看昔人感慨的缘由，像符契相合，未尝不对着文章叹息哀悼，心中不能释然。本知把死生看作一样是虚诞，把长寿夭折看作等同是妄作。",img:["scroll","man"]},
+{t:"后之视今，亦犹今之视昔。悲夫！故列叙时人，录其所述，虽世殊事异，所以兴怀，其致一也。后之览者，亦将有感于斯文。",y:"后人看今人，也像今人看昔人。可悲啊！所以列出与会之人，记录他们的诗作，虽时代不同、事情各异，但兴发感慨的缘由是一致的。后之读者，也将对这篇文章有所感慨。",img:["scroll","moon"]}]}
+});
+
+/* ================= 补充篇目 · 第 13 批（六国论、阿房宫赋、伶官传序） ================= */
+Object.assign(POEMS, {
+liuguolun:{t:"六国论",au:"苏洵",day:58,
+bg:"苏洵借六国赂秦而亡的历史，讽谏北宋对辽、西夏的岁币政策。提出「弊在赂秦」，以「抱薪救火」为喻，最后警告「苟以天下之大，下而从六国破亡之故事，是又在六国下矣」。",
+kp:["「赂秦」贿赂秦国。","「厥先祖父」他们的先人祖辈。","「与嬴」亲附秦国（嬴姓）。","默写常考：六国破灭，非兵不利，战不善，弊在赂秦。"],
+lines:[
+{t:"六国破灭，非兵不利，战不善，弊在赂秦。赂秦而力亏，破灭之道也。",y:"六国灭亡，不是兵器不锋利、仗打得不好，弊病在于贿赂秦国。贿赂秦国就使国力亏损，这是破灭的原因。",img:["flag","wall"]},
+{t:"或曰：六国互丧，率赂秦耶？曰：不赂者以赂者丧。盖失强援，不能独完。故曰弊在赂秦也。",y:"有人说：六国相继灭亡，都是因为贿赂秦国吗？答：不贿赂的因贿赂的而亡。因为失去强援，不能独自保全。所以说弊在赂秦。",img:["man","question"]},
+{t:"秦以攻取之外，小则获邑，大则得城。较秦之所得，与战胜而得者，其实百倍；诸侯之所亡，与战败而亡者，其实亦百倍。",y:"秦国除攻取之外，小则得邑、大则得城。比较秦国所得与战胜所得，其实多百倍；诸侯所失与战败所失，其实也多百倍。",img:["tower","field"]},
+{t:"思厥先祖父，暴霜露，斩荆棘，以有尺寸之地。子孙视之不甚惜，举以予人，如弃草芥。",y:"想想他们的先人祖辈，冒着霜露、斩除荆棘，才有了尺寸之地。子孙却不甚珍惜，拿来送人，像丢弃草芥。",img:["man","grass"]},
+{t:"今日割五城，明日割十城，然后得一夕安寝。起视四境，而秦兵又至矣。",y:"今天割五城，明天割十城，才换得一夜安睡。起来看看四境，秦兵又到了。",img:["wall","flag"]},
+{t:"然则诸侯之地有限，暴秦之欲无厌，奉之弥繁，侵之愈急。故不战而强弱胜负已判矣。",y:"然而诸侯土地有限，暴秦贪欲无厌，奉送越多，侵略越急。所以不用交战，强弱胜负已经分明。",img:["water","flag"]},
+{t:"古人云：以地事秦，犹抱薪救火，薪不尽，火不灭。此言得之。",y:"古人说：拿土地事奉秦国，就像抱着柴去救火，柴不尽，火不灭。这话说得对。",img:["smoke","man"]},
+{t:"齐人未尝赂秦，终继五国迁灭，何哉？与嬴而不助五国也。",y:"齐国不曾贿赂秦国，最终也继五国之后灭亡，为什么？因为亲附秦国而不助五国。",img:["man","question"]},
+{t:"呜呼！以赂秦之地封天下之谋臣，以事秦之心礼天下之奇才，并力西向，则吾恐秦人食之不得下咽也。",y:"唉！把贿赂秦国的土地封给天下谋臣，把事奉秦国的心思用来礼遇天下奇才，合力向西，我恐怕秦人连饭都咽不下去。",img:["man","scroll"]},
+{t:"苟以天下之大，下而从六国破亡之故事，是又在六国下矣。",y:"如果以天下之大，却自降身份重蹈六国破亡的覆辙，那就又在六国之下了。",img:["man","mountain"]}]},
+
+efanggong:{t:"阿房宫赋",au:"杜牧",day:53,
+bg:"杜牧借秦建阿房宫、穷奢极欲而亡的史事，讽谏唐敬宗大兴土木。前半极写宫室之丽、宫女之众、珍宝之多，后半转入议论：「灭六国者六国也，非秦也」，结句「后人哀之而不鉴之」最为警策。",
+kp:["「兀」山秃。","「锱铢」极小的重量单位。","「独夫」指秦始皇。","默写常考：秦人不暇自哀，而后人哀之；后人哀之而不鉴之，亦使后人而复哀后人也。"],
+lines:[
+{t:"六王毕，四海一，蜀山兀，阿房出。",y:"六国灭亡，天下统一，蜀山被砍秃，阿房宫建起。",img:["mountain","tower"]},
+{t:"覆压三百余里，隔离天日。骊山北构而西折，直走咸阳。二川溶溶，流入宫墙。",y:"宫宇覆盖三百余里，遮天蔽日。从骊山北面建起折向西，直通咸阳。二川溶溶，流入宫墙。",img:["tower","water"]},
+{t:"五步一楼，十步一阁；廊腰缦回，檐牙高啄。",y:"五步一座楼，十步一座阁；廊腰曲折回环，檐牙高高翘起。",img:["tower","house"]},
+{t:"长桥卧波，未云何龙？复道行空，不霁何虹？",y:"长桥横卧水波上，没有云怎么像龙？复道横跨空中，不是雨晴怎么像虹？",img:["bridge","water"]},
+{t:"明星荧荧，开妆镜也；绿云扰扰，梳晓鬟也；渭流涨腻，弃脂水也；烟斜雾横，焚椒兰也。",y:"明星闪烁，是宫人打开妆镜；绿云纷乱，是清晨梳头；渭水涨起油腻，是倒掉的脂水；烟雾横斜，是焚烧椒兰。",img:["star","woman"]},
+{t:"嗟乎！一人之心，千万人之心也。秦爱纷奢，人亦念其家。奈何取之尽锱铢，用之如泥沙？",y:"唉！一个人的心，就是千万人的心。秦爱奢华，别人也顾念自家。为什么搜刮时锱铢必尽，挥霍时却如泥沙？",img:["man","cup"]},
+{t:"使天下之人，不敢言而敢怒。独夫之心，日益骄固。戍卒叫，函谷举，楚人一炬，可怜焦土！",y:"使天下人不敢说而敢怒。独夫之心日益骄横顽固。戍卒一呼，函谷关被攻下，楚人一把火，可怜化为焦土！",img:["flag","smoke"]},
+{t:"呜呼！灭六国者六国也，非秦也；族秦者秦也，非天下也。",y:"唉！灭六国的是六国自己，不是秦国；灭秦族的是秦国自己，不是天下人。",img:["man","flag"]},
+{t:"秦人不暇自哀，而后人哀之；后人哀之而不鉴之，亦使后人而复哀后人也。",y:"秦人来不及自哀，后人替他们哀；后人哀而不以之为鉴，又会让更后的人再来哀叹后人。",img:["manthink","moon"]}]},
+
+lingguan:{t:"五代史伶官传序",au:"欧阳修",day:41,
+bg:"《新五代史·伶官传》的序论。以庄宗李存勖「忧劳兴国、逸豫亡身」的史实，论证盛衰「虽曰天命，岂非人事」，结句「祸患常积于忽微，而智勇多困于所溺」流传千古。",
+kp:["「原」推究。","「少牢」祭祀用的羊猪。","「抑」还是。","默写常考：忧劳可以兴国，逸豫可以亡身。"],
+lines:[
+{t:"呜呼！盛衰之理，虽曰天命，岂非人事哉！原庄宗之所以得天下，与其所以失之者，可以知之矣。",y:"唉！盛衰的道理，虽说是天命，难道不是人事吗！推究庄宗得天下和失天下的原因，就可以知道了。",img:["manthink","tower"]},
+{t:"世言晋王之将终也，以三矢赐庄宗而告之曰：梁，吾仇也；燕王，吾所立；契丹与吾约为兄弟，而皆背晋以归梁。此三者，吾遗恨也。与尔三矢，尔其无忘乃父之志！",y:"世人说晋王将死时，拿三支箭赐给庄宗并告诫：梁是我的仇敌；燕王是我所立；契丹与我约为兄弟，却都背叛晋而归附梁。这三者是我的遗恨。给你三支箭，你不要忘记你父亲的志向！",img:["spear","man"]},
+{t:"庄宗受而藏之于庙。其后用兵，则遣从事以一少牢告庙，请其矢，盛以锦囊，负而前驱，及凯旋而纳之。",y:"庄宗接受并藏在宗庙。此后出兵，就派属官用少牢祭告宗庙，请出箭来，装在锦囊里背着走在前面，等到凯旋再放回。",img:["man","flag"]},
+{t:"方其系燕父子以组，函梁君臣之首，入于太庙，还矢先王，而告以成功，其意气之盛，可谓壮哉！",y:"当他用绳索捆住燕父子、用木匣装梁君臣首级，进入太庙，把箭还给先王，告以成功，意气之盛，可说壮哉！",img:["flag","tower"]},
+{t:"及仇雠已灭，天下已定，一夫夜呼，乱者四应，仓皇东出，未及见贼而士卒离散，君臣相顾，不知所归。",y:"等到仇敌已灭、天下已定，一人夜里呼喊，作乱者四方响应，仓皇东出，还没见到贼兵士卒就离散，君臣相顾，不知归何处。",img:["man","moon"]},
+{t:"至于誓天断发，泣下沾襟，何其衰也！",y:"至于对天发誓、剪断头发，泪湿衣襟，多么衰败啊！",img:["heart","man"]},
+{t:"岂得之难而失之易欤？抑本其成败之迹，而皆自于人欤？",y:"难道是得天下难而失天下易吗？还是推究成败的轨迹，都出于人为呢？",img:["question","man"]},
+{t:"忧劳可以兴国，逸豫可以亡身，自然之理也。",y:"忧劳可以使国家兴盛，安逸享乐可以使自身灭亡，这是自然的道理。",img:["man","sun"]},
+{t:"故方其盛也，举天下之豪杰莫能与之争；及其衰也，数十伶人困之，而身死国灭，为天下笑。",y:"所以当他强盛时，天下豪杰没有能与他争锋的；到他衰败时，几十个伶人困住他，就身死国灭，被天下人耻笑。",img:["note","man"]},
+{t:"夫祸患常积于忽微，而智勇多困于所溺，岂独伶人也哉！",y:"祸患常从细微处积累，智勇之士常被所溺爱的事物困住，哪里只是伶人呢！",img:["man","fog"]}]}
+});
+
+/* ================= 补充篇目 · 第 14 批（孟子、季氏、答司马谏议书、十思疏） ================= */
+Object.assign(POEMS, {
+mengzi:{t:"《孟子》一则",au:"孟子",day:16,
+bg:"选自《孟子·公孙丑上》，论「人皆有不忍人之心」。以「孺子将入于井」的著名例子证明恻隐之心人皆有之，进而提出仁义礼智「四端」，主张扩而充之。",
+kp:["「不忍人之心」怜悯别人的心。","「怵惕恻隐」惊惧、同情。","「四端」仁义礼智的萌芽。","默写常考：恻隐之心，仁之端也。"],
+lines:[
+{t:"人皆有不忍人之心。先王有不忍人之心，斯有不忍人之政矣；以不忍人之心，行不忍人之政，治天下可运之掌上。",y:"人都有怜悯别人的心。先王有怜悯之心，才有怜悯之政；用怜悯之心行怜悯之政，治理天下就像在手掌上转动。",img:["heart","man"]},
+{t:"所以谓人皆有不忍人之心者：今人乍见孺子将入于井，皆有怵惕恻隐之心；非所以内交于孺子之父母也，非所以要誉于乡党朋友也，非恶其声而然也。",y:"说人都有怜悯之心的理由是：若有人突然看见小孩要掉进井里，都会有惊惧同情之心；这不是为了结交孩子父母，不是为了在乡邻朋友中求名声，也不是厌恶孩子的哭声才这样。",img:["man","water"]},
+{t:"由是观之，无恻隐之心，非人也；无羞恶之心，非人也；无辞让之心，非人也；无是非之心，非人也。",y:"由此看来，没有同情心，不是人；没有羞恶心，不是人；没有辞让心，不是人；没有是非心，不是人。",img:["man","heart"]},
+{t:"恻隐之心，仁之端也；羞恶之心，义之端也；辞让之心，礼之端也；是非之心，智之端也。",y:"同情心是仁的开端，羞恶心是义的开端，辞让心是礼的开端，是非心是智的开端。",img:["plumflower","man"]},
+{t:"人之有是四端也，犹其有四体也。有是四端而自谓不能者，自贼者也；谓其君不能者，贼其君者也。",y:"人有这四端，就像有四体。有四端却说自己不能行善的，是自暴自弃；说君主不能行善的，是害君主。",img:["man","mirror"]},
+{t:"凡有四端于我者，知皆扩而充之矣，若火之始然，泉之始达。苟能充之，足以保四海；苟不充之，不足以事父母。",y:"凡自身有四端的，都应知道扩充它们，像火刚燃、泉刚流。能扩充，足以安定四海；不能扩充，连侍奉父母都不够。",img:["sun","water"]}]},
+
+jishi:{t:"季氏将伐颛臾",au:"《论语》",day:17,
+bg:"《论语·季氏》名篇。季氏将伐颛臾，冉有、子路来告，孔子层层追问，指出二人失职，并提出「不患寡而患不均，不患贫而患不安」「既来之，则安之」的治国主张。",
+kp:["「社稷之臣」国家的臣属。","「虎兕出于柙」虎犀从笼中跑出，喻失职。","「萧墙之内」宫室内的屏墙，指内部。","默写常考：不患寡而患不均，不患贫而患不安。"],
+lines:[
+{t:"季氏将伐颛臾。冉有、季路见于孔子曰：季氏将有事于颛臾。",y:"季氏将要讨伐颛臾。冉有、子路来见孔子说：季氏要对颛臾用兵了。",img:["flag","wall"]},
+{t:"孔子曰：求！无乃尔是过与？夫颛臾，昔者先王以为东蒙主，且在邦域之中矣，是社稷之臣也。何以伐为？",y:"孔子说：冉求！这恐怕是你的过错吧？颛臾，从前先王让它主持东蒙山的祭祀，而且在鲁国疆域之内，是国家的臣属。为什么要讨伐它？",img:["man","question"]},
+{t:"冉有曰：夫子欲之，吾二臣者皆不欲也。孔子曰：求！周任有言曰：陈力就列，不能者止。危而不持，颠而不扶，则将焉用彼相矣？且尔言过矣。虎兕出于柙，龟玉毁于椟中，是谁之过与？",y:"冉有说：是季氏想这样做，我们两个臣子都不想。孔子说：冉求！周任说过：施展才能就任其职，不能就辞去。危难不扶持、跌倒不搀扶，那要助手做什么？你的话也错了。虎犀从笼中跑出、龟玉毁在匣中，是谁的过错？",img:["man","cage"]},
+{t:"冉有曰：今夫颛臾，固而近于费。今不取，后世必为子孙忧。",y:"冉有说：如今颛臾城墙坚固又靠近费邑，现在不取，后世必成子孙的忧患。",img:["wall","man"]},
+{t:"孔子曰：求！君子疾夫舍曰欲之而必为之辞。丘也闻有国有家者，不患寡而患不均，不患贫而患不安。盖均无贫，和无寡，安无倾。夫如是，故远人不服，则修文德以来之。既来之，则安之。今由与求也，相夫子，远人不服而不能来也，邦分崩离析而不能守也，而谋动干戈于邦内。吾恐季孙之忧，不在颛臾，而在萧墙之内也。",y:"孔子说：冉求！君子厌恶那种不说自己想要、却一定要找借口的人。我听说有国有家的人，不愁人少而愁分配不均，不愁贫穷而愁不安定。均了就没有贫穷，和了就不会人少，安定了就不会倾覆。因此远方的人不服，就修文德招来他们。来了就使他们安定。如今仲由、冉求辅佐季氏，远方不服却不能招来，国家分崩离析却不能守住，反而想在国境之内动武。我恐怕季孙的忧患不在颛臾，而在宫廷内部。",img:["man","house"]}]},
+
+dasima:{t:"答司马谏议书",au:"王安石",day:40,
+bg:"王安石变法，司马光以「侵官、生事、征利、拒谏」相责，王安石以此书答复。文章先立「名实」标准，再逐条驳斥，最后表明「度义而后动」的决心，理直气壮、简劲有力。",
+kp:["「君实」司马光字。","「壬人」巧言谄媚之人。","「盘庚之迁」商王盘庚迁都，民众怨恨。","默写常考：度义而后动，是而不见可悔故也。"],
+lines:[
+{t:"某启：昨日蒙教，窃以为与君实游处相好之日久，而议事每不合，所操之术多异故也。",y:"王安石启：昨日承蒙指教，我私下认为与君实交往相好的日子很久了，但议论政事常不合，是所持主张多有不同的缘故。",img:["scroll","man"]},
+{t:"盖儒者所争，尤在于名实，名实已明，而天下之理得矣。今君实所以见教者，以为侵官、生事、征利、拒谏，以致天下怨谤也。",y:"读书人所争的，尤其在名与实，名实弄清楚了，天下之理就得到了。如今君实指教我的，是认为我侵官、生事、征利、拒谏，以致天下怨谤。",img:["man","scroll"]},
+{t:"某则以谓受命于人主，议法度而修之于朝廷，以授之于有司，不为侵官；举先王之政，以兴利除弊，不为生事；为天下理财，不为征利；辟邪说，难壬人，不为拒谏。至于怨诽之多，则固前知其如此也。",y:"我却认为受命于君主，议订法度在朝廷上修订，再交给有关部门，不算侵官；施行先王政治、兴利除弊，不算生事；为天下理财，不算征利；驳斥邪说、责难佞人，不算拒谏。至于怨诽之多，本就知道会这样。",img:["man","tower"]},
+{t:"人习于苟且非一日，士大夫多以不恤国事、同俗自媚于众为善，上乃欲变此，而某不量敌之众寡，欲出力助上以抗之，则众何为而不汹汹然？",y:"人们习惯于得过且过不是一天了，士大夫多以不顾国事、随俗讨好众人为善，皇上想改变这种风气，而我不估量反对者多少，想出力助皇上抗争，众人怎能不汹汹然？",img:["man","flag"]},
+{t:"盘庚之迁，胥怨者民也，非特朝廷士大夫而已。盘庚不为怨者故改其度，度义而后动，是而不见可悔故也。",y:"盘庚迁都，怨恨的是百姓，不只是朝廷士大夫。盘庚没有因为有人怨恨就改变计划，是衡量道义后才行动，认为对就不见有可悔之处。",img:["flag","road"]},
+{t:"如君实责我以在位久，未能助上大有为，以膏泽斯民，则某知罪矣；如曰今日当一切不事事，守前所为而已，则非某之所敢知。",y:"如果君实责备我在位久、未能助皇上大有作为、施恩百姓，那我知罪；如果说今日应当一切不做事、只守前人所为，那就不是我所敢领教的。",img:["man","question"]}]},
+
+shisishu:{t:"谏太宗十思疏",au:"魏征",day:42,
+bg:"魏征奏疏。以「固本、浚源」为喻，提出「居安思危、戒奢以俭」，并列出「十思」；「载舟覆舟」之喻成为后世治国名言。",
+kp:["「神器」帝位。","「殷忧」深忧。","「三驱」田猎驱赶三面、留一面。","默写常考：怨不在大，可畏惟人；载舟覆舟，所宜深慎。"],
+lines:[
+{t:"臣闻求木之长者，必固其根本；欲流之远者，必浚其泉源；思国之安者，必积其德义。",y:"我听说想让树木生长，必须稳固它的根；想让河水流远，必须疏浚它的源头；想让国家安定，必须积累德义。",img:["tree","water"]},
+{t:"源不深而望流之远，根不固而求木之长，德不厚而思国之安，臣虽下愚，知其不可，而况于明哲乎！",y:"源头不深却想水流远，根不牢却想树长高，德不厚却想国家安定，我虽愚钝也知道不可能，何况明智之人！",img:["water","man"]},
+{t:"人君当神器之重，居域中之大，将崇极天之峻，永保无疆之休。不念居安思危，戒奢以俭，德不处其厚，情不胜其欲，斯亦伐根以求木茂，塞源而欲流长者也。",y:"君主承担帝位的重任，居天下之大，想登上极高之位、永保无穷之福。若不念居安思危、戒奢以俭，德不厚、情不胜欲，也就是砍根求树茂、堵源求流长。",img:["tower","mountain"]},
+{t:"凡百元首，承天景命，莫不殷忧而道著，功成而德衰。有善始者实繁，能克终者盖寡。岂其取之易而守之难乎？",y:"所有君主承受天命，无不是深忧时道德显著，功成后德行衰减。有好开端的人很多，能坚持到底的很少。难道是取得容易、守住难吗？",img:["manthink","sun"]},
+{t:"夫在殷忧，必竭诚以待下；既得志，则纵情以傲物。竭诚则吴越为一体，傲物则骨肉为行路。虽董之以严刑，振之以威怒，终苟免而不怀仁，貌恭而不心服。怨不在大，可畏惟人；载舟覆舟，所宜深慎。",y:"在深忧时，必竭诚对待臣下；得志后，就纵情傲慢待人。竭诚则吴越也能一体，傲慢则骨肉也成路人。虽用严刑督察、威怒震慑，终究只是苟且免罪而不怀仁，表面恭敬而内心不服。怨不在大小，可怕的是人心；水能载舟也能覆舟，应当深慎。",img:["water","flag"]},
+{t:"诚能见可欲则思知足以自戒，将有作则思知止以安人，念高危则思谦冲而自牧，惧满溢则思江海下百川，乐盘游则思三驱以为度，忧懈怠则思慎始而敬终，虑壅蔽则思虚心以纳下，惧谗邪则思正身以黜恶，恩所加则思无因喜以谬赏，罚所及则思无因怒而滥刑。",y:"真能做到：见想要的就想到知足自戒；将有兴建就想到适可而止以安民；想到位高危险就想到谦逊自养；怕自满就想到江海容纳百川；乐于游猎就想到三驱为度；担心懈怠就想到慎始敬终；怕受蒙蔽就想到虚心纳下；怕谗邪就想到正身黜恶；施恩就想到不因喜而谬赏；行罚就想到不因怒而滥刑。",img:["man","scroll"]},
+{t:"总此十思，弘兹九德，简能而任之，择善而从之，则智者尽其谋，勇者竭其力，仁者播其惠，信者效其忠。",y:"总括这十思，弘扬九德，选拔贤能而任用，择善而从，那么智者尽谋、勇者尽力、仁者施惠、信者效忠。",img:["man","tower"]}]}
+});
+
+/* ================= 补充篇目 · 第 15 批（项脊轩志、石钟山记、登泰山记、黄冈竹楼记） ================= */
+Object.assign(POEMS, {
+xiangjixuan:{t:"项脊轩志",au:"归有光",day:59,
+bg:"归有光追忆项脊轩与家人的散文名篇。前半写轩中读书之乐，后半由轩及人，写母亲、祖母、亡妻，结句「庭有枇杷树，吾妻死之年所手植也，今已亭亭如盖矣」以物寄情，余味无穷。",
+kp:["「三五之夜」农历十五夜。","「异爨」分灶做饭，指分家。","「象笏」象牙手板。","默写常考：庭有枇杷树，吾妻死之年所手植也，今已亭亭如盖矣。"],
+lines:[
+{t:"项脊轩，旧南阁子也。室仅方丈，可容一人居。百年老屋，尘泥渗漉，雨泽下注；每移案，顾视无可置者。",y:"项脊轩是旧日的南阁子。屋子仅一丈见方，只容一人居住。百年老屋，尘泥渗漏、雨水下流；每次移动书桌，环顾四周没有可放的地方。",img:["house","rain"]},
+{t:"又北向，不能得日，日过午已昏。余稍为修葺，使不上漏。前辟四窗，垣墙周庭，以当南日，日影反照，室始洞然。",y:"又朝北，照不到阳光，过了中午就昏暗。我稍加修补，使它不再漏雨；前面开四扇窗，围墙环绕庭院，用来挡住南来的日光，日光反照，屋里才明亮。",img:["window","sun"]},
+{t:"又杂植兰桂竹木于庭，旧时栏楯，亦遂增胜。借书满架，偃仰啸歌，冥然兀坐，万籁有声；而庭阶寂寂，小鸟时来啄食，人至不去。三五之夜，明月半墙，桂影斑驳，风移影动，珊珊可爱。",y:"又在庭中杂种兰桂竹木，旧时栏杆也增添了景致。借来的书摆满书架，仰卧长啸，静坐沉思，万籁有声；庭院台阶寂静，小鸟常来啄食，人来了也不飞走。十五之夜，明月照墙半，桂影斑驳，风移影动，可爱动人。",img:["moon","bamboo"]},
+{t:"然余居于此，多可喜，亦多可悲。先是庭中通南北为一。迨诸父异爨，内外多置小门墙，往往而是。东犬西吠，客逾庖而宴，鸡栖于厅。庭中始为篱，已为墙，凡再变矣。",y:"然而我住在这里，有许多可喜，也有许多可悲。先前庭院南北相通为一。到叔伯们分家，内外多设小门墙，到处如此。东家的狗对着西家叫，客人越过厨房去赴宴，鸡栖息在厅上。庭中先做篱笆，后改为墙，共变了两次。",img:["house","dog"]},
+{t:"家有老妪，尝居于此。妪，先大母婢也，乳二世，先妣抚之甚厚。室西连于中闺，先妣尝一至。妪每谓余曰：某所，而母立于兹。妪又曰：汝姊在吾怀，呱呱而泣；娘以指叩门扉曰：儿寒乎？欲食乎？吾从板外相为应答。语未毕，余泣，妪亦泣。",y:"家中有老妇，曾住这里。她是先祖母的婢女，哺育过两代，先母待她很厚。屋子西边连着内室，先母曾来过。老妇常对我说：某处，你母亲曾站在这里。又说：你姐姐在我怀里呱呱而泣，你娘用手指叩门问：孩子冷吗？想吃吗？我在门外应答。话没说完，我哭了，老妇也哭了。",img:["woman","house"]},
+{t:"余自束发读书轩中，一日，大母过余曰：吾儿，久不见若影，何竟日默默在此，大类女郎也？比去，以手阖门，自语曰：吾家读书久不效，儿之成，则可待乎！顷之，持一象笏至，曰：此吾祖太常公宣德间执此以朝，他日汝当用之！瞻顾遗迹，如在昨日，令人长号不自禁。",y:"我自十五岁起在轩中读书。一天祖母来看我，说：我的儿，好久不见你的影子，为什么整天默默在这里，很像女孩子？临走时用手掩门，自语：我家读书长久没有成效，这孩子的成就，大概可以期待吧！一会儿拿着一块象笏来，说：这是我祖父太常公宣德年间拿着上朝的，将来你应当用它！看着这些遗物，像在昨天，让人忍不住放声大哭。",img:["man","scroll"]},
+{t:"吾妻来归，时至轩中，从余问古事，或凭几学书。其后六年，吾妻死，室坏不修。",y:"我的妻子嫁来后，时常到轩中，向我问古事，或靠着几案学写字。过了六年，我妻子去世，屋子坏了没有修。",img:["woman","scroll"]},
+{t:"庭有枇杷树，吾妻死之年所手植也，今已亭亭如盖矣。",y:"庭中有一棵枇杷树，是我妻子去世那年亲手种的，如今已经高高挺立、像伞盖一样了。",img:["tree","moon"]}]},
+
+shizhongshan:{t:"石钟山记",au:"苏轼",day:61,
+bg:"苏轼考察石钟山得名由来的游记。先列出郦道元、李渤两种旧说并质疑，再记夜探绝壁、亲闻水石相击之声，最后得出「事不目见耳闻，而臆断其有无，可乎」的结论。",
+kp:["「函胡」重浊模糊。","「噌吰」钟鼓声。","「无射」「歌钟」古代钟名。","默写常考：事不目见耳闻，而臆断其有无，可乎？"],
+lines:[
+{t:"《水经》云：彭蠡之口有石钟山焉。郦元以为下临深潭，微风鼓浪，水石相搏，声如洪钟。是说也，人常疑之。",y:"《水经》说：彭蠡湖口有石钟山。郦道元认为它下临深潭，微风鼓浪，水石相击，声如洪钟。这种说法，人们常怀疑。",img:["water","mountain"]},
+{t:"至唐李渤始访其遗踪，得双石于潭上，扣而聆之，南声函胡，北音清越，桴止响腾，余韵徐歇。自以为得之矣。然是说也，余尤疑之。",y:"到唐代李渤才寻访遗迹，在潭上找到两块石头，敲击聆听，南边声音重浊，北边声音清越，鼓槌停下余响仍腾起，慢慢消散。他自以为找到了原因。但这种说法，我更加怀疑。",img:["man","water"]},
+{t:"元丰七年六月丁丑，余自齐安舟行适临汝，而长子迈将赴饶之德兴尉，送之至湖口，因得观所谓石钟者。",y:"元丰七年六月丁丑，我从齐安乘船到临汝，长子苏迈将赴饶州德兴县尉，送他到湖口，因而得以观看所谓石钟山。",img:["water","man"]},
+{t:"至莫夜月明，独与迈乘小舟，至绝壁下。大石侧立千尺，如猛兽奇鬼，森然欲搏人；而山上栖鹘，闻人声亦惊起，磔磔云霄间。",y:"到了夜里月明，我独与苏迈乘小船到绝壁下。大石侧立千尺，像猛兽奇鬼，阴森地要扑人；山上栖息的鹘鸟听见人声惊起，磔磔鸣叫在云霄间。",img:["moon","mountain"]},
+{t:"而大声发于水上，噌吰如钟鼓不绝。舟人大恐。徐而察之，则山下皆石穴罅，不知其浅深，微波入焉，涵淡澎湃而为此也。",y:"忽然水面上发出大声，噌吰如钟鼓不绝。船夫大惊。我慢慢察看，原来山下都是石穴石缝，不知深浅，微波涌入，激荡澎湃而成此声。",img:["water","cloud"]},
+{t:"因笑谓迈曰：汝识之乎？噌吰者，周景王之无射也；窾坎镗鞳者，魏庄子之歌钟也。古之人不余欺也！",y:"于是笑着对苏迈说：你记住了吗？噌吰之声，是周景王的无射钟；窾坎镗鞳之声，是魏庄子的歌钟。古人不欺骗我啊！",img:["man","note"]},
+{t:"事不目见耳闻，而臆断其有无，可乎？郦元之所见闻，殆与余同，而言之不详；士大夫终不肯以小舟夜泊绝壁之下，故莫能知；而渔工水师虽知而不能言。此世所以不传也。",y:"事情不亲眼见、亲耳听，就主观推断有无，可以吗？郦道元所见所闻，大概与我相同，但说得不详细；士大夫终究不肯乘小船夜泊绝壁之下，所以不能知道；渔夫船工虽知道却说不出来。这就是世上不能流传的原因。",img:["manthink","moon"]},
+{t:"而陋者乃以斧斤考击而求之，自以为得其实。余是以记之，盖叹郦元之简，而笑李渤之陋也。",y:"而浅陋的人竟用斧头敲石来寻求原因，自以为得到真相。我因此记下这件事，是叹郦道元记载简略，笑李渤见识浅陋。",img:["man","question"]}]},
+
+dengtaishan:{t:"登泰山记",au:"姚鼐",day:62,
+bg:"姚鼐冬日登泰山的游记。写登山路线、苍山负雪、日观峰待日出，笔法简净；「苍山负雪，明烛天南」「正赤如丹」等句，是桐城派散文的代表。",
+kp:["「阳」「阴」山南、山北。","「戊申晦」月末。","「摴蒱」古代博戏，喻远山。","默写常考：苍山负雪，明烛天南。"],
+lines:[
+{t:"泰山之阳，汶水西流；其阴，济水东流。阳谷皆入汶，阴谷皆入济。当其南北分者，古长城也。最高日观峰，在长城南十五里。",y:"泰山南面，汶水西流；北面，济水东流。南面山谷的水都流入汶水，北面山谷的水都流入济水。南北分界处是古长城。最高的是日观峰，在长城南十五里。",img:["mountain","water"]},
+{t:"余以乾隆三十九年十二月，自京师乘风雪，历齐河、长清，穿泰山西北谷，越长城之限，至于泰安。",y:"我在乾隆三十九年十二月，从京城冒着风雪，经过齐河、长清，穿过泰山西北谷，越过长城的界限，到达泰安。",img:["mountain","snow"]},
+{t:"道中迷雾冰滑，磴几不可登。及既上，苍山负雪，明烛天南。望晚日照城郭，汶水、徂徕如画，而半山居雾若带然。",y:"途中迷雾冰滑，石阶几乎不能攀登。登上山顶，苍山背负积雪，明亮地映照南天。望晚日照着城郭，汶水、徂徕如画，半山停留的雾像一条带子。",img:["mountain","snow"]},
+{t:"戊申晦，五鼓，与子颍坐日观亭，待日出。大风扬积雪击面。亭东自足下皆云漫。稍见云中白若摴蒱数十立者，山也。",y:"戊申月末，五更，我与朱子颍坐在日观亭等日出。大风扬起积雪打脸。亭东从脚下起都是弥漫的云。渐渐看见云中几十个白色像骰子般立着的，是山。",img:["sun","cloud"]},
+{t:"极天云一线异色，须臾成五采。日上，正赤如丹，下有红光动摇承之，或曰，此东海也。回视日观以西峰，或得日或否，绛皓驳色，而皆若偻。",y:"天边云有一线异色，一会儿变成五彩。太阳升起，纯红如丹砂，下面有红光摇荡承托，有人说这就是东海。回看日观峰以西的山峰，有的受日光有的没有，红白错杂，都像弯腰俯首。",img:["sun","mountain"]},
+{t:"山多石，少土。石苍黑色，多平方，少圜。少杂树，多松，生石罅，皆平顶。冰雪，无瀑水，无鸟兽音迹。至日观数里内无树，而雪与人膝齐。",y:"山上多石少土。石头青黑色，多方正，少圆。少杂树，多松，长在石缝里，树顶都平。到处冰雪，没有瀑布，没有鸟兽声音足迹。到日观峰数里内没有树，积雪与人的膝盖齐平。",img:["pine","snow"]}]},
+
+huanggang:{t:"黄冈竹楼记",au:"王禹偁",day:64,
+bg:"王禹偁贬黄州时作。写竹楼之景与谪居之趣：夏宜急雨、冬宜密雪、宜琴宜诗宜棋宜投壶；又借「竹瓦易朽」自伤迁谪无常，末句「庶斯楼之不朽」寄望后人。",
+kp:["「刳」削去。","「幽阒辽夐」幽静辽阔。","「稔」年。","默写常考：夏宜急雨，有瀑布声；冬宜密雪，有碎玉声。"],
+lines:[
+{t:"黄冈之地多竹，大者如椽。竹工破之，刳去其节，用代陶瓦。比屋皆然，以其价廉而工省也。",y:"黄冈多竹，大的像椽子。竹工剖开它，削去竹节，用来代替陶瓦。家家如此，因为价廉而省工。",img:["bamboo","house"]},
+{t:"子城西北隅，雉堞圮毁，蓁莽荒秽，因作小楼二间，与月波楼通。远吞山光，平挹江濑，幽阒辽夐，不可具状。",y:"子城西北角，城墙坍塌、草木荒秽，因此建小楼两间，与月波楼相通。远望可吞山光，平视可挹江流，幽静辽阔，难以尽述。",img:["tower","mountain"]},
+{t:"夏宜急雨，有瀑布声；冬宜密雪，有碎玉声。宜鼓琴，琴调虚畅；宜咏诗，诗韵清绝；宜围棋，子声丁丁然；宜投壶，矢声铮铮然；皆竹楼之所助也。",y:"夏天宜急雨，有瀑布声；冬天宜密雪，有碎玉声。宜弹琴，琴调虚畅；宜吟诗，诗韵清绝；宜下棋，棋子声丁丁；宜投壶，箭声铮铮：都是竹楼助成的。",img:["rain","snow"]},
+{t:"公退之暇，披鹤氅，戴华阳巾，手执《周易》一卷，焚香默坐，消遣世虑。江山之外，第见风帆沙鸟、烟云竹树而已。",y:"公余之暇，披鹤氅、戴华阳巾，手拿《周易》一卷，焚香默坐，排遣世虑。江山之外，只见风帆沙鸟、烟云竹树而已。",img:["man","scroll"]},
+{t:"彼齐云、落星，高则高矣；井干、丽谯，华则华矣；止于贮妓女，藏歌舞，非骚人之事，吾所不取。",y:"那齐云、落星，高是高了；井干、丽谯，华是华了；只是用来藏妓女歌舞，不是文人的事，我不取。",img:["tower","note"]},
+{t:"吾闻竹工云：竹之为瓦，仅十稔；若重覆之，得二十稔。四年之间，奔走不暇；未知明年又在何处，岂惧竹楼之易朽乎！幸后之人与我同志，嗣而葺之，庶斯楼之不朽也！",y:"我听竹工说：竹瓦只能用十年，若重叠覆盖，可用二十年。四年之间奔走不暇，不知明年又在何处，难道怕竹楼易朽吗！希望后人与我同志，继续修葺，或许此楼可以不朽！",img:["bamboo","sun"]}]}
+});
+
+/* ================= 补充篇目 · 第 16 批（陈情表、归去来兮辞、逍遥游、种树郭橐驼传） ================= */
+Object.assign(POEMS, {
+chenqingbiao:{t:"陈情表",au:"李密",day:43,
+bg:"李密为辞晋武帝征召而作。先述孤苦身世与祖母养育之恩，再陈「圣朝以孝治天下」，最后以「臣无祖母，无以至今日；祖母无臣，无以终余年」打动君心，是古代陈情文的典范。",
+kp:["「险衅」命运艰难。","「期功强近」服丧的亲近亲属。","「日薄西山」喻年老将死。","默写常考：臣无祖母，无以至今日；祖母无臣，无以终余年。"],
+lines:[
+{t:"臣以险衅，夙遭闵凶。生孩六月，慈父见背；行年四岁，舅夺母志。祖母刘悯臣孤弱，躬亲抚养。",y:"我命运艰难，幼年就遭不幸。生下来六个月，父亲就去世；四岁时，舅舅逼母亲改嫁。祖母刘氏怜悯我孤弱，亲自抚养。",img:["man","house"]},
+{t:"臣少多疾病，九岁不行；零丁孤苦，至于成立。既无伯叔，终鲜兄弟；门衰祚薄，晚有儿息。外无期功强近之亲，内无应门五尺之僮。",y:"我幼年多病，九岁还不能走路；孤苦零丁，直到成人。既无伯叔，又少兄弟；门庭衰微，很晚才有子息。外无近亲，内无应门的僮仆。",img:["man","house"]},
+{t:"而刘夙婴疾病，常在床蓐；臣侍汤药，未曾废离。",y:"而祖母刘氏早年就患病，常卧床上；我侍奉汤药，从未离开。",img:["woman","moon"]},
+{t:"伏惟圣朝以孝治天下，凡在故老，犹蒙矜育；况臣孤苦，特为尤甚。且臣少仕伪朝，历职郎署，本图宦达，不矜名节。",y:"我想圣朝以孝治天下，凡年老之人都蒙怜悯养育；何况我孤苦，更为严重。况且我曾在伪朝做官，历任郎署，本图仕途显达，并不看重名节。",img:["man","scroll"]},
+{t:"但以刘日薄西山，气息奄奄，人命危浅，朝不虑夕。臣无祖母，无以至今日；祖母无臣，无以终余年。母孙二人，更相为命；是以区区不能废远。",y:"只因祖母如日薄西山，气息奄奄，命在旦夕。我没有祖母，不能有今天；祖母没有我，不能终余年。祖孙二人相依为命，所以我不能弃她远行。",img:["moon","heart"]},
+{t:"臣密今年四十有四，祖母今年九十有六；是臣尽节于陛下之日长，报养刘之日短也。乌鸟私情，愿乞终养。",y:"我今年四十四，祖母今年九十六；所以我为陛下尽节的日子长，报答祖母的日子短。乌鸦反哺的私情，恳请让我奉养祖母到终。",img:["man","bird"]},
+{t:"臣生当陨首，死当结草。臣不胜犬马怖惧之情，谨拜表以闻。",y:"我活着当以死相报，死后也当结草报恩。我怀着犬马般的惶恐之情，恭敬地上表奏闻。",img:["scroll","man"]}]},
+
+guiqulai:{t:"归去来兮辞",au:"陶渊明",day:44,
+bg:"陶渊明辞彭泽令归隐时所作。序述出仕之由，正文写归途、到家、园居、出游与感悟。「云无心以出岫，鸟倦飞而知还」「乐夫天命复奚疑」是归隐文学的代表句。",
+kp:["「心为形役」心被形体驱使。","「三径」隐者庭院小路。","「委心」随心。","默写常考：云无心以出岫，鸟倦飞而知还。"],
+lines:[
+{t:"归去来兮，田园将芜胡不归？既自以心为形役，奚惆怅而独悲？悟已往之不谏，知来者之可追。实迷途其未远，觉今是而昨非。",y:"回去吧，田园将要荒芜，为什么不归去？既然自己让心被形体驱使，为什么惆怅独悲？明白过去不可挽回，知道未来还可追及。其实迷途还不远，觉悟到今天对、昨天错。",img:["man","road"]},
+{t:"舟遥遥以轻飏，风飘飘而吹衣。问征夫以前路，恨晨光之熹微。",y:"船摇摇轻飏，风飘飘吹衣。向行人问前面的路，恨晨光太微茫。",img:["water","wind"]},
+{t:"乃瞻衡宇，载欣载奔。僮仆欢迎，稚子候门。三径就荒，松菊犹存。携幼入室，有酒盈樽。",y:"望见自家房屋，又喜又奔。僮仆欢迎，幼子候门。庭院小路已荒，松菊还在。牵着孩子进屋，酒杯已满。",img:["house","man"]},
+{t:"引壶觞以自酌，眄庭柯以怡颜。倚南窗以寄傲，审容膝之易安。园日涉以成趣，门虽设而常关。",y:"拿起酒壶自斟，看庭中树枝而开颜。倚南窗寄托傲然之情，深知仅容膝的小屋也易安身。每天到园中走走成趣，门虽设而常关。",img:["cup","window"]},
+{t:"云无心以出岫，鸟倦飞而知还。景翳翳以将入，抚孤松而盘桓。",y:"云无心地从山穴飘出，鸟飞倦了知道归还。日影昏暗将落，我抚着孤松徘徊。",img:["cloud","bird"]},
+{t:"归去来兮，请息交以绝游。世与我而相违，复驾言兮焉求？悦亲戚之情话，乐琴书以消忧。",y:"回去吧，让我断绝交游。世道与我相违，还驾车出去求什么？喜欢亲戚的知心话，乐于琴书消忧。",img:["man","note"]},
+{t:"农人告余以春及，将有事于西畴。或命巾车，或棹孤舟。既窈窕以寻壑，亦崎岖而经丘。木欣欣以向荣，泉涓涓而始流。善万物之得时，感吾生之行休。",y:"农人告诉我春天到了，将去西边田里耕作。有时驾巾车，有时划孤舟。既幽深地寻山谷，也崎岖地过山丘。树木欣欣向荣，泉水涓涓始流。羡慕万物得时，感叹我这一生将休。",img:["field","water"]},
+{t:"已矣乎！寓形宇内复几时？曷不委心任去留？胡为乎遑遑欲何之？富贵非吾愿，帝乡不可期。怀良辰以孤往，或植杖而耘耔。登东皋以舒啸，临清流而赋诗。聊乘化以归尽，乐夫天命复奚疑！",y:"算了吧！寄身天地还有多久？何不随心任去留？为什么惶惶不安要到哪里去？富贵不是我的愿望，仙境不可期。趁着良辰独自出游，或插杖除草培土。登东皋长啸，临清流赋诗。姑且顺随造化归尽，乐天知命还有什么可疑！",img:["mountain","water"]}]},
+
+xiaoyaoyou:{t:"逍遥游（节选）",au:"《庄子》",day:50,
+bg:"《庄子》首篇节选。以鲲鹏之大、蜩鸠之笑，说明「小知不及大知，小年不及大年」；层层递进，引出「至人无己，神人无功，圣人无名」的逍遥境界。",
+kp:["「北冥」北海。","「抟扶摇」盘旋而上。","「培风」乘风。","默写常考：水击三千里，抟扶摇而上者九万里。"],
+lines:[
+{t:"北冥有鱼，其名为鲲。鲲之大，不知其几千里也；化而为鸟，其名为鹏。鹏之背，不知其几千里也；怒而飞，其翼若垂天之云。是鸟也，海运则将徙于南冥。",y:"北海有条鱼，名叫鲲。鲲之大，不知几千里；变成鸟，名叫鹏。鹏背不知几千里；奋起而飞，翅膀像挂在天边的云。这鸟，海动时就将迁往南海。",img:["fish","cloud"]},
+{t:"齐谐者，志怪者也。谐之言曰：鹏之徙于南冥也，水击三千里，抟扶摇而上者九万里，去以六月息者也。",y:"《齐谐》是记载怪异的书。书上说：鹏迁南海时，击水三千里，盘旋乘风而上九万里，凭借六月的大风离去。",img:["water","wind"]},
+{t:"且夫水之积也不厚，则其负大舟也无力。风之积也不厚，则其负大翼也无力。故九万里则风斯在下矣，而后乃今培风。",y:"水积不厚，就无力承载大船；风积不厚，就无力承载大翼。所以飞九万里，风就在下面，然后才乘风而行。",img:["water","mountain"]},
+{t:"蜩与学鸠笑之曰：我决起而飞，抢榆枋而止，时则不至而控于地而已矣，奚以之九万里而南为？",y:"蝉与斑鸠笑它说：我奋起而飞，碰到榆树檀树就停，有时飞不到就落在地上罢了，何必飞九万里往南去？",img:["bird","tree"]},
+{t:"小知不及大知，小年不及大年。",y:"小智比不上大智，短寿比不上长寿。",img:["manthink","moon"]},
+{t:"故曰：至人无己，神人无功，圣人无名。",y:"所以说：至人没有自我，神人没有功业，圣人没有名声。",img:["man","cloud"]}]},
+
+zhongshu:{t:"种树郭橐驼传",au:"柳宗元",day:60,
+bg:"柳宗元借郭橐驼种树之道讽喻为政。橐驼种树「顺木之天，以致其性」，他植者「爱之太恩，忧之太勤」反而害树；末段以种树之道移于官理，指出「长人者好烦其令」之弊。",
+kp:["「橐驼」驼背。","「莳」栽种。","「长人者」做官的人。","默写常考：其莳也若子，其置也若弃。"],
+lines:[
+{t:"郭橐驼，不知始何名。病偻，隆然伏行，有类橐驼者，故乡人号之驼。驼闻之曰：甚善，名我固当。因舍其名，亦自谓橐驼云。",y:"郭橐驼，不知原名。他患佝偻病，背隆起弯腰走路，像骆驼，所以乡人叫他「驼」。他听了说：很好，这样叫我正合适。于是舍弃原名，也自称橐驼。",img:["man","road"]},
+{t:"驼业种树，凡长安豪富人为观游及卖果者，皆争迎取养。视驼所种树，或移徙，无不活；且硕茂早实以蕃。他植者虽窥伺效慕，莫能如也。",y:"橐驼以种树为业，长安豪富之家为观赏或卖果的，都争着请他。看他种的树，或移栽的，没有不活的；而且高大茂盛、早结果、结得多。别的种树人偷看仿效，也比不上。",img:["tree","man"]},
+{t:"橐驼非能使木寿且孳也，能顺木之天以致其性焉尔。凡植木之性，其本欲舒，其培欲平，其土欲故，其筑欲密。",y:"我并不能使树长寿多殖，只是能顺应树木的天性、让它尽性罢了。种树的要领：根要舒展，培土要平，土要原来的，捣土要密实。",img:["tree","grass"]},
+{t:"既然已，勿动勿虑，去不复顾。其莳也若子，其置也若弃，则其天者全而其性得矣。",y:"这样之后，不要动它、不要忧虑，离开不再回头看。栽时像对待孩子，种好之后像丢弃一样，那么它的天性就保全、本性就得到了。",img:["man","tree"]},
+{t:"他植者则不然：根拳而土易；其培之也，若不过焉则不及。苟有能反是者，则又爱之太恩，忧之太勤，旦视而暮抚，已去而复顾。甚者爪其肤以验其生枯，摇其本以观其疏密，而木之性日以离矣。",y:"别的种树人不是这样：根拳曲、土换新；培土不是过头就是不够。即使有相反的，又爱得太深、忧得太勤，早上看晚上摸，离开了又回看。甚至抓破树皮验死活、摇动树根看疏密，树木的天性就一天天丧失了。",img:["man","tree"]},
+{t:"问者曰：以子之道，移之官理，可乎？驼曰：我知种树而已，官理非吾业也。然吾居乡，见长人者好烦其令，若甚怜焉，而卒以祸。",y:"问的人说：把你的道理移到为官治民上，可以吗？橐驼说：我只知种树，做官不是我的本业。但我住在乡里，见做官的好发繁琐政令，好像很爱惜百姓，最终却成祸害。",img:["man","tower"]},
+{t:"问者曰：嘻，不亦善夫！吾问养树，得养人术。传其事以为官戒。",y:"问的人说：好啊！我问养树，却得到养人的方法。记下这件事作为为官的鉴戒。",img:["scroll","man"]}]}
+});
+
+/* ================= 补充篇目 · 第 17 批（滕王阁序、谏逐客书、过秦论、报任安书） ================= */
+Object.assign(POEMS, {
+tengwangge:{t:"滕王阁序",au:"王勃",day:46,
+bg:"王勃赴交趾省父，路过洪州，恰逢阎都督重修滕王阁的宴会，即席而作。从地理、人物、秋景写到宴会、身世与志向，「落霞与孤鹜齐飞，秋水共长天一色」为千古名句。骈文典范。",
+kp:["「潦水」雨后积水。","「冯唐易老，李广难封」用典自伤。","「请缨」用终军典。","默写常考：落霞与孤鹜齐飞，秋水共长天一色。"],
+lines:[
+{t:"豫章故郡，洪都新府。星分翼轸，地接衡庐。襟三江而带五湖，控蛮荆而引瓯越。",y:"这里是过去的豫章郡、如今的洪都府。星宿分野属翼轸，地势连接衡山庐山。以三江为襟、五湖为带，控制蛮荆、连接瓯越。",img:["tower","water"]},
+{t:"物华天宝，龙光射牛斗之墟；人杰地灵，徐孺下陈蕃之榻。雄州雾列，俊采星驰。",y:"物华天宝，宝剑光芒直射牛斗之宿；人杰地灵，徐孺子曾让陈蕃放下床榻。雄州像雾一样铺开，俊杰如星般飞驰。",img:["star","man"]},
+{t:"时维九月，序属三秋。潦水尽而寒潭清，烟光凝而暮山紫。俨骖騑于上路，访风景于崇阿。",y:"时值九月，序属三秋。积水退尽、寒潭清澈，烟光凝聚、暮山发紫。驾着车马在高路上，到高山寻访风景。",img:["mountain","sun"]},
+{t:"层峦耸翠，上出重霄；飞阁流丹，下临无地。鹤汀凫渚，穷岛屿之萦回；桂殿兰宫，即冈峦之体势。",y:"层叠山峦耸翠，高出重霄；飞阁流丹，下临无地。鹤汀凫渚，尽岛屿萦回之致；桂殿兰宫，依冈峦之势而建。",img:["mountain","tower"]},
+{t:"披绣闼，俯雕甍，山原旷其盈视，川泽纡其骇瞩。闾阎扑地，钟鸣鼎食之家；舸舰弥津，青雀黄龙之舳。",y:"推开雕花门、俯看雕饰屋脊，山原辽阔满目，川泽迂回惊人。遍地是钟鸣鼎食的世家，渡口满是青雀黄龙的船。",img:["tower","water"]},
+{t:"云销雨霁，彩彻区明。落霞与孤鹜齐飞，秋水共长天一色。渔舟唱晚，响穷彭蠡之滨；雁阵惊寒，声断衡阳之浦。",y:"云消雨止，彩霞满天。落霞与孤鹜齐飞，秋水共长天一色。渔舟唱晚，响彻彭蠡之滨；雁阵惊寒，声断衡阳之浦。",img:["bird","water"]},
+{t:"天高地迥，觉宇宙之无穷；兴尽悲来，识盈虚之有数。",y:"天高地远，感到宇宙无穷；兴尽悲来，知道盈虚有定数。",img:["moon","manthink"]},
+{t:"嗟乎！时运不齐，命途多舛。冯唐易老，李广难封。老当益壮，宁移白首之心？穷且益坚，不坠青云之志。",y:"唉！时运不齐，命途多舛。冯唐易老，李广难封。老了更应壮志，岂能改变白首之心？穷困更应坚定，不坠青云之志。",img:["man","horse"]},
+{t:"呜呼！胜地不常，盛筵难再；兰亭已矣，梓泽丘墟。敢竭鄙怀，恭疏短引；一言均赋，四韵俱成。",y:"唉！胜地不常在，盛筵难再有；兰亭已成往事，梓泽化为丘墟。我冒昧竭尽鄙怀，恭敬写下短序；请每人赋诗一首，四韵都成。",img:["mountain","scroll"]}]},
+
+jianzhukeshu:{t:"谏逐客书",au:"李斯",day:51,
+bg:"秦王政因郑国渠事件下逐客令，李斯上书谏止。先举秦穆公用客致霸、孝公用商鞅、惠王用张仪、昭王用范雎四君之例，再以珍宝、音乐为喻，指出「逐客以资敌国」之害，是古代政论文名篇。",
+kp:["「客」指外来士人。","「从」通「纵」，合纵。","「纤离」骏马名。","默写常考：泰山不让土壤，故能成其大；河海不择细流，故能就其深。"],
+lines:[
+{t:"臣闻吏议逐客，窃以为过矣。昔穆公求士，西取由余于戎，东得百里奚于宛，迎蹇叔于宋，来丕豹、公孙支于晋。此五子者，不产于秦，而穆公用之，并国二十，遂霸西戎。",y:"我听说官吏议论逐客，私下认为错了。从前穆公求士，西取由余于戎，东得百里奚于宛，迎蹇叔于宋，招丕豹、公孙支于晋。这五人不出生于秦，穆公任用他们，吞并二十国，称霸西戎。",img:["man","flag"]},
+{t:"孝公用商鞅之法，移风易俗，民以殷盛，国以富强，百姓乐用，诸侯亲服，获楚、魏之师，举地千里，至今治强。",y:"孝公用商鞅之法，移风易俗，百姓殷盛，国家富强，百姓乐用，诸侯亲服，战胜楚魏之师，拓地千里，至今安定强盛。",img:["field","man"]},
+{t:"惠王用张仪之计，拔三川之地，西并巴、蜀，北收上郡，南取汉中，包九夷，制鄢、郢，东据成皋之险，割膏腴之壤，遂散六国之从，使之西面事秦，功施到今。",y:"惠王用张仪之计，攻取三川，西并巴蜀，北收上郡，南取汉中，包九夷，控鄢郢，东据成皋之险，割肥沃之地，拆散六国合纵，使他们西向事秦，功业延续至今。",img:["mountain","tower"]},
+{t:"昭王得范雎，废穰侯，逐华阳，强公室，杜私门，蚕食诸侯，使秦成帝业。此四君者，皆以客之功。",y:"昭王得范雎，废穰侯、逐华阳，强公室、杜私门，蚕食诸侯，使秦成帝业。这四位君主，都靠客卿之功。",img:["man","wall"]},
+{t:"今陛下致昆山之玉，有随、和之宝，垂明月之珠，服太阿之剑，乘纤离之马，建翠凤之旗，树灵鼍之鼓。此数宝者，秦不生一焉，而陛下说之，何也？",y:"如今陛下取昆山之玉，有随侯珠、和氏璧，挂明月珠，佩太阿剑，骑纤离马，立翠凤旗，架灵鼍鼓。这些宝物秦一件也不产，陛下却喜爱，为什么？",img:["man","heart"]},
+{t:"夫物不产于秦，可宝者多；士不产于秦，而愿忠者众。今逐客以资敌国，损民以益仇，内自虚而外树怨于诸侯，求国无危，不可得也。",y:"物不产在秦而可宝贵的多；士不出生在秦而愿效忠的多。如今逐客以助敌国、损民以益仇，对内自弱、对外结怨于诸侯，想国家不危，是不可能的。",img:["flag","man"]}]},
+
+guoqinlun:{t:"过秦论（上）",au:"贾谊",day:52,
+bg:"贾谊总结秦兴亡的政论文。先叙秦六世强盛、吞并天下，再写陈涉起义、秦朝速亡，最后点题「仁义不施而攻守之势异也」。气势磅礴，层层蓄势。",
+kp:["「崤函」崤山函谷关。","「敲扑」刑具。","「七庙隳」宗庙毁灭，指亡国。","默写常考：一夫作难而七庙隳，身死人手，为天下笑者，何也？"],
+lines:[
+{t:"秦孝公据崤函之固，拥雍州之地，君臣固守以窥周室，有席卷天下、包举宇内、囊括四海之意，并吞八荒之心。",y:"秦孝公据崤山函谷关之险，拥有雍州之地，君臣固守以图周室，有席卷天下、包举宇内、囊括四海之意，并吞八荒之心。",img:["mountain","flag"]},
+{t:"当是时也，商君佐之，内立法度，务耕织，修守战之具，外连衡而斗诸侯。于是秦人拱手而取西河之外。",y:"当时商鞅辅佐他，对内立法度、重耕织、修守战之具，对外连衡使诸侯相斗。于是秦人拱手取得西河之外。",img:["man","field"]},
+{t:"孝公既没，惠文、武、昭襄蒙故业，因遗策，南取汉中，西举巴蜀，东割膏腴之地，北收要害之郡。",y:"孝公死后，惠文王、武王、昭襄王继承旧业，沿袭遗策，南取汉中，西举巴蜀，东割肥沃之地，北收要害之郡。",img:["mountain","tower"]},
+{t:"及至始皇，奋六世之余烈，振长策而御宇内，吞二周而亡诸侯，履至尊而制六合，执敲扑而鞭笞天下，威振四海。",y:"到始皇，奋六世余烈，挥长鞭驾驭天下，吞二周、亡诸侯，登至尊而制六合，执刑具鞭笞天下，威震四海。",img:["man","flag"]},
+{t:"然后践华为城，因河为池，据亿丈之城，临不测之渊，以为固。良将劲弩守要害之处，信臣精卒陈利兵而谁何。",y:"然后以华山为城、黄河为池，据亿丈高城、临不测深渊，以为坚固。良将劲弩守要害，信臣精卒陈列利兵盘问行人。",img:["wall","water"]},
+{t:"天下已定，始皇之心，自以为关中之固，金城千里，子孙帝王万世之业也。",y:"天下已定，始皇自以为关中坚固，金城千里，是子孙帝王万世的基业。",img:["tower","sun"]},
+{t:"一夫作难而七庙隳，身死人手，为天下笑者，何也？仁义不施而攻守之势异也。",y:"一人发难而宗庙毁灭，身死他人之手，被天下耻笑，为什么？因为不施仁义，攻守的形势不同了。",img:["man","flag"]}]},
+
+baorenan:{t:"报任安书（节选）",au:"司马迁",day:67,
+bg:"司马迁答复任安的信，节选「古者富贵而名摩灭」以下。历举文王、仲尼、屈原等发愤著书，说明自己忍辱著《史记》，「究天人之际，通古今之变，成一家之言」，是理解《史记》精神的关键文献。",
+kp:["「倜傥」卓越不凡。","「稽」考究。","「通邑大都」大城邑。","默写常考：究天人之际，通古今之变，成一家之言。"],
+lines:[
+{t:"古者富贵而名摩灭，不可胜记，唯倜傥非常之人称焉。盖文王拘而演《周易》；仲尼厄而作《春秋》；屈原放逐，乃赋《离骚》；左丘失明，厥有《国语》；孙子膑脚，《兵法》修列；不韦迁蜀，世传《吕览》；韩非囚秦，《说难》《孤愤》；《诗》三百篇，大底圣贤发愤之所为作也。",y:"古来富贵而名声磨灭的人不可胜数，只有卓越不凡的人才被称道。文王被囚而演《周易》；孔子困厄而作《春秋》；屈原放逐乃赋《离骚》；左丘失明才有《国语》；孙子膑脚而修《兵法》；吕不韦迁蜀世传《吕览》；韩非囚秦而有《说难》《孤愤》；《诗》三百篇，大都是圣贤发愤所作。",img:["man","scroll"]},
+{t:"此人皆意有所郁结，不得通其道，故述往事，思来者。",y:"这些人都心有郁结，不能实现其道，所以追述往事，寄望来者。",img:["manthink","moon"]},
+{t:"乃如左丘无目，孙子断足，终不可用，退而论书策，以舒其愤，思垂空文以自见。",y:"至于左丘失明、孙子断足，终不可用，就退而著书，以抒发愤懑，想留下文章来表现自己。",img:["scroll","man"]},
+{t:"仆窃不逊，近自托于无能之辞，网罗天下放失旧闻，略考其行事，综其终始，稽其成败兴坏之纪。",y:"我不自量力，近年以无能的文辞，收集天下散失的旧闻，略考其行事，综其始终，考察成败兴衰的规律。",img:["scroll","mountain"]},
+{t:"亦欲以究天人之际，通古今之变，成一家之言。",y:"也是想探究天人之际，贯通古今之变，成为一家之言。",img:["manthink","star"]},
+{t:"草创未就，会遭此祸，惜其不成，是以就极刑而无愠色。仆诚已著此书，藏之名山，传之其人，通邑大都，则仆偿前辱之责，虽万被戮，岂有悔哉！",y:"草稿未成，恰遭此祸，可惜它不成，所以受极刑而无怒色。我若著成此书，藏之名山，传给其人，流传于大城邑，就偿还了此前受辱的债，虽万死也不悔！",img:["mountain","scroll"]}]}
+});
+
+/* ================= 补充篇目 · 第 18 批（屈原列传、上枢密韩太尉书、古代文论选段、侍坐） ================= */
+Object.assign(POEMS, {
+quyuan:{t:"屈原列传（节选）",au:"司马迁",day:68,
+bg:"《史记·屈原贾生列传》节选。评屈原因「疾王听之不聪」而作《离骚》，赞其「其文约，其辞微，其志洁，其行廉」，结句「虽与日月争光可也」是司马迁对屈原的最高评价。",
+kp:["「疾」痛心。","「离忧」遭遇忧愁。","「皭然」洁白。","默写常考：其文约，其辞微，其志洁，其行廉。"],
+lines:[
+{t:"屈平疾王听之不聪也，谗谄之蔽明也，邪曲之害公也，方正之不容也，故忧愁幽思而作《离骚》。离骚者，犹离忧也。",y:"屈原痛心楚王听信不聪、谗谄蒙蔽明察、邪曲伤害公正、方正不被容纳，所以忧愁深思而作《离骚》。「离骚」，就是遭遇忧愁。",img:["manthink","moon"]},
+{t:"夫天者，人之始也；父母者，人之本也。人穷则反本，故劳苦倦极，未尝不呼天也；疾痛惨怛，未尝不呼父母也。",y:"天是人的本源，父母是人的根本。人处境困窘就回归根本，所以劳苦疲倦时没有不呼天的，疾病伤痛时没有不呼父母的。",img:["man","moon"]},
+{t:"屈平正道直行，竭忠尽智以事其君，谗人间之，可谓穷矣。信而见疑，忠而被谤，能无怨乎？屈平之作《离骚》，盖自怨生也。",y:"屈原正道直行，竭尽忠智事奉君主，却被谗人离间，可说是困窘了。诚信却被怀疑，忠贞却被诽谤，能没有怨恨吗？《离骚》大概由怨而生。",img:["man","heart"]},
+{t:"其文约，其辞微，其志洁，其行廉。其称文小而其指极大，举类迩而见义远。",y:"他的文辞简约，含意深微，志趣高洁，行为廉正。所称引的事物小而旨意极大，所举的例子近而意义深远。",img:["scroll","plumflower"]},
+{t:"其志洁，故其称物芳；其行廉，故死而不容。自疏濯淖污泥之中，蝉蜕于浊秽，以浮游尘埃之外，不获世之滋垢，皭然泥而不滓者也。推此志也，虽与日月争光可也。",y:"志趣高洁，所以称引芳物；行为廉正，所以至死不容于世。他远离污泥浊水，如蝉蜕于秽浊，浮游尘埃之外，不染世俗污垢，洁白而不受污染。推想这种志趣，即使与日月争光也可以。",img:["sun","lotus"]}]},
+
+shangshumi:{t:"上枢密韩太尉书",au:"苏辙",day:65,
+bg:"苏辙十九岁上书枢密使韩琦，论「文者气之所形」，主张养气以养文：孟子养浩然之气、太史公周览名山大川；再述自己求见太尉以广其气。是古代文论与干谒文的名篇。",
+kp:["「气」指人的精神气质。","「汩没」埋没。","「斗升之禄」微薄俸禄。","默写常考：文者气之所形，然文不可以学而能，气可以养而致。"],
+lines:[
+{t:"太尉执事：辙生好为文，思之至深。以为文者气之所形，然文不可以学而能，气可以养而致。",y:"太尉阁下：我生性爱好作文，思考得很深。认为文章是气的显现，文章不能靠学而会，气却可以培养而致。",img:["man","scroll"]},
+{t:"孟子曰：我善养吾浩然之气。今观其文章，宽厚宏博，充乎天地之间，称其气之小大。太史公行天下，周览四海名山大川，与燕、赵间豪俊交游，故其文疏荡，颇有奇气。",y:"孟子说：我善于培养浩然之气。看他的文章，宽厚宏博，充满天地之间，与他的气之大小相称。太史公遍行天下，周览四海名山大川，与燕赵豪俊交游，所以文章疏荡，颇有奇气。",img:["mountain","man"]},
+{t:"此二子者，岂尝执笔学为如此之文哉？其气充乎其中而溢乎其貌，动乎其言而见乎其文，而不自知也。",y:"这两人何尝执笔学过写这样的文章？气充满于内而洋溢于外，发为言语而表现为文章，自己却不知道。",img:["man","cloud"]},
+{t:"辙生十有九年矣。其居家所与游者，不过其邻里乡党之人；所见不过数百里之间，无高山大野可登览以自广；百氏之书，虽无所不读，然皆古人之陈迹，不足以激发其志气。",y:"我十九岁了。在家所交游的不过邻里乡党，所见不过数百里，没有高山大野可登临开阔心胸；百家之书虽无所不读，但都是古人的陈迹，不足以激发志气。",img:["manthink","mountain"]},
+{t:"过秦、汉之故都，恣观终南、嵩、华之高，北顾黄河之奔流，慨然想见古之豪杰。至京师，仰观天子宫阙之壮，与仓廪、府库、城池、苑囿之富且大也，而后知天下之巨丽。",y:"经过秦汉故都，纵览终南、嵩山、华山之高，北望黄河奔流，感慨想见古代豪杰。到京师，仰望宫阙之壮，以及仓廪府库城池苑囿的富丽宏大，然后知道天下的巨丽。",img:["mountain","water"]},
+{t:"太尉以才略冠天下，天下之所恃以无忧，四夷之所惮以不敢发，入则周公、召公，出则方叔、召虎。而辙也未之见焉。",y:"太尉才略冠天下，天下依靠您而无忧，四夷畏惧您而不敢发难，入朝如周公、召公，出外如方叔、召虎。而我还没见过您。",img:["man","flag"]},
+{t:"且夫人之学也，不志其大，虽多而何为？辙之来也，于山见终南、嵩、华之高，于水见黄河之大且深，于人见欧阳公，而犹以为未见太尉也。",y:"况且人学习，不立志于大，虽多有什么用？我来时，于山见终南、嵩、华之高，于水见黄河之大且深，于人见欧阳公，却还以为未见到太尉。",img:["mountain","man"]}]},
+
+wenlun:{t:"古代文论选段",au:"诸家",day:70,
+bg:"教材「古代文论选段」辑录五则：毛诗序的「诗言志」、曹丕「文以气为主」、钟嵘「气之动物」、白居易「文章合为时而著」、王国维「境界说」，是中国文学批评史的关键命题。",
+kp:["「诗言志」中国诗学的开山纲领。","「文以气为主」曹丕《典论·论文》。","「境界」王国维《人间词话》核心。","默写常考：文章合为时而著，歌诗合为事而作。"],
+lines:[
+{t:"诗者，志之所之也。在心为志，发言为诗。（《毛诗序》）",y:"诗，是志向所指向的。在心中是志，用言语表达出来就是诗。",img:["man","note"]},
+{t:"文以气为主，气之清浊有体，不可力强而致。（曹丕《典论·论文》）",y:"文章以气为主，气的清浊各有体性，不能勉强求得。",img:["man","scroll"]},
+{t:"气之动物，物之感人，故摇荡性情，形诸舞咏。（钟嵘《诗品序》）",y:"气感动外物，外物感动人心，所以性情摇荡，表现为舞蹈咏歌。",img:["wind","man"]},
+{t:"文章合为时而著，歌诗合为事而作。（白居易《与元九书》）",y:"文章应当为时代而写，诗歌应当为时事而作。",img:["scroll","flag"]},
+{t:"词以境界为最上。有境界则自成高格，自有名句。（王国维《人间词话》）",y:"词以境界为最高。有境界就自然有高格，自然有名句。",img:["mountain","moon"]}]},
+
+shizuo:{t:"子路、曾皙、冉有、公西华侍坐",au:"《论语》",day:71,
+bg:"《论语·先进》名篇。孔子问志，四人各言其志：子路治军、冉有富民、公西华相礼、曾皙「浴乎沂，风乎舞雩，咏而归」。孔子独「与点」，寄寓礼乐治世的理想。",
+kp:["「率尔」轻率急忙。","「摄乎大国之间」夹在大国之间。","「吾与点也」我赞同曾皙。","默写常考：莫春者，春服既成，冠者五六人，童子六七人。"],
+lines:[
+{t:"子路、曾皙、冉有、公西华侍坐。子曰：以吾一日长乎尔，毋吾以也。居则曰：不吾知也！如或知尔，则何以哉？",y:"子路、曾皙、冉有、公西华陪孔子坐着。孔子说：我比你们大几岁，不要因此拘束。你们平日常说：没人了解我！如果有人了解你们，你们打算怎么做？",img:["man","duo"]},
+{t:"子路率尔而对曰：千乘之国，摄乎大国之间，加之以师旅，因之以饥馑；由也为之，比及三年，可使有勇，且知方也。夫子哂之。",y:"子路急忙回答：千乘之国，夹在大国之间，加上外有战事、内有饥荒；让我治理，三年可使百姓有勇，而且懂得道义。孔子微微一笑。",img:["man","flag"]},
+{t:"求！尔何如？对曰：方六七十，如五六十，求也为之，比及三年，可使足民。如其礼乐，以俟君子。",y:"冉求！你怎么样？答：方圆六七十里或五六十里的小国，让我治理，三年可使百姓富足。至于礼乐，要等君子来做。",img:["man","field"]},
+{t:"赤！尔何如？对曰：非曰能之，愿学焉。宗庙之事，如会同，端章甫，愿为小相焉。",y:"公西赤！你怎么样？答：不敢说能，愿学习。宗庙祭祀或诸侯会盟，穿礼服、戴礼帽，愿做一个小司仪。",img:["man","scroll"]},
+{t:"点！尔何如？鼓瑟希，铿尔，舍瑟而作，对曰：异乎三子者之撰。子曰：何伤乎？亦各言其志也。曰：莫春者，春服既成，冠者五六人，童子六七人，浴乎沂，风乎舞雩，咏而归。夫子喟然叹曰：吾与点也！",y:"曾点！你怎么样？鼓瑟声渐稀，铿的一声放下瑟起身，答：我的志向与他们三位不同。孔子说：有什么关系？也不过各言其志。答：暮春三月，春服已做成，五六个成年人、六七个少年，在沂水沐浴，在舞雩台吹风，咏着歌回来。孔子长叹：我赞同曾点啊！",img:["man","water"]},
+{t:"三子者出，曾皙后。曾皙曰：夫三子者之言何如？子曰：亦各言其志也已矣。",y:"三人出去，曾皙留下。曾皙问：他们三位的话怎么样？孔子说：也不过各言其志罢了。",img:["man","question"]},
+{t:"曰：夫子何哂由也？曰：为国以礼，其言不让，是故哂之。唯求则非邦也与？安见方六七十、如五六十而非邦也者？唯赤则非邦也与？宗庙会同，非诸侯而何？赤也为之小，孰能为之大？",y:"问：先生为什么笑子路？答：治国要用礼，他的话不谦让，所以笑他。难道冉求说的不是国家吗？怎见方圆六七十里就不是国家？难道公西赤说的不是国家吗？宗庙会盟，不是诸侯是什么？公西赤做小司仪，谁能做大司仪？",img:["man","tower"]}]}
+});
+
+/* ================= SVG 漫画引擎 ================= */
+function A(k,x){return 'stroke="'+k.ink+'" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" '+(x||'')}
+function A1(k,x){return 'stroke="'+k.ink+'" stroke-width="1.7" fill="none" stroke-linecap="round" '+(x||'')}
+function F(k,c,o){return 'fill="'+c+'" opacity="'+(o==null?1:o)+'" '}
+function INK(){return document.body.classList.contains('ink-mode')
+ ? {paper:'#f7f0df',ink:'#3a332c',red:'#9e3d2e',blue:'#3a6b8a',green:'#5a7d4f',yellow:'#c99a3a',soft:'rgba(58,51,44,.15)',soft2:'rgba(58,51,44,.30)'}
+ : {paper:'#fffdf8',ink:'#2b2622',red:'#b03a2e',blue:'#2f6d9e',green:'#5a7d4f',yellow:'#e0a63d',soft:'rgba(43,38,34,.10)',soft2:'rgba(43,38,34,.22)'}}
+const NUM = n=>{let s='';for(let i=0;i<n;i++){const a=Math.random()*6.28,r=12+Math.random()*16;s+='<circle cx="'+(Math.cos(a)*r).toFixed(1)+'" cy="'+(Math.sin(a)*r*0.6).toFixed(1)+'" r="'+(1.2+Math.random()*1.4).toFixed(1)+'" fill="'+INK().ink+'" opacity=".28"/>'}return s};
+
+const E = {
+/* ---- 底景 / 天象 ---- */
+moon(x,y,s){const k=INK();s=s||1;return '<circle cx="'+x+'" cy="'+y+'" r="'+(30*s)+'" fill="'+k.yellow+'" opacity=".16"/><circle cx="'+x+'" cy="'+y+'" r="'+(17*s)+'" fill="'+k.paper+'" '+A(k)+'/><circle cx="'+(x-5*s)+'" cy="'+(y-4*s)+'" r="'+(2.2*s)+'" fill="'+k.ink+'" opacity=".22"/><circle cx="'+(x+5*s)+'" cy="'+(y+5*s)+'" r="'+(1.7*s)+'" fill="'+k.ink+'" opacity=".22"/>'},
+sun(x,y,s){const k=INK();s=s||1;let r='';for(let i=0;i<8;i++){const a=i*Math.PI/4;r+='<line x1="'+(x+Math.cos(a)*21*s)+'" y1="'+(y+Math.sin(a)*21*s)+'" x2="'+(x+Math.cos(a)*28*s)+'" y2="'+(y+Math.sin(a)*28*s)+'"/>'}return '<circle cx="'+x+'" cy="'+y+'" r="'+(15*s)+'" fill="'+k.yellow+'" opacity=".85"/>'+r},
+star(x,y,s){const k=INK();s=s||1;const st=(cx,cy,r)=>'<path d="M'+cx+' '+(cy-r)+' L'+(cx+r*.28)+' '+(cy-r*.28)+' L'+(cx+r)+' '+cy+' L'+(cx+r*.28)+' '+(cy+r*.28)+' L'+cx+' '+(cy+r)+' L'+(cx-r*.28)+' '+(cy+r*.28)+' L'+(cx-r)+' '+cy+' L'+(cx-r*.28)+' '+(cy-r*.28)+' Z" '+F(k,k.yellow,.9)+A1(k,'stroke-width="1"');return st(x-14*s,y-6*s,6*s)+st(x+12*s,y+4*s,5*s)+st(x-2*s,y+14*s,3.6*s)},
+cloud(x,y,s){const k=INK();s=s||1;return '<path transform="translate('+x+','+y+') scale('+s+')" d="M-34 8 Q-44-10 -24-14 Q-20-30 0-25 Q10-36 24-26 Q42-28 40-10 Q52-2 40 8 Q18 16-2 13 Q-24 18-34 8 Z" '+F(k,k.paper)+A(k)+'/>'},
+cloud2(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')">'+['M-34-8 Q-8-20 34-9','M-26 4 Q0-6 28 3','M-30 16 Q-4 8 30 15'].map(d=>'<path d="'+d+'" '+A1(k)+'/>').join('')+'</g>'},
+rain(x,y,s){const k=INK();s=s||1;let r='';for(let i=-3;i<=3;i++){r+='<line x1="'+(x+i*11*s)+'" y1="'+(y-32*s)+'" x2="'+(x+i*11*s-7*s)+'" y2="'+(y+30*s)+'"/>'}return '<g '+A1(k,'stroke="'+k.blue+'" stroke-width="2"')+'>'+r+'</g>'},
+snow(x,y,s){const k=INK();s=s||1;let r='<g transform="translate('+x+','+y+') scale('+s+')">';for(let i=0;i<8;i++){r+='<circle cx="'+(-30+i*9)+'" cy="'+(-20+(i%3)*18)+'" r="1.8" fill="'+k.blue+'" opacity=".7"/>'}return r+'</g>'},
+wind(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-36-12 Q-10-22 6-12 Q16-5 4-2"/><path d="M-30 2 Q-6-6 10 2 Q18 8 8 11"/><path d="M-24 16 Q-4 10 12 16"/></g>'},
+fog(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A1(k,'opacity=".55"')+'><path d="M-38-8 Q-19-14 0-8 T38-8"/><path d="M-34 2 Q-15-4 4 2 T40 2"/><path d="M-38 12 Q-19 6 0 12 T38 12"/></g>'},
+mountain(x,y,s){const k=INK();s=s||1;return '<path d="M'+(x-95*s)+' '+(y+45*s)+' L'+(x-42*s)+' '+(y-30*s)+' L'+(x-8*s)+' '+(y+45*s)+' Z" '+F(k,k.soft)+'/>'+'<path d="M'+(x-20*s)+' '+(y+45*s)+' L'+(x+22*s)+' '+(y-8*s)+' L'+(x+55*s)+' '+(y+45*s)+' Z" '+F(k,k.soft2)+'/>'+'<path d="M'+(x+38*s)+' '+(y+45*s)+' L'+(x+72*s)+' '+(y-26*s)+' L'+(x+105*s)+' '+(y+45*s)+' Z" '+F(k,k.soft)+'/>'},
+water(x,y,s){const k=INK();s=s||1;const w=(dy)=>'<path d="M-44 '+dy+' q9-6 18 0 t18 0 t18 0 t18 0 t18 0"/>';return '<g transform="translate('+x+','+y+') scale('+s+')" '+A1(k,'stroke="'+k.blue+'"')+'>'+w(0)+w(10)+w(20)+'</g>'},
+field(x,y,s){const k=INK();s=s||1;let g='<g transform="translate('+x+','+y+') scale('+s+')" '+A1(k)+'>';for(let i=-2;i<=2;i++){g+='<line x1="'+(-34)+'" y1="'+(i*8)+'" x2="34" y2="'+(i*8)+'"/>'}for(let i=-3;i<=3;i++){g+='<line x1="'+(i*10)+'" y1="-16" x2="'+(i*10)+'" y2="16"/>'}return g+'</g>'},
+road(x,y,s){const k=INK();s=s||1;return '<path transform="translate('+x+','+y+') scale('+s+')" d="M0-46 C 30-26 -30 4 6 46" '+A(k,'stroke-width="3.4" stroke-dasharray="7 6"')+'/>'},
+/* ---- 建筑 ---- */
+house(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-24 0 L0-20 L24 0" /><path d="M-22 14 V0 H22 V14"/><path d="M-4 14 V5 H4 V14"/>'+'<path d="M-24 0 L0-20 L24 0" '+A(k)+'/><path d="M-22 14 V0 H22 V14" '+A(k)+'/><path d="M-4 14 V5 H4 V14" '+A(k)+'/>'+'</g>'},
+village(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-32 8 L-18-4 L-4 8 V14 H-32 Z"/><path d="M6 10 L18 0 L30 10 V14 H6 Z"/>'+A1(k)+'<path d="M-38 14 H38"/>'+'</g>'},
+smoke(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A1(k,'opacity=".6"')+'><path d="M0 12 Q-6 2 2-6 Q8-14 0-24"/><path d="M8 12 Q2 4 10-4 Q16-12 8-20"/></g>'},
+tower(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-16 26 V10 H16 V26"/><path d="M-12 10 V-4 H12 V10"/><path d="M-24-4 L0-22 L24-4"/><path d="M-18-4 V-1 M-9-4 V-1 M0-4 V-1 M9-4 V-1 M18-4 V-1"/>'+A1(k)+'<path d="M-16 17 H16"/>'+'</g>'},
+window(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><rect x="-22" y="-26" width="44" height="52"/>'+A1(k)+'<line x1="0" y1="-26" x2="0" y2="26"/><line x1="-22" y1="0" x2="22" y2="0"/><line x1="-22" y1="-13" x2="22" y2="-13"/><line x1="-22" y1="13" x2="22" y2="13"/>'+F(k,k.soft)+'<circle cx="0" cy="6" r="7"/>'+'</g>'},
+fence(x,y,s){const k=INK();s=s||1;let p='';for(let i=-2;i<=2;i++){p+='<line x1="'+(i*12)+'" y1="-14" x2="'+(i*12+2)+'" y2="14"/>'}return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'>'+p+'<line x1="-32" y1="-6" x2="32" y2="-6"/><line x1="-32" y1="6" x2="32" y2="6"/></g>'},
+gate(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-22 24 V-14 H22 V24"/><path d="M-26-14 H26"/><path d="M0-14 V24"/>'+A1(k)+'<path d="M-28 28 H28"/>'+'</g>'},
+wall(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-44 20 V-2 H44 V20"/><path d="M-44-2 h-6 v-8 h12 v8 M-20-2 v-8 h12 v8 M4-2 v-8 h12 v8 M28-2 v-8 h12 v8"/>'+'</g>'},
+greatwall(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-46 18 L-46 6 H-34 V2 H-20 V8 H-6 V0 H8 V6 H22 V10 H36 V4 H46 V18"/><path d="M-46 18 H46"/>'+F(k,k.soft2)+'<path d="M-46 24 Q0 14 46 24 L46 30 H-46 Z"/>'+'</g>'},
+alley(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-44-30 L-6 10 L-6 24"/><path d="M44-30 L6 10 L6 24"/>'+A1(k)+'<path d="M-6 24 H6"/>'+F(k,k.soft2)+'<path d="M-44-30 L-6 10 L6 10 L44-30 Z" opacity=".3"/>'+'</g>'},
+railing(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-38-6 H38"/><path d="M-38 18 H38"/>'+A1(k)+'<path d="M-30-6 V18 M-18-6 V18 M-6-6 V18 M6-6 V18 M18-6 V18 M30-6 V18"/><path d="M-20-6 q4-8 8 0 q4 8 8 0"/>'+'</g>'},
+bridge(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k,'stroke-width="3.2"')+'><path d="M-42 16 Q0-26 42 16"/>'+A1(k)+'<path d="M-30 4 V16 M-15-7 V11 M0-10 V9 M15-7 V11 M30 4 V16"/><path d="M-42 22 H42" opacity=".4"/>'+F(k,k.ink)+'<path d="M-8-18 q3-4 7 0 q-3 4-7 0 Z"/><path d="M10-14 q3-4 7 0 q-3 4-7 0 Z"/>'+'</g>'},
+
+/* ---- 植物 ---- */
+tree(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0 24 V-4 Q-2-12-6-16"/><path d="M0 6 Q6 0 10-2"/>'+F(k,k.soft2)+'<circle cx="-10" cy="-16" r="13"/><circle cx="10" cy="-18" r="11"/><circle cx="0" cy="-26" r="12"/>'+'</g>'},
+pine(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0 26 V-22"/>'+F(k,document.body.classList.contains('ink-mode')?'#8ba07a':'#a9bf94')+'<path d="M-16 8 Q0-2 16 8 Q0 16-16 8 Z"/><path d="M-13-4 Q0-13 13-4 Q0 4-13-4 Z"/><path d="M-9-15 Q0-23 9-15 Q0-8-9-15 Z"/>'+'</g>'},
+bamboo(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A1(k)+'><path d="M-8 26 V-22 M8 26 V-18"/>'+A(k)+'<path d="M-8-8 h4 M-8 6 h4 M8-4 h4 M8 10 h4"/>'+A1(k)+'<path d="M-8-22 q-10-2-14-10 M-8-22 q2-10 10-12 M8-18 q10-4 14-12 M8-18 q-2-8-8-10"/>'+'</g>'},
+wutong(x,y,s){const k=INK();s=s||1;const leaf=(cx,cy,r)=>'<path transform="translate('+cx+','+cy+') rotate('+r+')" d="M0 0 Q-16-2-15-18 Q-4-13 0-5 Q4-13 15-18 Q16-2 0 0 Z" '+F(k,k.green,.55)+A1(k)+'/>';return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0 26 V-14 Q2-20 8-22"/>'+leaf(-12,-4,-24)+leaf(12,-10,28)+leaf(2,2,4)+A1(k,'stroke="'+k.blue+'"')+'<line x1="-20" y1="-22" x2="-25" y2="-8"/><line x1="24" y1="-26" x2="29" y2="-12"/>'+'</g>'},
+lotus(x,y,s){const k=INK();s=s||1;let p='';for(let i=0;i<5;i++){p+='<path transform="translate(0,-16) rotate('+(i*72)+')" d="M0 0 Q7-10 0-18 Q-7-10 0 0 Z" '+F(k,k.red,.55)+A1(k)+'/>'}return '<g transform="translate('+x+','+y+') scale('+s+')"><ellipse cx="0" cy="14" rx="20" ry="7" '+F(k,k.green,.5)+'/>'+p+'<circle cx="0" cy="-14" r="3.4" '+F(k,k.yellow)+'/>'+'</g>'},
+plumflower(x,y,s){const k=INK();s=s||1;const fl=(cx,cy)=>'<g transform="translate('+cx+','+cy+')">'+[0,72,144,216,288].map(a=>'<circle transform="rotate('+a+')" cx="0" cy="-5.4" r="2.6" '+F(k,k.red)+'/>').join('')+'<circle r="1.6" '+F(k,k.yellow)+'/></g>';return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k,'stroke-width="3"')+'><path d="M-30 22 Q-12 4 12-6 Q22-10 30-22"/>'+A1(k)+'<path d="M-8 8 Q-2 12 2 20 M10-4 Q16-2 22 4"/>'+fl(-14,10)+fl(14,-10)+fl(26,-24)+'</g>'},
+chrysanthemum(x,y,s){const k=INK();s=s||1;let p='';for(let i=0;i<12;i++){p+='<path transform="rotate('+(i*30)+')" d="M0-5 Q4-13 0-20" '+A1(k)+'/>'}return '<g transform="translate('+x+','+y+') scale('+s+')">'+p+'<circle r="4.4" '+F(k,k.yellow)+A1(k)+'/>'+'</g>'},
+fallleaf(x,y,s){const k=INK();s=s||1;const lf=(cx,cy,r)=>'<path transform="translate('+cx+','+cy+') rotate('+r+')" d="M0 0 Q6-8 0-15 Q-6-8 0 0 Z" '+F(k,k.yellow,.75)+A1(k)+'/>';return '<g transform="translate('+x+','+y+') scale('+s+')">'+lf(-14,-6,-30)+lf(10,-16,40)+lf(0,4,10)+'</g>'},
+grass(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0 18 Q-2 4-8-6"/><path d="M0 18 Q0 2 2-10"/><path d="M0 18 Q4 6 10-2"/><path d="M0 18 Q-6 8-14 4"/>'+F(k,k.soft2)+'<ellipse cx="2" cy="-13" rx="3" ry="6"/></g>'},
+dew(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')"><path d="M-16 4 Q0-12 16 4 Q0 12-16 4 Z" '+F(k,k.green,.5)+'/><path d="M4-4 Q9-12 4-18 Q-1-12 4-4 Z" '+F(k,k.blue,.85)+'/><circle cx="2.6" cy="-10" r="1.1" fill="#fff" opacity=".9"/></g>'},
+/* ---- 动物 ---- */
+deer(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><ellipse rx="15" ry="9"/><path d="M11-5 Q16-12 15-20"/><circle cx="16" cy="-24" r="4.6"/><path d="M14-28 L10-36 M14-28 L18-37 M10-33 L5-35 M18-34 L23-36"/><path d="M-10 7 V20 M-3 8 V20 M6 8 V20 M12 6 V20"/><path d="M-15-2 L-20-6"/>'+'</g>'},
+horse(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><ellipse cx="0" cy="0" rx="18" ry="9"/><path d="M13-4 L21-19"/><circle cx="24" cy="-22" r="5.4"/><path d="M27-19 L31-17"/>'+A1(k)+'<path d="M16-8 Q20-13 19-18"/><path d="M15-4 Q19-9 21-14"/>'+A(k)+'<path d="M-12 7 V22 M-4 8 V22 M6 8 V22 M13 6 V22"/><path d="M-18-2 Q-26 2 -25 12"/>'+A1(k)+'<path d="M-30 22 H32"/>'+'</g>'},
+dog(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><ellipse cx="0" cy="0" rx="13" ry="7"/><circle cx="14" cy="-5" r="6"/><path d="M11-10 L9-15 L15-12 Z"/><path d="M-9 5 V13 M-2 6 V13 M6 6 V13 M11 5 V13"/><path d="M-13-3 Q-19-8 -17-13"/>'+A1(k)+'<path d="M20-8 q4-2 6 1"/>'+'</g>'},
+bird(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><ellipse cx="0" cy="0" rx="9" ry="6.4"/><circle cx="7" cy="-6" r="4.2"/><path d="M10-7 L15-6 L10-4.6 Z"/>'+F(k,k.ink)+'<path d="M10-7 L15-6 L10-4.6 Z"/>'+A(k)+'<path d="M-8 0 L-15-3 L-14 2 Z"/><path d="M-2 6 V12 M3 6 V12"/>'+'</g>'},
+cuckoo(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><ellipse cx="0" cy="0" rx="8" ry="5.4"/><circle cx="6" cy="-5" r="3.6"/><path d="M9-5 L13-4 L9-2.8 Z"/><path d="M-6 1 L-20 6 L-18 9 L-5 4 Z"/>'+A1(k)+'<path d="M-22 12 H10"/>'+'</g>'},
+crow(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+F(k,k.ink)+'><path d="M0 0 Q10-6 20 0 Q10 7 0 4 Q-8 4-16 0 Q-8-5 0 0 Z"/><path d="M-2-2 Q-14-24-34-22 Q-18-10-4-2 Z"/><path d="M-4 2 Q-18 20-36 18 Q-20 8-6 3 Z"/><path d="M-16 0 L-28-4 L-28 5 Z"/><circle cx="22" cy="-2" r="1" fill="'+k.paper+'"/>'+'</g>'},
+goose(x,y,s){const k=INK();s=s||1;const g=(cx,cy,r)=>'<path transform="translate('+cx+','+cy+') rotate('+r+')" d="M-9 0 Q0-10 9 0" '+A(k,'stroke-width="2.4"')+'/>';return g(x-16*s,y-8*s,-14)+g(x+14*s,y-2*s,8)+g(x-2*s,y+14*s,-4)},
+butterfly(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')"><circle cx="-8" cy="-5" r="8" '+F(k,k.yellow,.8)+'/><circle cx="8" cy="-5" r="8" '+F(k,k.yellow,.8)+'/><circle cx="-6" cy="6" r="4.6" '+F(k,k.red,.6)+'/><circle cx="6" cy="6" r="4.6" '+F(k,k.red,.6)+'/>'+A1(k)+'<line x1="0" y1="-10" x2="0" y2="10"/><path d="M0-10 Q-4-16-7-15 M0-10 Q4-16 7-15"/>'+'</g>'},
+fish(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><ellipse cx="0" cy="0" rx="13" ry="7"/><path d="M12 0 L21-7 L21 7 Z"/><circle cx="-6" cy="-2" r="1.4" '+F(k,k.ink)+'/>'+A1(k)+'<path d="M-2-6 Q2-10 6-7"/>'+'</g>'},
+/* ---- 人物（3 头身简笔） ---- */
+man(x,y,s,pose){const k=INK();s=s||1;let g='<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'>';const head='<circle cx="0" cy="-30" r="6.6"/>';const hat=pose==='solo'?'':'<path d="M-8.4-33 H8.4 L5-40 H-5 Z"/>';
+  if(pose==='sit'){g+='<path d="M0-22 L-13 6 H13 Z"/><path d="M-11 6 V14 M11 6 V14 M-15 14 H15"/>'+head+hat+'</g>';return g}
+  let body='<path d="M0-22 L-12 18 H12 Z"/>';
+  let arms='';
+  if(pose==='wave')arms='<path d="M-7-16 L-12 2"/><path d="M7-16 Q14-24 13-32"/><circle cx="13" cy="-34" r="1.8"/>';
+  else if(pose==='walk'){body='<path d="M0-22 L-11 8 H11 Z"/><path d="M-5 8 L-10 24 M5 8 L12 22"/>';arms='<path d="M-7-16 L-14 0"/><path d="M7-16 L13-2"/>'}
+  else if(pose==='think')arms='<path d="M-7-16 L-12 0"/><path d="M7-16 Q12-22 5-27"/><text x="20" y="-34" font-size="15" fill="'+k.red+'" font-family="serif" font-weight="bold">？</text>';
+  else if(pose==='scratch')arms='<path d="M-7-16 L-12 0"/><path d="M7-16 Q15-26 6-33"/><circle cx="16" cy="-30" r="1.3" fill="'+k.blue+'"/><circle cx="19" cy="-25" r="1.1" fill="'+k.blue+'"/>';
+  else if(pose==='solo'){arms='';g+=body+head+'<path d="M13-16 q8 2 10 10 M15-6 q7 3 8 9"/>'+'</g>';return g}
+  else arms='<path d="M-7-16 L-12 0"/><path d="M7-16 L12 0"/>';
+  g+=body+arms+head+hat+'</g>';return g},
+woman(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><circle cx="0" cy="-26" r="7"/><path d="M-7-28 Q-10-37 0-37 Q10-37 7-28"/><circle cx="0" cy="-39" r="3.2"/><path d="M-6-24 Q-10-10 -7 4 M6-24 Q10-10 7 4"/><path d="M0-18 L-15 20 H15 Z"/><path d="M-8-2 H8"/><path d="M-7-14 L-12 0 M7-14 L12 0"/>'+'</g>'},
+duo(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')">'+E.man(-24,2,s*0.92,'sit')+E.man(24,2,s*0.92,'sit')+'<ellipse cx="0" cy="12" rx="40" ry="6" '+F(k,k.soft2)+'/><path d="M-6 4 H6 L4 10 H-4 Z" '+A1(k)+'/></g>'},
+trio(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')">'+E.man(-30,4,s*0.8,'walk')+E.man(0,2,s*0.9,'walk')+E.man(30,4,s*0.8,'walk')+'<path d="M44 18 V-22" '+A(k)+'/><path d="M44-22 Q58-18 70-22 L70-6 Q58-2 44-6 Z" '+F(k,k.red)+'/></g>'},
+/* ---- 器物 ---- */
+winejar(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-6-16 V-22 H6 V-16"/><path d="M-6-16 Q-20-8 -16 8 Q-8 22 0 22 Q8 22 16 8 Q20-8 6-16"/>'+A1(k)+'<path d="M-15-2 Q0 4 15-2 M-14 6 Q0 12 14 6"/><rect x="-6" y="-8" width="12" height="10" rx="1.5" '+F(k,k.paper)+'/>'+'</g>'},
+cup(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-10-12 H10 L6 6 H-6 Z"/><path d="M10-12 L16-8 M-10-12 L-16-8"/><path d="M-4 6 V14 M0 6 V15 M4 6 V14"/>'+F(k,k.yellow,.5)+'<path d="M-8-12 H8 L5 4 H-5 Z"/>'+'</g>'},
+tea(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-11-4 H11 L7 8 H-7 Z"/><path d="M-15 12 H15"/>'+A1(k)+'<path d="M-3-10 q4-5 0-11 M4-10 q-4-5 0-11"/>'+F(k,k.green,.5)+'<path d="M-8-4 H8 L5 5 H-5 Z"/>'+'</g>'},
+note(x,y,s){const k=INK();s=s||1;const n=(cx,cy)=>'<ellipse cx="'+cx+'" cy="'+cy+'" rx="4.4" ry="3.2" transform="rotate(-18 '+cx+' '+cy+')" '+F(k,k.ink)+'/><line x1="'+(cx+4)+'" y1="'+(cy-1)+'" x2="'+(cx+4)+'" y2="'+(cy-16)+'"/><path d="M'+(cx+4)+' '+(cy-16)+' q6 1 5 7"/>';return '<g '+A(k)+'>'+n(x-10*s,y+8*s)+n(x+8*s,y-2*s)+'</g>'},
+zither(x,y,s){const k=INK();s=s||1;let st='';for(let i=0;i<7;i++){st+='<line x1="'+(-16+i*5.4)+'" y1="-10" x2="'+(-16+i*5.4)+'" y2="12"/>'}return '<g transform="translate('+x+','+y+') scale('+s+')"><path d="M-28-10 H28 L23 14 H-23 Z" '+F(k,k.yellow,.3)+A(k)+'/>'+A1(k)+st+'<line x1="-19" y1="-2" x2="19" y2="-2"/><line x1="-17" y1="6" x2="17" y2="6"/>'+'</g>'},
+string(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k,'stroke-width="2.2"')+'><line x1="0" y1="-24" x2="0" y2="24"/>'+F(k,k.ink)+'<rect x="4" y="-16" width="6" height="4"/><rect x="4" y="-2" width="6" height="4"/><rect x="4" y="12" width="6" height="4"/>'+'</g>'},
+pipe(x,y,s){const k=INK();s=s||1;let t='';const hs=[22,18,14,10,7];for(let i=0;i<5;i++){t+='<line x1="'+(-14+i*7)+'" y1="'+(-hs[i])+'" x2="'+(-14+i*7)+'" y2="10"/>'}return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'>'+t+'<path d="M-18-2 H18 M-18 6 H18"/>'+'</g>'},
+pen(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A1(k)+'><path d="M0-16 V8"/>'+A(k,'stroke="'+k.red+'" stroke-width="4.4"')+'<line x1="0" y1="-14" x2="0" y2="6"/>'+A(k,'stroke="'+k.red+'"')+'<path d="M0 6 L-4 16 L0 13 L4 16 Z"/>'+A1(k)+'<path d="M-8-18 H8"/>'+'</g>'},
+scroll(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-22-9 H22 V9 H-22 Z"/><circle cx="-22" cy="0" r="5"/><circle cx="22" cy="0" r="5"/>'+A1(k)+'<path d="M-12-2 q3-4 6 0 t6 0 t6 0"/>'+'</g>'},
+paper(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><rect x="-17" y="-22" width="34" height="44"/>'+A1(k)+'<path d="M-11-12 q5-8 9-2 q4 5 9-1 M-11 0 q6-6 10 0 q4 4 8-2 M-11 12 q5-6 9-1 q5 5 9-2"/>'+'</g>'},
+ge(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0 26 V-24"/><path d="M0-24 H19 Q21-15 13-11"/><path d="M0-24 L-8-17"/><path d="M0 26 l-5 6 M0 26 l5 6"/></g>'},
+ji(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0 26 V-24"/><path d="M0-24 H17 V-16 H7"/><path d="M17-24 L22-19"/><path d="M0 26 l-5 6 M0 26 l5 6"/></g>'},
+spear(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0 28 V-18"/><path d="M0-30 L6-18 L0-14 L-6-18 Z"/>'+A1(k,'stroke="'+k.red+'"')+'<path d="M-4-14 l-3 8 M0-13 l0 9 M4-14 l3 8"/></g>'},
+armor(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0-24 Q16-20 16-4 Q16 14 0 24 Q-16 14 -16-4 Q-16-20 0-24 Z"/>'+A1(k)+'<path d="M-13-8 H13 M-14 0 H14 M-13 8 H13 M0-22 V22"/>'+'</g>'},
+flag(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0 26 V-26"/>'+F(k,k.red)+'<path d="M0-26 Q15-22 28-26 L28-8 Q15-4 0-8 Z"/>'+A(k)+'<path d="M0-26 Q15-22 28-26 L28-8 Q15-4 0-8 Z"/>'+'</g>'},
+heart(x,y,s){const k=INK();s=s||1;return '<path transform="translate('+x+','+y+') scale('+s+')" d="M0 12 C-17-1 -12-19 0-9 C12-19 17-1 0 12 Z" '+F(k,k.red)+A1(k)+'/>'},
+eye(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-18 0 Q0-13 18 0 Q0 13-18 0 Z"/><circle r="4.6" '+F(k,k.ink)+'/>'+'</g>'},
+question(x,y,s){const k=INK();return '<text x="'+x+'" y="'+(y+14)+'" text-anchor="middle" font-size="'+(44*s)+'" fill="'+k.ink+'" font-family="serif" font-weight="bold">？</text>'},
+qiu(x,y,s){const k=INK();return '<g transform="translate('+x+','+y+') rotate(-4)"><text x="0" y="'+(18*s)+'" text-anchor="middle" font-size="'+(52*s)+'" fill="'+k.ink+'" font-family="KaiTi,STKaiti,serif" font-weight="bold">愁</text></g>'},
+mirror(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><circle r="15"/><circle r="11"/>'+A1(k)+'<path d="M-4-18 q-2-5 1-7 M2-18 q0-5 4-6"/><path d="M0 15 V23 M-8 27 H8"/>'+'</g>'},
+net(x,y,s){const k=INK();s=s||1;let g='<g transform="translate('+x+','+y+') rotate(-8) scale('+s+')" '+A1(k)+'>';for(let i=-2;i<=2;i++){g+='<line x1="'+(-22)+'" y1="'+(i*8)+'" x2="22" y2="'+(i*8)+'"/><line x1="'+(i*9)+'" y1="-18" x2="'+(i*9)+'" y2="18"/>'}return g+'</g>'},
+cage(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M-14 16 V-2 A14 14 0 0 1 14-2 V16"/><path d="M-14 16 H14"/>'+A1(k)+'<path d="M-7 16 V-12 M0 16 V-15.5 M7 16 V-12"/>'+E.bird(0,6,s*0.5)+'</g>'},
+broom(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') rotate(24) scale('+s+')" '+A(k)+'><path d="M0-26 V6"/><path d="M-8 20 Q-6 6 0 6 Q6 6 8 20"/>'+A1(k)+NUM(4)+'</g>'},
+hoe(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') rotate(30) scale('+s+')" '+A(k)+'><path d="M0-28 V10"/><rect x="-4" y="8" width="16" height="12" rx="2"/></g>'},
+coat(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0-26 V-18"/><path d="M-16-18 H16"/><path d="M-10-18 L0-8 L10-18"/><path d="M-10-18 L-16 20 H16 L10-18"/><path d="M-13 0 H13"/>'+A1(k)+'<path d="M-16 8 Q0 13 16 8"/>'+'</g>'},
+hat(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')" '+A(k)+'><path d="M0-14 Q-12-14 -12-4 Q-12 6 0 6 Q12 6 12-4 Q12-14 0-14 Z"/><path d="M-12-4 Q-22 2 -18 12 M12-4 Q22 2 18 12"/>'+A1(k)+'<path d="M-8 6 L0 14 L8 6"/>'+'</g>'},
+sunmoon(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') scale('+s+')"><path d="M0-16 A16 16 0 0 0 0 16 Z" '+F(k,k.yellow,.7)+'/><g '+A(k)+'><path d="M0-16 A16 16 0 0 0 0 16"/><path d="M0-16 A16 16 0 0 1 0 16"/>'+A1(k)+'<path d="M-6-22 v-5 M-14-14 l-4-4 M-16-2 h-5 M-14 10 l-4 4"/>'+'</g></g>'},
+meteor(x,y,s){const k=INK();s=s||1;return '<g transform="translate('+x+','+y+') rotate(18) scale('+s+')" '+A(k,'stroke="'+k.red+'"')+'><path d="M-26 0 H10" stroke-dasharray="2 5"/><circle cx="14" cy="0" r="3.4" '+F(k,k.red)+'/>'+'</g>'},
+dew2(x,y,s){return E.dew(x,y,s)},
+};
+/* 别名 */
+E.manback=(x,y,s)=>E.man(x,y,s,'solo');
+E.mansolo=(x,y,s)=>E.man(x,y,s,'solo');
+E.manthink=(x,y,s)=>E.man(x,y,s,'think');
+E.scratch=(x,y,s)=>E.man(x,y,s,'scratch');
+E.manwave=(x,y,s)=>E.man(x,y,s,'wave');
+E.walker=(x,y,s)=>E.man(x,y,s,'walk');
+E.march=(x,y,s)=>E.trio(x,y,s);
+
+/* ---- 画框合成 ---- */
+const BG_TAGS={mountain:1,water:1,moon:1,sun:1,cloud:1,rain:1,snow:1,fog:1,wind:1,cloud2:1,star:1,field:1,road:1,milkyway:1};
+function frameSVG(imgs){
+  const k=INK();let body='';const fg=[];
+  const SKY={moon:1,sun:1,star:1,cloud:1,cloud2:1,rain:1,snow:1,fog:1,wind:1};
+  (imgs||[]).slice(0,5).forEach(t=>{ if(!E[t])return; if(BG_TAGS[t]){ SKY[t]? body+=E[t](148,40,0.95) : body+=E[t](100,64,1.55); } else fg.push(t); });
+  const slots=[[100,80,1.3],[62,78,1.02],[138,78,1.02],[100,80,.8],[64,52,.75]];
+  fg.slice(0,5).forEach((t,i)=>{ const p=slots[i]; body+=E[t](p[0],p[1],p[2]); });
+  return '<svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><rect width="200" height="150" fill="'+k.paper+'"/><g filter="url(#rough)">'+body+'</g><g transform="translate(177,121) rotate(7)"><rect x="-10" y="-10" width="20" height="20" rx="3" fill="'+k.red+'"/><text x="0" y="6.5" text-anchor="middle" font-size="12.5" fill="#fff" font-family="serif" font-weight="bold">图</text></g></svg>';
+}
+
+/* ================= 应用逻辑 ================= */
+const KEY='manhua-progress-v1';
+let store={};
+try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){store={}}
+let cur='duange';
+const idOf=t=>({静女:'jingnv',无衣:'wuyi',涉江采芙蓉:'xiejiang',短歌行:'duange',归园田居·其一:'guiyuan',山居秋暝:'shanju',虞美人:'yumei',声声慢:'shengsheng',鹊桥仙:'queqiao',锦瑟:'jinse',书愤:'shufen',临安春雨初霁:'linan',
+'拟行路难·其四':'niluxingnan','菩萨蛮（小山重叠金明灭）':'pusaman','登快阁':'dengkuaige','朝天子·咏喇叭':'chaotianzi',
+'蜀相':'shuxiang','客至':'kezhi','登高':'denggao','登岳阳楼':'dengyueyang','苏幕遮':'sumuzhe','念奴娇·赤壁怀古':'niannujiao','青玉案·元夕':'qingyuan',
+'望海潮':'wanghaichao','桂枝香·金陵怀古':'guizhixiang','江城子·乙卯正月二十日夜记梦':'jiangchengzi','永遇乐·京口北固亭怀古':'yongyule','扬州慢':'yangzhouman','菩萨蛮·书江西造口壁':'pusaman2',
+'将进酒':'jiangjinjiu','李凭箜篌引':'liping','念奴娇·过洞庭':'niannujiaodongting','长亭送别（端正好）':'changting',
+'梦游天姥吟留别':'mengyoutianmu','蜀道难':'shudaonan','燕歌行':'yangexing',
+'春江花月夜':'chunjiang','贺新郎（国脉微如缕）':'hexinlang','离骚（节选）':'lisao','赤壁赋':'chibifu','琵琶行（并序）':'pipaxing','《论语》十二章':'lunyu12','大学之道':'daxue','《老子》八章':'laozi8','中庸（节选）':'zhongyong','礼运（大道之行也）':'liyun','劝学':'quanxue','师说':'shishuo','兰亭集序':'lanting','六国论':'liuguolun','阿房宫赋':'efanggong','五代史伶官传序':'lingguan','《孟子》一则':'mengzi','季氏将伐颛臾':'jishi','答司马谏议书':'dasima','谏太宗十思疏':'shisishu',
+'项脊轩志':'xiangjixuan','石钟山记':'shizhongshan','登泰山记':'dengtaishan','黄冈竹楼记':'huanggang',
+'陈情表':'chenqingbiao','归去来兮辞':'guiqulai','逍遥游（节选）':'xiaoyaoyou','种树郭橐驼传':'zhongshu',
+'滕王阁序':'tengwangge','谏逐客书':'jianzhukeshu','过秦论（上）':'guoqinlun','报任安书（节选）':'baorenan',
+'屈原列传（节选）':'quyuan','上枢密韩太尉书':'shangshumi','古代文论选段':'wenlun','子路、曾皙、冉有、公西华侍坐':'shizuo'})[t];
+
+function save(){localStorage.setItem(KEY,JSON.stringify(store))}
+/* ================= TTS 朗读（Web Speech API） ================= */
+const synth = window.speechSynthesis || null;
+let speaking = false, sayTimer = null, saySeq = 0, sayAudio = null;
+if (!synth) document.body.classList.add('no-tts');
+
+function pickZhVoice(){
+  if(!synth) return null;
+  const vs = synth.getVoices() || [];
+  return vs.find(v => /zh[-_]?CN|Chinese|中文|普通话/i.test((v.lang||'') + ' ' + (v.name||''))) || vs[0] || null;
+}
+function stopSay(){
+  saySeq++;
+  speaking = false;
+  if(sayTimer){ clearTimeout(sayTimer); sayTimer = null; }
+  if(sayAudio){ try{ sayAudio.pause(); }catch(e){} sayAudio = null; }
+  if(synth){ try{ synth.cancel(); }catch(e){} }
+  document.querySelectorAll('.say-btn.on').forEach(b => b.classList.remove('on'));
+  const q = document.getElementById('qSay');
+  if(q){ q.classList.remove('on'); q.textContent = '🔊 朗读全篇'; }
+}
+function utter(text, cb){
+  if(!synth) return false;
+  const token = saySeq;
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickZhVoice(); if(v) u.voice = v;
+  u.lang = 'zh-CN'; u.rate = 0.82; u.pitch = 1.0;
+  u.onend = () => { if(token === saySeq && cb) cb(); };
+  u.onerror = () => { if(token === saySeq && cb) cb(); };
+  synth.speak(u);
+  return true;
+}
+function ttsAvailable(id, i){
+  const m = window.TTS_MANIFEST || {};
+  return !!(m[id] && i < m[id]);
+}
+function ttsPlay(id, i, onDone){
+  const a = new Audio('audio/tts/' + id + '/' + i + '.mp3');
+  sayAudio = a;
+  a.onended = () => { if(sayAudio === a){ sayAudio = null; } if(onDone) onDone(true); };
+  a.onerror = () => { if(sayAudio === a){ sayAudio = null; } if(onDone) onDone(false); };
+  a.play().catch(() => { if(sayAudio === a){ sayAudio = null; } if(onDone) onDone(false); });
+}
+function markSayBtn(i, on){
+  document.querySelectorAll('.say-btn').forEach(b => { if(+b.dataset.say === i) b.classList.toggle('on', on); });
+}
+function speakLine(i, btn){
+  const p = POEMS[cur]; if(!p || !p.lines[i]) return;
+  const wasOn = btn.classList.contains('on');
+  stopSay();
+  if(wasOn) return;
+  speaking = true; btn.classList.add('on');
+  const finish = () => { btn.classList.remove('on'); speaking = false; };
+  if(ttsAvailable(cur, i)){
+    ttsPlay(cur, i, (ok) => {
+      if(ok){ finish(); return; }
+      utter(p.lines[i].t, finish);
+    });
+  } else {
+    utter(p.lines[i].t, finish);
+  }
+}
+function speakAll(){
+  const p = POEMS[cur]; if(!p) return;
+  stopSay();
+  speaking = true;
+  const q = document.getElementById('qSay');
+  if(q){ q.classList.add('on'); q.textContent = '■ 停止朗读'; }
+  const token = saySeq;
+  if(window.TTS_MANIFEST && window.TTS_MANIFEST[cur]){
+    let i = 0;
+    const next = () => {
+      if(token !== saySeq || !speaking) return;
+      if(i >= p.lines.length){ stopSay(); return; }
+      document.querySelectorAll('.say-btn.on').forEach(b => b.classList.remove('on'));
+      markSayBtn(i, true);
+      ttsPlay(cur, i, (ok) => {
+        if(token !== saySeq) return;
+        i++;
+        if(i >= p.lines.length){ speaking = false; stopSay(); return; }
+        if(ok) next(); else setTimeout(next, 60);
+      });
+    };
+    next();
+    return;
+  }
+  // 无音频：一次性入队 Web Speech
+  p.lines.forEach((L, i) => {
+    const u = new SpeechSynthesisUtterance(L.t);
+    const v = pickZhVoice(); if(v) u.voice = v;
+    u.lang = 'zh-CN'; u.rate = 0.82; u.pitch = 1.0;
+    u.onstart = () => {
+      if(token !== saySeq) return;
+      document.querySelectorAll('.say-btn.on').forEach(b => b.classList.remove('on'));
+      markSayBtn(i, true);
+    };
+    const done = () => {
+      if(token !== saySeq) return;
+      if(i === p.lines.length - 1){ speaking = false; stopSay(); }
+    };
+    u.onend = done;
+    u.onerror = done;
+    synth.speak(u);
+  });
+}
+
+function renderSidebar(){
+  const box=document.getElementById('sidebar');
+  const shiAll=CATALOG.filter(c=>c[3]==='shi'), wenAll=CATALOG.filter(c=>c[3]==='wen');
+  const shiDone=shiAll.filter(c=>idOf(c[0])).length, wenDone=wenAll.filter(c=>idOf(c[0])).length;
+  let h='<div class="side-title">诗词曲（已完成 '+shiDone+' / '+shiAll.length+'）</div>';
+  CATALOG.filter(c=>c[3]==='shi').forEach(c=>{
+    const id=idOf(c[0]);const ok=id&&store['p_'+id];
+    h+='<div class="pitem '+(id?'':'pending ')+(ok?'done-tag ':'')+(id===cur?'active':'')+'" data-id="'+(id||'')+'"><span class="t">'+c[0]+'</span><span class="au">'+c[1]+'</span><span class="day">D'+c[2]+'</span></div>';
+  });
+  h+='<div class="side-title">文言文（'+(wenDone>0?'已完成 '+wenDone+' / ':'')+wenAll.length+(wenDone>=wenAll.length?'）':' 篇 · 陆续更新）')+'</div>';
+  CATALOG.filter(c=>c[3]==='wen').forEach(c=>{
+    const id=idOf(c[0]);const ok=id&&store['p_'+id];
+    h+='<div class="pitem '+(id?'':'pending ')+(ok?'done-tag ':'')+(id===cur?'active':'')+'" data-id="'+(id||'')+'"><span class="t">'+c[0]+'</span><span class="au">'+c[1]+'</span><span class="day">D'+c[2]+'</span></div>';
+  });
+  box.innerHTML=h;
+  box.querySelectorAll('.pitem[data-id]').forEach(el=>el.onclick=()=>{ if(el.dataset.id){cur=el.dataset.id;renderAll();window.scrollTo({top:0,behavior:'smooth'})} });
+}
+function artOf(id, i){
+  const m = window.ART_MANIFEST || {};
+  if(m[id] && i < m[id]) return 'poems/' + id + '/' + String(i + 1).padStart(2, '0') + '.webp';
+  const p = POEMS[id]; const L = p && p.lines[i];
+  return (L && L.art) || '';
+}
+function renderMain(){
+  const p=POEMS[cur];if(!p)return;
+  const lines=p.lines.map((L,i)=>{
+    const lk=cur+'_'+i;const passed=store[lk];
+    const art=artOf(cur,i);
+    return '<div class="line-card'+(passed?' passed':'')+'" data-i="'+i+'">'
+      +'<div class="orig-wrap"><div class="orig'+(document.body.classList.contains('vert')?' vertical':'')+'">'+L.t+'</div></div>'
+      +'<div class="frame">'+(art?'<img class="art" loading="lazy" data-i="'+i+'" src="'+art+'" alt="'+L.t+'">':frameSVG(L.img))+'</div>'
+      +'<div class="trans">'+L.y+(L.tip?'<span class="tip">'+L.tip+'</span>':'')+'</div>'
+      +'</div>'
+      +'<div class="card-foot"><button class="say-btn" data-say="'+i+'" title="朗读这一句">🔊 朗读</button><button data-lk="'+lk+'" class="'+(passed?'ok':'')+'">'+(passed?'✓ 这句已会':'标记“这句会了”')+'</button></div>';
+  }).join('');
+  const full=p.lines.map(L=>L.t).join('');
+  document.getElementById('main').innerHTML=
+    '<div class="poem-head"><div class="sealbox">译</div>'
+    +'<h2>'+p.t+'</h2><div class="meta">'+p.au+'　·　背诵计划第 <b>'+p.day+'</b> 天</div>'
+    +'<div class="plan-chip">目标：今天 20 分钟——读 3 遍 → 说大意 → 合书默写</div></div>'
+    +'<div class="know-card"><h3>📖 背景小贴士</h3><p>'+p.bg+'</p></div>'
+    +'<div class="know-card" style="background:#fdf1ee"><h3>🖊 考点链接（默写常考）</h3><p>'+p.kp.map(k=>'· '+k).join('<br>')+'</p></div>'
+    +'<div class="quiz-bar"><button id="qFull">全文通读</button><button id="qBlur">全文默写自测（遮字）</button><button id="qSay">🔊 朗读全篇</button></div>'
+    +'<div class="fulltext" id="fullbox" style="display:none"><p>'+full+'</p></div>'
+    +lines;
+  document.querySelectorAll('.card-foot button').forEach(b=>b.onclick=()=>{
+    store[b.dataset.lk]=!store[b.dataset.lk];
+    if(!store[b.dataset.lk])delete store[b.dataset.lk];
+    const allOk=p.lines.every((_,i)=>store[cur+'_'+i]);
+    if(allOk)store['p_'+cur]=1; else delete store['p_'+cur];
+    save();renderMain();renderSidebar();
+  });
+  const qf=document.getElementById('qFull'),qb=document.getElementById('qBlur'),fb=document.getElementById('fullbox');
+  qf.onclick=()=>{fb.style.display='block';fb.classList.remove('hide');qf.classList.add('on');qb.classList.remove('on')};
+  qb.onclick=()=>{fb.style.display='block';fb.classList.add('hide');qb.classList.add('on');qf.classList.remove('on')};
+  document.querySelectorAll('.say-btn').forEach(b=>b.onclick=()=>speakLine(+b.dataset.say,b));
+  const qs=document.getElementById('qSay');
+  if(qs) qs.onclick=()=>{ if(speaking) stopSay(); else speakAll(); };
+  // 配图加载失败 → 回退到 SVG 漫画
+  document.querySelectorAll('.frame img.art').forEach(img=>{
+    img.onerror=()=>{
+      const p=POEMS[cur]; if(!p) return;
+      const i=+img.dataset.i, tmp=document.createElement('div');
+      tmp.innerHTML=frameSVG(p.lines[i].img);
+      img.replaceWith(tmp.firstChild);
+    };
+  });
+}
+/* ================= 关卡地图 ================= */
+const CHAPTERS=[
+  {from:1,name:'卷一 · 诗骚初唱'},
+  {from:11,name:'卷二 · 魏晋清音'},
+  {from:21,name:'卷三 · 盛唐气象'},
+  {from:31,name:'卷四 · 长歌行路'},
+  {from:41,name:'卷五 · 文章千古'},
+  {from:51,name:'卷六 · 辞赋论议'},
+  {from:61,name:'卷七 · 归去来兮'}
+];
+const DAY2ID=(()=>{const m={};for(const k in POEMS){const p=POEMS[k];if(p&&p.day)m[p.day]=k;}return m;})();
+const MAP_STEP=88, MAP_TOP=120, MAP_W=360;
+function mapPos(i){return {x:MAP_W/2+Math.sin(i*0.55)*96, y:MAP_TOP+i*MAP_STEP};}
+function renderMap(){
+  const inner=document.getElementById('mapInner'); if(!inner) return;
+  const H=MAP_TOP+MAP_STEP*(CATALOG.length-1)+140;
+  inner.style.height=H+'px';
+  const entries=CATALOG.map((c,i)=>{
+    const id=DAY2ID[+c[2]];
+    const p=id?POEMS[id]:null;
+    const total=p?p.lines.length:0;
+    let doneN=0;
+    if(p){ for(let k=0;k<total;k++){ if(store[id+'_'+k]) doneN++; } }
+    return {title:c[0],au:c[1],day:+c[2],kind:c[3],id,i,total,doneN,done:total>0&&doneN>=total};
+  });
+  const pts=entries.map(e=>{const q=mapPos(e.i);return q.x+','+q.y;}).join(' ');
+  let html='<svg viewBox="0 0 360 '+H+'" preserveAspectRatio="none" style="width:100%;height:'+H+'px">'
+    +'<polyline points="'+pts+'" fill="none" stroke="#d6c39a" stroke-width="10" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>'
+    +'<polyline points="'+pts+'" fill="none" stroke="#fdf8ea" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 10"/>'
+    +'</svg>';
+  CHAPTERS.forEach(ch=>{
+    const first=entries.find(e=>e.day>=ch.from);
+    if(!first) return;
+    const q=mapPos(first.i);
+    html+='<div class="map-chapter" style="top:'+(q.y-48)+'px">'+ch.name+'</div>';
+  });
+  entries.forEach(e=>{
+    if(!e.id) return;
+    const q=mapPos(e.i);
+    let side = q.x > MAP_W/2 ? 'right' : 'left';
+    if(side === 'right' && MAP_W - q.x - 70 < 72) side = 'left';
+    if(side === 'left' && q.x - 70 < 72) side = 'right';
+    const cls=['lvl', side];
+    if(e.done) cls.push('done'); else if(e.doneN>0) cls.push('part');
+    if(e.id===cur && document.body.classList.contains('reader')) cls.push('cur');
+    const thumb = artOf(e.id, 0);
+    if(thumb) cls.push('has-thumb');
+    const maxW = side === 'right' ? Math.min(96, MAP_W - q.x - 66) : Math.min(96, q.x - 66);
+    const inner = thumb
+      ? '<img class="thumb" loading="lazy" src="'+thumb+'" alt=""><span class="day-badge">D'+e.day+'</span>'
+      : String(e.day);
+    html+='<button class="'+cls.join(' ')+'" style="left:'+(q.x/MAP_W*100).toFixed(2)+'%;top:'+q.y+'px" data-id="'+e.id+'">'+inner
+      +'<span class="nm" style="max-width:'+Math.max(54, maxW)+'px">'+e.title+'</span></button>';
+  });
+  inner.innerHTML=html;
+  const doneCount=entries.filter(e=>e.done).length;
+  const prog=document.getElementById('mapProg');
+  if(prog) prog.textContent=doneCount+' / '+CATALOG.length;
+  inner.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>openLevel(b.dataset.id));
+}
+function openLevel(id){
+  if(!POEMS[id]) return;
+  cur=id; stopSay();
+  document.body.classList.add('reader');
+  window.scrollTo(0,0);
+  renderMain();
+}
+function showMap(){
+  stopSay();
+  document.body.classList.remove('reader');
+  renderMap();
+  window.scrollTo(0,0);
+}
+function renderAll(){stopSay();renderSidebar();renderMain()}
+/* 工具按钮 */
+const bR=document.getElementById('btnRecite'),bI=document.getElementById('btnInk'),bV=document.getElementById('btnVert');
+bR.onclick=()=>{document.body.classList.toggle('recite');bR.classList.toggle('on');bR.textContent=document.body.classList.contains('recite')?'退出背诵':'背诵模式'};
+bI.onclick=()=>{document.body.classList.toggle('ink-mode');bI.classList.toggle('on');bI.textContent=document.body.classList.contains('ink-mode')?'漫画画风':'水墨画风';renderMain()};
+bV.onclick=()=>{document.body.classList.toggle('vert');bV.classList.toggle('on');renderMain()};
+const bM=document.getElementById('btnMap');
+if(bM) bM.onclick=showMap;
+renderAll();
+renderMap();
+document.body.classList.remove('reader');
+</script>
+</body>
+</html>

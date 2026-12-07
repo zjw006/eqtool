@@ -1,0 +1,10 @@
+{
+  "1": { "class_type": "CheckpointLoaderSimple", "inputs": { "ckpt_name": "sd_xl_base_1.0.safetensors" } },
+  "8": { "class_type": "LoraLoader", "inputs": { "model": ["1", 0], "clip": ["1", 1], "lora_name": "sdxl-chinese-ink-painting.safetensors", "strength_model": 0.6, "strength_clip": 0.6 } },
+  "2": { "class_type": "CLIPTextEncode", "inputs": { "text": "chinese watercolor and ink illustration, soft pastel wash, delicate thin outlines, rice paper texture, large empty space, muted beige ink and sage green, one small vermilion accent, wide shot, a woman in hanfu with double hair buns by a rammed earth wall, bamboo, pale ink mountains, round moon, ancient chinese scene", "clip": ["8", 1] } },
+  "3": { "class_type": "CLIPTextEncode", "inputs": { "text": "text, watermark, signature, chinese calligraphy, seal, letters, logo, close-up portrait, photorealistic, modern, blurry, low quality, frame, border", "clip": ["8", 1] } },
+  "4": { "class_type": "EmptyLatentImage", "inputs": { "width": 832, "height": 624, "batch_size": 1 } },
+  "5": { "class_type": "KSampler", "inputs": { "seed": 12345, "steps": 20, "cfg": 6.5, "sampler_name": "dpmpp_2m", "scheduler": "karras", "denoise": 1, "model": ["8", 0], "positive": ["2", 0], "negative": ["3", 0], "latent_image": ["4", 0] } },
+  "6": { "class_type": "VAEDecode", "inputs": { "samples": ["5", 0], "vae": ["1", 2] } },
+  "7": { "class_type": "SaveImage", "inputs": { "images": ["6", 0], "filename_prefix": "gushi/ink" } }
+}
