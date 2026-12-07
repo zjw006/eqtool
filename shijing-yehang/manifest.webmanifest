@@ -1,0 +1,14 @@
+{
+  "name": "诗境夜航 · 古诗文交互游戏",
+  "short_name": "诗境夜航",
+  "description": "乘舟进入高中古诗文意境，在探索与挑战中主动回忆、间隔复习。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#071b24",
+  "theme_color": "#071b24",
+  "orientation": "any",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

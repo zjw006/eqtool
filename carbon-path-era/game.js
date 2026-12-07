@@ -15,8 +15,11 @@ const SPEED_BASE = 25, SPEED_MAX = 35, SPEED_STEP = 1.5, SPEED_PER = 3;
 const BOND_AHEAD = 3.0, BOND_BEHIND = 2.0, BOND_BUFFER = 0.20;
 const SNAP_AHEAD = 5.0, SNAP_BEHIND = 3.5;   // 按下瞬间的吸附窗口，比自动判定更宽（D-76）
 const ATOM_CLEARANCE = 7.0, WALL_SPAN = 20.0, DRAW_AHEAD = 150.0;
+// 无缝换关首批内容：原子/墙落在视距内，门紧随其后（D-88）。
+const TRANSITION_FIRST_ATOM = 82.0, TRANSITION_FIRST_WALL = 108.0, TRANSITION_FIRST_GATE = 142.0;
 const RAMP_DIST = 240.0;
 const COLLAPSE_LEN = 1.55, SKIP_AFTER = 0.6;
+const DELIVERY_POINTS = 100, TIME_BONUS_PER_SECOND = 10;
 const TRAIL_H = [1.85, 2.63, 3.41];
 
 const COL_H = "#ff735e", COL_O = "#8bec62", COL_CYAN = "#78efff", COL_WALL = "#4fc3d9";
@@ -105,6 +108,8 @@ function resize() {
   cv.height = Math.floor(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   viewScale = scale;
+  // 静态定格遇到窗口尺寸回写时重画，避免 resize 清空画布后没有下一帧。
+  if (document.body.hasAttribute("data-shot")) draw();
 }
 let viewScale = 1;
 window.addEventListener("resize", resize);
@@ -135,7 +140,11 @@ function roundRect(x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, rr);
   ctx.closePath();
 }
-const FONT = (size, bold) => `${bold ? "700 " : ""}${size}px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif`;
+const FONT = (size, bold) => `${bold ? "700 " : "400 "}${size}px "Carbon UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif`;
+const PANEL = {
+  bg: "rgba(237,248,249,0.98)", ink: "#17343e", muted: "#56717a", accent: "#23768a",
+  line: "rgba(23,52,62,0.34)", light: "#e4f0f2", outline: "#17343e",
+};
 
 // ───────────────────────── 音频辅助（audio.js 提供合成；未加载则全部静默）─────────────────────────
 const audio = () => window.GameAudio || null;
@@ -144,27 +153,53 @@ function play(name, ...args) {
   if (!a || !a.ready) return;
   try { if (a[name]) a[name](...args); } catch (e) {}
 }
-let bgmStarted = false;
+let bgmStarted = false, bgmMode = "";
+function syncMusic(retry = false) {
+  const a = audio();
+  if (!a || !a.ready) return;
+  try {
+    const modeChanged = bgmMode !== G.mode;
+    bgmMode = G.mode;
+    if (G.mode === "play") {
+      // 仅真实跑酷启播；自动播放被拒绝时只在下次真实交互重试，不逐帧刷请求。
+      if (!bgmStarted || (retry && a.musicPaused)) { bgmStarted = true; a.startMusic(); }
+    } else if (bgmStarted || (modeChanged && G.mode !== "pause")) {
+      // 即使已经在暂停页停过，切到地图/介绍时仍要再把进度归零。
+      bgmStarted = false;
+      a.stopMusic(G.mode === "pause");
+    }
+  } catch (e) {}
+}
 function unlockAudio() {
   const a = audio();
   if (!a) return;
   try {
     a.init();
     if (MUTED) a.setMuted(true);
-    // 第一次交互就把 BGM 铺上（菜单里也有），不必等到进关卡
-    if (!bgmStarted) { bgmStarted = true; a.startMusic(); }
+    syncMusic(true);
   } catch (e) {}
 }
 
 // ───────────────────────── 游戏状态 ─────────────────────────
 const SAVE_KEY = "carbon_era_2d_web_v1";
-let save = { unlocked: 1, best: {}, muted: false, helpShown: false };
+let save = {
+  unlocked: 1, best: {}, fastest: {}, totalBest: 0, muted: false, helpShown: false,
+  lifetimeBonds: 0, lifetimeDeliveries: 0, bestRunRank: 0, maxComboClear: 0, achievements: {},
+};
 try {
   const raw = localStorage.getItem(SAVE_KEY);
   if (raw) {
     const d = JSON.parse(raw);
     save = Object.assign(save, d);
+    save.best = d.best && typeof d.best === "object" ? d.best : {};
+    save.fastest = d.fastest && typeof d.fastest === "object" ? d.fastest : {};
+    save.totalBest = Math.max(0, Number(d.totalBest) || 0);
     save.helpShown = !!d.helpShown;
+    save.lifetimeBonds = Math.max(0, Number(d.lifetimeBonds) || 0);
+    save.lifetimeDeliveries = Math.max(0, Number(d.lifetimeDeliveries) || 0);
+    save.bestRunRank = Math.max(0, Number(d.bestRunRank) || 0);
+    save.maxComboClear = Math.max(0, Number(d.maxComboClear) || 0);
+    save.achievements = d.achievements && typeof d.achievements === "object" ? d.achievements : {};
   }
 } catch (e) {}
 let MUTED = !!save.muted;
@@ -175,53 +210,196 @@ function setMuted(m) {
   const a = audio();
   if (a && a.ready) { try { a.setMuted(MUTED); } catch (e) {} }
 }
-function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+function writeSave() {
+  if (new URLSearchParams(location.search).get("selftest") === "1" || new URLSearchParams(location.search).get("shot")) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+
+// 本地基准榜：不伪装联网玩家；同分同名次，玩家纪录只在当前设备保存。
+function currentRank(score) { return 1 + BENCHMARK_SCORES.filter((r) => r.score > score).length; }
+function totalRankRows() {
+  const rows = BENCHMARK_SCORES.map((r) => ({ ...r, player: false }));
+  if (save.totalBest > 0) rows.push({ name: "本机最佳", score: save.totalBest, player: true });
+  rows.sort((a, b) => b.score - a.score || Number(b.player) - Number(a.player));
+  let lastScore = -1, lastRank = 0;
+  return rows.map((r, i) => {
+    if (r.score !== lastScore) { lastRank = i + 1; lastScore = r.score; }
+    return { ...r, rank: lastRank };
+  });
+}
+function levelRankRows(level) {
+  const base = level.goal * DELIVERY_POINTS;
+  const parBonus = level.parTime * TIME_BONUS_PER_SECOND;
+  const rows = [
+    { name: "机器人 · 稳健", score: Math.round(base + parBonus * 0.45), player: false },
+    { name: "机器人 · 敏捷", score: Math.round(base + parBonus * 0.75), player: false },
+    { name: "机器人 · 极限", score: base + parBonus, player: false },
+  ];
+  const best = save.best[level.id] || 0;
+  if (best > 0) rows.push({ name: "本机最佳", score: best, player: true });
+  rows.sort((a, b) => b.score - a.score || Number(b.player) - Number(a.player));
+  let lastScore = -1, lastRank = 0;
+  return rows.map((r, i) => {
+    if (r.score !== lastScore) { lastRank = i + 1; lastScore = r.score; }
+    return { ...r, rank: lastRank };
+  });
+}
+function clearedLevelCount() {
+  const ids = new Set();
+  for (const lv of LEVELS) if ((save.best[lv.id] || 0) > 0 || lv.id < save.unlocked) ids.add(lv.id);
+  return ids.size;
+}
+function achievementCondition(id) {
+  switch (id) {
+    case "first_bond": return save.lifetimeBonds >= 1;
+    case "first_delivery": return save.lifetimeDeliveries >= 1;
+    case "clear_water": return (G.cleared && G.level.id === 1) || (save.best[1] || 0) > 0 || save.unlocked > 1;
+    case "triple_delivery": return G.runDeliveries >= 3;
+    case "speed_max": return currentSpeed() >= SPEED_MAX;
+    case "chain_clear3": return G.runClears >= 3;
+    case "all_levels": return clearedLevelCount() >= LEVELS.length;
+    case "rank_one": return G.totalScore > 0 && currentRank(G.totalScore) === 1;
+    default: return false;
+  }
+}
+function achievementProgress(id) {
+  switch (id) {
+    case "first_bond": return [Math.min(1, save.lifetimeBonds), 1];
+    case "first_delivery": return [Math.min(1, save.lifetimeDeliveries), 1];
+    case "clear_water": return [Math.min(1, clearedLevelCount() > 0 || (G.cleared && G.level.id === 1) ? 1 : 0), 1];
+    case "triple_delivery": return [Math.min(3, G.runDeliveries), 3];
+    case "speed_max": return [Math.min(SPEED_MAX, currentSpeed()), SPEED_MAX];
+    case "chain_clear3": return [Math.min(3, Math.max(G.runClears, save.maxComboClear)), 3];
+    case "all_levels": return [clearedLevelCount(), LEVELS.length];
+    case "rank_one": return [Math.min(1, save.bestRunRank === 1 || (G.totalScore > 0 && currentRank(G.totalScore) === 1) ? 1 : 0), 1];
+    default: return [0, 1];
+  }
+}
+function unlockAchievement(id) {
+  if (save.achievements[id]) return false;
+  const def = ACHIEVEMENTS.find((a) => a.id === id);
+  if (!def) return false;
+  save.achievements[id] = Math.floor(Date.now() / 1000);
+  G.achievementQueue.push(def);
+  writeSave();
+  play("clear");
+  return true;
+}
+function evaluateAchievements() {
+  for (const def of ACHIEVEMENTS) if (!save.achievements[def.id] && achievementCondition(def.id)) unlockAchievement(def.id);
+}
+function stepAchievementToast(dt) {
+  if (!G.achievementToast && G.achievementQueue.length) G.achievementToast = { def: G.achievementQueue.shift(), t: 0 };
+  if (G.achievementToast) {
+    G.achievementToast.t += dt;
+    if (G.achievementToast.t >= 3.0) G.achievementToast = null;
+  }
+}
 
 const G = {
   mode: "menu",            // menu | intro | countdown | play | collapse | lose
   level: LEVELS[0],
   levelIndex: 0,
-  dist: 0, runTime: 0, lane: 1, laneXv: 0, laneVel: 0,
-  speed: SPEED_BASE, deliveries: 0, cleared: false, clearTime: -1, hits: 0,
+  dist: 0, runTime: 0, levelTime: 0, lane: 1, laneXv: 0, laneVel: 0,
+  speed: SPEED_BASE, deliveries: 0, runDeliveries: 0, runClears: 0,
+  levelScore: 0, totalScore: 0, timeBonus: 0,
+  cleared: false, clearTime: -1, hits: 0,
+  rank: BENCHMARK_SCORES.length + 1, lastRank: 0, rankDelta: 0,
+  achievementQueue: [], achievementToast: null,
+  recordsTab: "total", recordsLevel: 0,
   collected: [], entities: [],
   nextAtom: 0, nextWall: 0, nextGate: 0, atomIndex: 0,
-  bondBuffer: 0, collapseT: 0, countdownT: 0,
+  bondBuffer: 0, collapseT: 0, collapseSpeed: 0, countdownT: 0,
   shake: 0, flash: 0, camKick: 0, camPan: 0,
   playerHidden: false, foldT: 0, foldActive: false,
   trailT: 0, fxT: 0,
-  menuSel: 0, menuT: 0, introHover: false, introBtn: { x: 214, y: 1138, w: 292, h: 94 },
-  bigText: "", bigTextColor: COL_CYAN, bigTextA: 0,
-  helpPage: 0,
+  menuSel: 0, menuHover: -1, menuHoverMix: LEVELS.map(() => 0),
+  introHover: false, introBtn: { x: 150, y: 1132, w: 420, h: 104 },
+  bigText: "", bigTextColor: COL_CYAN, bigTextA: 0, bigTextHold: 0,
+  helpPage: 0, press: { id: "", t: 0 },
+  trans: null, levelStartDist: 0,
   bondDip: -1, frictionT: 0,
   chainSway: [0, 0, 0], chainSwayV: [0, 0, 0],
   sparks: [], dust: [], waves: [], shards: [], residue: [], rings: [],
-  loose: [],               // 主菜单飘浮圆片用不到，保留占位
 };
 
-const env = () => ENV[G.level.environment] || ENV.primordial_ocean;
+const QUERY = new URLSearchParams(location.search);
+const NO_TRANSITION = QUERY.get("selftest") === "1" || !!QUERY.get("shot");
+const TRANSITION_LEN = 2.6;
+const env = () => G.trans ? G.trans.current : (ENV[G.level.environment] || ENV.primordial_ocean);
 const levelGoal = () => Math.max(1, (G.level.goal | 0) || 1);
+const levelParTime = () => Math.max(1, Number(G.level.parTime) || 30);
+const fastestTime = (id) => Math.max(0, Number(save.fastest[id]) || 0);
 
-// 进游戏时直接把光标停在"下一站"，不用从第 1 站一路按过去
-G.menuSel = Math.max(0, Math.min(save.unlocked, LEVELS.length) - 1);
+function beginLevelTransition(force = false) {
+  if ((NO_TRANSITION && !force) || G.levelIndex >= LEVELS.length - 1) return;
+  const clearBonus = G.timeBonus;
+  const previous = Object.assign({}, env());
+  G.levelIndex++;
+  G.level = LEVELS[G.levelIndex];
+  const next = ENV[G.level.environment] || ENV.primordial_ocean;
+  G.trans = { t: 0, prev: previous, next, current: Object.assign({}, previous), announced: false };
+  G.levelStartDist = G.dist;
+  G.deliveries = 0;
+  G.levelScore = 0;
+  G.timeBonus = 0;
+  G.levelTime = 0;
+  G.cleared = false;
+  G.clearTime = -1;
+  // 撞门同一帧只移除旧关实体；保留场景与交付特效，立即在前方生成新关内容。
+  G.entities = [];
+  G.nextAtom = G.dist + TRANSITION_FIRST_ATOM;
+  G.nextWall = G.dist + TRANSITION_FIRST_WALL;
+  G.nextGate = G.dist + TRANSITION_FIRST_GATE;
+  spawnAhead();
+  bigText(`✓ 时间奖励 +${clearBonus} · 前往第 ${G.level.id} 关`, COL_CYAN, 1.6, 3.2);
+}
+
+function stepTransition(dt) {
+  const tr = G.trans;
+  if (!tr) return;
+  tr.t += dt;
+  const k = clamp(tr.t / TRANSITION_LEN, 0, 1);
+  const s = k * k * (3 - 2 * k);
+  for (const key of Object.keys(tr.next)) tr.current[key] = mix(tr.prev[key] || tr.next[key], tr.next[key], s);
+  if (!tr.announced && k >= 0.5) {
+    tr.announced = true;
+    bigText(`第 ${G.level.id} 关 · ${G.level.name}`, COL_CYAN, 1.6, 3.2);
+    play("ui");
+  }
+  if (k >= 1) G.trans = null;
+}
+
+function refreshRank() {
+  const next = currentRank(G.totalScore);
+  G.rankDelta = G.lastRank > 0 ? G.lastRank - next : 0;
+  G.lastRank = next;
+  G.rank = next;
+  if (G.totalScore > 0 && (save.bestRunRank === 0 || next < save.bestRunRank)) save.bestRunRank = next;
+}
 
 function resetRun() {
-  G.dist = 0; G.runTime = 0; G.lane = 1; G.laneXv = 0; G.laneVel = 0;
-  G.speed = SPEED_BASE; G.deliveries = 0; G.cleared = false; G.clearTime = -1; G.hits = 0;
+  G.dist = 0; G.runTime = 0; G.levelTime = 0; G.lane = 1; G.laneXv = 0; G.laneVel = 0;
+  G.speed = SPEED_BASE; G.deliveries = 0; G.runDeliveries = 0; G.runClears = 0;
+  G.levelScore = 0; G.totalScore = 0; G.timeBonus = 0;
+  G.rank = currentRank(0); G.lastRank = 0; G.rankDelta = 0;
+  G.achievementQueue = []; G.achievementToast = null;
+  G.cleared = false; G.clearTime = -1; G.hits = 0;
   G.collected = []; G.entities = [];
   G.nextAtom = 12; G.nextWall = 46; G.nextGate = 82; G.atomIndex = 0;
-  G.bondBuffer = 0; G.collapseT = 0; G.countdownT = 0;
+  G.bondBuffer = 0; G.collapseT = 0; G.collapseSpeed = 0; G.countdownT = 0;
   G.chainSway = [0, 0, 0]; G.chainSwayV = [0, 0, 0];
   G.shake = 0; G.flash = 0; G.camKick = 0; G.camPan = 0;
   G.playerHidden = false; G.foldT = 0; G.foldActive = false;
-  G.trailT = 0; G.fxT = 0;
+  G.trailT = 0; G.fxT = 0; G.trans = null; G.levelStartDist = 0;
   G.sparks = []; G.dust = []; G.waves = []; G.shards = []; G.residue = []; G.rings = [];
-  G.bigTextA = 0;
+  G.bigTextA = 0; G.bigTextHold = 0;
   spawnAhead();
 }
 
 // ───────────────────────── 生成（含 D-59 难度爬坡）─────────────────────────
 function speedScale() { return G.speed / SPEED_BASE; }
-function difficulty() { return clamp(G.dist / RAMP_DIST, 0, 1); }
+function difficulty() { return clamp((G.dist - G.levelStartDist) / RAMP_DIST, 0, 1); }
 
 function safeLaneNear(s, preferred, clearance = 18) {
   for (const cand of [preferred, 0, 1, 2]) {
@@ -380,6 +558,8 @@ function checkInteractions() {
 }
 
 function absorbAtom(e) {
+  // 收集入口硬校验：CH₄ 等复合模块关只允许目标模块各进一次，目标满后不再叠槽。
+  if (!e || e.hit || targetComplete() || !typeNeeded(e.type)) return;
   e.hit = true;
   // 吸附新原子：该节被撞一下，链摆起来（D-77）
   {
@@ -390,6 +570,8 @@ function absorbAtom(e) {
 
   const slot = G.collected.length;
   G.collected.push(e.type);
+  save.lifetimeBonds++;
+  evaluateAchievements();
   G.bondBuffer = 0;
   const p = project(e.s - G.dist, laneX(e.lane), 0.9);
   burst(p, MODULE_COLOR[e.type] || COL_CYAN, 14, 180);
@@ -423,6 +605,12 @@ function deliver(e) {
   if (e) { e.pulseAt = G.fxT; e.pulseAmp = 0.45; }
 
   G.deliveries++;
+  G.runDeliveries++;
+  save.lifetimeDeliveries++;
+  G.levelScore += DELIVERY_POINTS;
+  G.totalScore += DELIVERY_POINTS;
+  refreshRank();
+  evaluateAchievements();
   G.collected = [];
   G.bondBuffer = 0;
   G.shake = Math.max(G.shake, 7);
@@ -438,13 +626,24 @@ function deliver(e) {
   bigText(`${G.level.formula} 交付`, COL_CYAN, 1.5);
   if (!G.cleared && G.deliveries >= levelGoal()) {
     G.cleared = true;
-    G.clearTime = G.runTime;
+    G.clearTime = G.levelTime;
+    G.timeBonus = Math.max(0, Math.round((levelParTime() - G.clearTime) * TIME_BONUS_PER_SECOND));
+    G.levelScore += G.timeBonus;
+    G.totalScore += G.timeBonus;
+    G.runClears++;
+    save.maxComboClear = Math.max(save.maxComboClear, G.runClears);
+    refreshRank();
     const best = save.best[G.level.id] || 0;
-    if (G.deliveries > best) save.best[G.level.id] = G.deliveries;
-    save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, G.level.id + 1));
+    if (G.levelScore > best) save.best[G.level.id] = G.levelScore;
+    const fastest = fastestTime(G.level.id);
+    if (!fastest || G.clearTime < fastest) save.fastest[G.level.id] = +G.clearTime.toFixed(2);
+    save.totalBest = Math.max(save.totalBest, G.totalScore);
+    save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length + 1, G.level.id + 1));
+    evaluateAchievements();
     writeSave();
     play("clear");
-    bigText("✓ 关卡完成 · 已解锁下一关", "#cfe9f2", 2.2);
+    bigText(`✓ ${G.clearTime.toFixed(1)} 秒 · 时间奖励 +${G.timeBonus}`, "#cfe9f2", 2.2);
+    beginLevelTransition();
   }
 }
 
@@ -457,6 +656,7 @@ function beginCollapse(reason) {
   if (G.mode === "collapse" || G.mode === "lose") return;
   G.mode = "collapse";
   G.collapseT = 0;
+  G.collapseSpeed = currentSpeed(); // 与 Godot 一致：相机带着撞击速度前移，再指数减速
   G.playerHidden = true;
   play("impact", reason.indexOf("墙") >= 0 ? "wall" : "gate");
   G.flash = Math.max(G.flash, 0.72);
@@ -470,13 +670,19 @@ function beginCollapse(reason) {
 
 function finishLose() {
   G.mode = "lose";
-  if (G.cleared) save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length, G.level.id + 1));
+  save.totalBest = Math.max(save.totalBest, G.totalScore);
+  if (G.cleared) {
+    save.best[G.level.id] = Math.max(save.best[G.level.id] || 0, G.levelScore);
+    save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length + 1, G.level.id + 1));
+  }
+  evaluateAchievements();
   writeSave();
 }
 
 // ───────────────────────── 特效 ─────────────────────────
-function bigText(text, color, hold) {
-  G.bigText = text; G.bigTextColor = color; G.bigTextA = 1; G.bigTextHold = hold || 1.0;
+function bigText(text, color, duration, hold = 0) {
+  // duration 保留旧调用签名；hold 仅由换关提示显式传入，避免拖长普通成键提示。
+  G.bigText = text; G.bigTextColor = color; G.bigTextA = 1; G.bigTextHold = Math.max(0, hold);
 }
 function burst(p, color, n, sp) {
   for (let i = 0; i < n; i++) {
@@ -537,7 +743,8 @@ function stepFx(dt) {
   G.shards = upd(G.shards, 420);
   G.waves = G.waves.filter((w) => (w.t += dt) < w.life);
   G.residue = G.residue.filter((r) => (r.t += dt) < r.life);
-  G.bigTextA = Math.max(0, G.bigTextA - dt * 1.15);
+  if (G.bigTextHold > 0) G.bigTextHold = Math.max(0, G.bigTextHold - dt);
+  else G.bigTextA = Math.max(0, G.bigTextA - dt * 1.15);
 }
 
 // ───────────────────────── 主循环 ─────────────────────────
@@ -550,12 +757,18 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-const IS_SELFTEST = new URLSearchParams(location.search).get("selftest") === "1";
-
 function update(dt) {
+  syncMusic();
+  G.press.t = Math.max(0, G.press.t - dt);
+  for (let i = 0; i < G.menuHoverMix.length; i++) {
+    const target = G.mode === "menu" && i === G.menuHover ? 1 : 0;
+    G.menuHoverMix[i] = lerp(G.menuHoverMix[i], target, 1 - Math.exp(-dt * 15));
+  }
   if (G.mode === "pause" || G.mode === "help") return;
 
   G.fxT += dt;
+  stepAchievementToast(dt);
+  stepTransition(dt);
   stepFx(dt);
   G.shake *= Math.exp(-9 * dt);
   G.flash = Math.max(0, G.flash - dt * 4.2);
@@ -575,6 +788,7 @@ function update(dt) {
     if (G.bondDip >= 0) { G.bondDip += dt; if (G.bondDip > 0.35) G.bondDip = -1; }
     G.frictionT = Math.max(0, G.frictionT - dt);
     G.runTime += dt;
+    G.levelTime += dt;
     G.dist += currentSpeed() * dt;
     G.laneXv += (laneX(G.lane) - G.laneXv) * (1 - Math.exp(-dt * 14));
     if (Math.abs(G.laneVel) > 0.001) { G.laneXv += G.laneVel * dt; G.laneVel *= Math.exp(-dt * 12); }
@@ -602,10 +816,12 @@ function update(dt) {
     if (G.countdownT <= 0) { G.countdownT = 0; G.mode = "play"; }
   } else if (G.mode === "collapse") {
     G.collapseT += dt;
+    G.dist += G.collapseSpeed * dt;
+    G.collapseSpeed *= Math.exp(-dt * 2.4);
+    cull();
     if (G.collapseT >= COLLAPSE_LEN) finishLose();
   } else if (G.mode === "menu") {
     G.dist += dt * 1.4;
-    G.menuT += dt;          // 地图片上的光点 / 光环 / 流动虚线靠它推进
   }
 }
 
@@ -614,6 +830,8 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   if (G.mode === "menu") { drawMenu(); drawFlash(); return; }
+  if (G.mode === "records") { drawRecords(); drawFlash(); return; }
+  if (G.mode === "achievements") { drawAchievements(); drawFlash(); return; }
 
   const sx = G.shake > 0.01 ? (Math.random() - 0.5) * 26 * Math.pow(clamp(G.shake / 18, 0, 1), 2) : 0;
   const sy = G.shake > 0.01 ? (Math.random() - 0.5) * 26 * Math.pow(clamp(G.shake / 18, 0, 1), 2) : 0;
@@ -623,7 +841,9 @@ function draw() {
   ctx.save();
   ctx.translate(dx, dy);
   drawSky(); drawGround(); drawHorizon(); drawBloom(); drawRoad(); drawRoadPatterns();
-  drawSideDiscs(); drawAbsorbMarker(); drawEntities(); drawPlayer(); drawTrail(); drawFx();
+  // 换关时保留侧景，仅让颜色随主题渐变；不再插入空白段（D-88）。
+  drawSideDiscs();
+  drawAbsorbMarker(); drawEntities(); drawPlayer(); drawTrail(); drawFx();
   ctx.restore();
 
   if (G.mode !== "intro" && G.mode !== "help") drawHud();
@@ -641,6 +861,7 @@ function draw() {
   if (G.mode === "pause") drawPause();
   if (G.mode === "lose") drawLose();
   drawBigText();
+  drawAchievementToast();
   drawFlash();
 }
 
@@ -1301,508 +1522,424 @@ function drawFx() {
   }
 }
 
-// ───────────────────────── HUD ─────────────────────────
-function drawHud() {
-  const e = env();
-  const lane = e.lane;
-  ctx.textBaseline = "alphabetic";
-  // 标题
-  ctx.fillStyle = "rgba(240,252,255,0.95)";
-  ctx.font = FONT(22, true);
-  ctx.fillText("碳途纪元", 20, 40);
-  ctx.font = FONT(12);
-  ctx.fillStyle = "rgba(158,199,209,0.72)";
-  ctx.fillText(`网页版 · 关卡 ${G.level.id}`, 20, 60);
-  // 分数
-  ctx.font = FONT(46, true);
-  ctx.fillStyle = "rgba(245,255,255,0.96)";
-  ctx.fillText(String(G.deliveries), 20, 116);
-  ctx.font = FONT(12);
-  ctx.fillStyle = "rgba(158,199,209,0.75)";
-  ctx.fillText("交付分子", 22, 138);
-  ctx.fillStyle = "rgba(158,199,209,0.55)";
-  ctx.fillText(`目标 ${levelGoal()} 次交付 · ${Math.min(G.deliveries, levelGoal())}/${levelGoal()}`, 22, 158);
-  // 目标槽
-  const specs = G.level.modules;
-  ctx.textAlign = "center";
-  ctx.font = FONT(13);
-  ctx.fillStyle = "rgba(178,219,230,0.85)";
-  ctx.fillText(`目标 ${G.level.formula}`, W / 2, 34);
-  const slotR = 17, gap = 12;
-  const totalW = specs.length * (slotR * 2) + (specs.length - 1) * gap;
-  let x0 = W / 2 - totalW / 2;
-  for (let i = 0; i < specs.length; i++) {
-    const cx = x0 + slotR + i * (slotR * 2 + gap);
-    const cy = 72;
-    const mod = specs[i];
-    const col = MODULE_COLOR[mod] || COL_CYAN;
-    const filled = i < G.collected.length;
-    ctx.beginPath(); ctx.arc(cx, cy, slotR, 0, TAU);
-    if (filled) {
-      ctx.fillStyle = rgba(col, 0.9); ctx.fill();
-      ctx.fillStyle = "rgba(10,26,32,0.92)";
-      ctx.font = FONT(15, true);
-      ctx.fillText(MODULE_LABEL[mod] || "?", cx, cy + 5);
-    } else {
-      ctx.strokeStyle = rgba(col, 0.55); ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.fillStyle = rgba(col, 0.75);
-      ctx.font = FONT(15, true);
-      ctx.fillText(MODULE_LABEL[mod] || "?", cx, cy + 5);
+// ───────────────────────── HUD / 通用按钮 ─────────────────────────
+function pressFx(id) { G.press.id = id; G.press.t = 0.16; }
+function btnScale(id) {
+  return G.press.id === id && G.press.t > 0 ? 1 - 0.10 * clamp(G.press.t / 0.16, 0, 1) : 1;
+}
+function withPress(id, cx, cy, fn, hoverScale = 1) {
+  const s = btnScale(id) * hoverScale;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy);
+  fn(); ctx.restore();
+}
+function drawLightPanel(r, radius = 28) {
+  ctx.save();
+  roundRect(r.x, r.y, r.w, r.h, radius);
+  ctx.shadowColor = "rgba(0,0,0,0.30)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 10;
+  ctx.fillStyle = PANEL.bg; ctx.fill();
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = PANEL.line; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+}
+function buttonText(label, x, y, fontSize) {
+  ctx.font = FONT(fontSize, true); ctx.textAlign = "center";
+  ctx.lineJoin = "round"; ctx.miterLimit = 2;
+  ctx.strokeStyle = PANEL.outline; ctx.lineWidth = fontSize >= 28 ? 6 : 4;
+  ctx.strokeText(label, x, y);
+  ctx.fillStyle = "#ffffff"; ctx.fillText(label, x, y);
+}
+function drawPill(id, r, label, primary = false, fontSize = 22, withShadow = true) {
+  withPress(id, r.x + r.w / 2, r.y + r.h / 2, () => {
+    ctx.save();
+    roundRect(r.x, r.y, r.w, r.h, r.h / 2);
+    if (withShadow) { ctx.shadowColor = "rgba(0,0,0,0.42)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7; }
+    ctx.fillStyle = primary ? "rgba(163,242,255,0.98)" : PANEL.light; ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = PANEL.outline; ctx.lineWidth = 2.2; ctx.stroke();
+    buttonText(label, r.x + r.w / 2, r.y + r.h / 2 + fontSize * 0.35, fontSize);
+    ctx.restore(); ctx.textAlign = "left";
+  });
+}
+function drawCircleButton(id, cx, cy, r, label, fontSize = 25, filled = false, withShadow = true) {
+  withPress(id, cx, cy, () => {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
+    if (withShadow) { ctx.shadowColor = "rgba(0,0,0,0.48)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; }
+    ctx.fillStyle = filled ? "rgba(163,242,255,0.98)" : "rgba(5,22,30,0.72)"; ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = filled ? PANEL.outline : "rgba(255,255,255,0.88)"; ctx.lineWidth = 2.2; ctx.stroke();
+    if (filled) buttonText(label, cx, cy + fontSize * 0.34, fontSize);
+    else {
+      ctx.fillStyle = "rgba(240,252,255,0.96)"; ctx.font = FONT(fontSize, true);
+      ctx.textAlign = "center"; ctx.fillText(label, cx, cy + fontSize * 0.34);
     }
+    ctx.restore(); ctx.textAlign = "left";
+  });
+}
+
+function drawHud() {
+  ctx.textBaseline = "alphabetic";
+  // 与 Godot 同字号：画布正文 ≥19px，竖屏缩放后仍清晰可读（D-88）。
+  ctx.fillStyle = "rgba(240,252,255,0.95)"; ctx.font = FONT(32, true);
+  ctx.fillText("碳途纪元", 24, 44);
+  ctx.font = FONT(18); ctx.fillStyle = "rgba(178,214,224,0.72)";
+  ctx.fillText(`球面灰盒 · R ${R_CYL}`, 24, 80);
+  ctx.font = FONT(76, true); ctx.fillStyle = "rgba(245,255,255,0.96)";
+  ctx.fillText(String(G.totalScore), 24, 152);
+  ctx.font = FONT(19); ctx.fillStyle = "rgba(178,214,224,0.78)";
+  ctx.fillText(`连续总分 · 本关 ${G.levelScore}`, 26, 184);
+  ctx.font = FONT(17, true);
+  ctx.fillStyle = G.rankDelta > 0 ? "#a4f3fc" : "rgba(178,214,224,0.72)";
+  const rankArrow = G.rankDelta > 0 ? ` ↑${G.rankDelta}` : G.rankDelta < 0 ? ` ↓${-G.rankDelta}` : "";
+  ctx.fillText(`本局排名 #${G.rank}${rankArrow} · 本地基准`, 26, 272);
+  ctx.font = FONT(19);
+  ctx.fillStyle = G.cleared ? rgba(COL_CYAN, 0.95) : "rgba(178,214,224,0.68)";
+  ctx.fillText(G.cleared ? `✓ 已通关 · 交付 ${G.deliveries}` : `目标 ${levelGoal()} 次交付 · ${Math.min(G.deliveries, levelGoal())}/${levelGoal()}`, 26, 214);
+  ctx.font = FONT(18); ctx.fillStyle = "rgba(178,214,224,0.68)";
+  ctx.fillText(`用时 ${G.levelTime.toFixed(1)} / ${levelParTime()} 秒`, 26, 242);
+
+  const specs = G.level.modules;
+  ctx.textAlign = "center"; ctx.font = FONT(22); ctx.fillStyle = "rgba(199,230,240,0.86)";
+  ctx.fillText(`目标 ${G.level.formula}`, W / 2, 128);
+  const four = specs.length === 4, slotR = four ? 23 : 28, gap = four ? 8 : 10;
+  for (let i = 0; i < specs.length; i++) {
+    const colIndex = four ? i % 2 : i, row = four ? Math.floor(i / 2) : 0;
+    const rowCount = four ? 2 : specs.length;
+    const totalW = rowCount * slotR * 2 + (rowCount - 1) * gap;
+    const cx = W / 2 - totalW / 2 + slotR + colIndex * (slotR * 2 + gap);
+    const cy = four ? 158 + row * 54 : 170;
+    const mod = specs[i], col = MODULE_COLOR[mod] || COL_CYAN;
+    const filledCount = G.collected.filter((m) => m === mod).length;
+    const before = specs.slice(0, i).filter((m) => m === mod).length;
+    const filled = filledCount > before;
+    ctx.beginPath(); ctx.arc(cx, cy, slotR, 0, TAU);
+    if (filled) { ctx.fillStyle = rgba(col, 0.94); ctx.fill(); }
+    else { ctx.fillStyle = "rgba(5,22,30,0.40)"; ctx.fill(); ctx.strokeStyle = "rgba(190,224,233,0.58)"; ctx.lineWidth = 1.8; ctx.stroke(); }
+    ctx.fillStyle = filled ? "#061a20" : "rgba(234,252,255,0.68)";
+    ctx.font = FONT(four ? 21 : 24, true); ctx.fillText(MODULE_LABEL[mod] || "?", cx, cy + 8);
   }
-  ctx.font = FONT(12);
-  ctx.fillStyle = "rgba(178,219,230,0.72)";
-  ctx.fillText(targetComplete() ? "结构正确 · 寻找分子门" : `还需 ${remainingAtoms()} 个原子`, W / 2, 116);
-  // 底部信息
-  ctx.textAlign = "left";
-  ctx.font = FONT(12);
-  ctx.fillStyle = "rgba(168,209,219,0.55)";
-  ctx.fillText(`弧长 ${Math.floor(G.dist)} u`, 22, H - 56);
-  ctx.fillText(`撞墙 ${G.hits} 次`, 22, H - 34);
-  // 底部三键（居中）
-  const btnY = H - 96 + 28;
-  const labels = ["‹", "↓", "›"];
-  for (let i = 0; i < 3; i++) {
-    const bx = W / 2 - 104 + i * 80 + 28;
-    ctx.beginPath(); ctx.arc(bx, btnY, 28, 0, TAU);
-    ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fill();
-    ctx.strokeStyle = `rgba(255,255,255,0.18)`; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.fillStyle = "rgba(240,252,255,0.92)";
-    ctx.font = FONT(22, true);
-    ctx.textAlign = "center";
-    ctx.fillText(labels[i], bx, btnY + 8);
-    ctx.textAlign = "left";
-  }
-  // 静音 / 暂停（占位按钮，点击区域在 input 里）
-  for (let i = 0; i < 2; i++) {
-    const bx = W - 64 - i * 56, by = 40;
-    ctx.beginPath(); ctx.arc(bx, by, 22, 0, TAU);
-    ctx.fillStyle = "rgba(255,255,255,0.05)"; ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.fillStyle = "rgba(240,252,255,0.85)";
-    ctx.font = FONT(15, true);
-    ctx.textAlign = "center";
-    ctx.fillText(i === 0 ? "Ⅱ" : (MUTED ? "✕" : "♪"), bx, by + 5);
-    ctx.textAlign = "left";
-  }
+  ctx.font = FONT(21); ctx.fillStyle = "rgba(199,230,240,0.80)";
+  ctx.fillText(targetComplete() ? "结构正确 · 寻找分子门" : `还需 ${remainingAtoms()} 个原子`, W / 2, four ? 278 : 238);
+
+  ctx.textAlign = "left"; ctx.font = FONT(19); ctx.fillStyle = "rgba(184,219,230,0.68)";
+  ctx.fillText(`弧长 ${Math.floor(G.dist)} u`, 26, H - 62);
+  ctx.fillText(`撞墙 ${G.hits} 次`, 26, H - 30);
+  const labels = ["‹", "↓", "›"], ids = ["hud:left", "hud:bond", "hud:right"];
+  for (let i = 0; i < 3; i++) drawCircleButton(ids[i], W / 2 + (i - 1) * 94, H - 74, 38, labels[i], 34);
+  drawCircleButton("hud:mute", W - 146, 48, 32, MUTED ? "✕" : "♪", 23);
+  drawCircleButton("hud:pause", W - 74, 48, 32, "Ⅱ", 23);
   ctx.textAlign = "left";
 }
 
 function drawBigText() {
-  if (G.bigTextA <= 0.01 || G.mode === "menu") return;
+  if (G.bigTextA <= 0.01 || ["menu", "records", "achievements"].includes(G.mode)) return;
   ctx.save();
   ctx.textAlign = "center";
-  ctx.font = FONT(34, true);
+  ctx.font = FONT(44, true);
   const a = G.bigTextA;
   ctx.shadowColor = rgba(G.bigTextColor, 0.45 * a);
   ctx.shadowBlur = 18;
   ctx.fillStyle = rgba(mix(G.bigTextColor, "#ffffff", 0.55), a);
-  ctx.fillText(G.bigText, W / 2, 330);
+  ctx.fillText(G.bigText, W / 2, G.achievementToast ? 432 : 352);
   ctx.restore();
   ctx.textAlign = "left";
 }
 
-// ───────────────────────── 关卡地图 / 介绍 / 倒计时 / 结算 ─────────────────────────
-// 关卡选择改成「分子进化地图」：13 个站点沿着一条蜿蜒的路线，从原始海洋一路走到 DNA。
-// 路面的颜色取自两端关卡的环境色，站点用圆环表达状态（已通关 / 可挑战 / 未解锁）。
-const MARGIN = 32;
-const MAP_TOP = 186, MAP_BOTTOM = 1044, MAP_AMP = 146;
-const NODE_R = 24;
-const startRect = () => ({ x: MARGIN, y: 1130, w: W - MARGIN * 2, h: 64 });
-
-const ENV_NAME = {
-  primordial_ocean: "原始海洋",
-  primordial_atmosphere: "原始大气",
-  hydrothermal: "海底热泉",
-  enzyme_network: "酶与网络",
-  deep_vent: "深渊热液",
-  rna_mouth: "RNA 之门前",
-  rna: "RNA 世界",
-  dna: "DNA 双螺旋",
-};
-
-// 站点坐标：竖向等距 + 横向正弦摆动，连起来是一条 S 形长路
-const MAP_NODES = LEVELS.map((_, i) => {
-  const n = Math.max(1, LEVELS.length - 1);
-  const t = i / n;
-  return { x: CX + Math.sin(t * Math.PI * 2.2 - 0.5) * MAP_AMP, y: MAP_TOP + t * (MAP_BOTTOM - MAP_TOP), t };
-});
-
-// 相邻站点之间用 Catmull-Rom 曲线采样，路线才不是一段段折线
-const crSpline = (a, b, c, d, t) => {
-  const t2 = t * t, t3 = t2 * t;
-  return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-};
-const MAP_SEGS = MAP_NODES.slice(0, -1).map((p, i) => {
-  const a = MAP_NODES[Math.max(0, i - 1)], b = p;
-  const c = MAP_NODES[i + 1], d = MAP_NODES[Math.min(MAP_NODES.length - 1, i + 2)];
-  const pts = [];
-  for (let k = 0; k <= 16; k++) {
-    const t = k / 16;
-    pts.push({ x: crSpline(a.x, b.x, c.x, d.x, t), y: crSpline(a.y, b.y, c.y, d.y, t) });
-  }
-  return pts;
-});
-
-// 连续同环境的关卡合成一块「地貌」，画成一条色带 + 竖排地名
-const MAP_REGIONS = (() => {
-  const out = [];
-  LEVELS.forEach((lv, i) => {
-    const last = out[out.length - 1];
-    if (last && last.env === lv.environment) last.end = i;
-    else out.push({ env: lv.environment, start: i, end: i });
-  });
-  const n = LEVELS.length;
-  out.forEach((r, k) => {
-    r.y0 = k === 0 ? 132 : (MAP_NODES[r.start - 1].y + MAP_NODES[r.start].y) / 2;
-    r.y1 = r.end === n - 1 ? MAP_BOTTOM + 64 : (MAP_NODES[r.end].y + MAP_NODES[r.end + 1].y) / 2;
-  });
-  return out;
-})();
-
-const nodeState = (i) => {
-  const best = save.best[LEVELS[i].id] || 0;
-  const locked = i + 1 > save.unlocked;
-  return { best, locked, cleared: best > 0 };
-};
-const envOf = (lv) => ENV[lv.environment] || ENV.primordial_ocean;
-
-// 站点文字块（跟着站点站在路的外侧），点文字也能选中
-const nodeLabelRect = (i) => {
-  const p = MAP_NODES[i], side = p.x <= CX ? -1 : 1;
-  const lx = p.x + side * (NODE_R + 15);
-  const w = 180, h = 50;
-  return side < 0 ? { x: lx - w, y: p.y - 26, w, h } : { x: lx, y: p.y - 26, w, h };
-};
+// ───────────────────────── 菜单 / 介绍 / 倒计时 / 结算 ─────────────────────────
+const MARGIN = 32, NODE_TOP = 246, NODE_STEP = 84, NODE_R = 27, LABEL_W = 250;
+const NODE_XS = [262, 322, 384, 430, 458, 466, 442, 398, 348, 314, 334, 392, 340];
+const MAP_TOP = 186, MAP_BOTTOM = 1298;
+const MENU_INK = "#17343e", MENU_MUTED = "#58727a", MENU_CYAN = "#167f92", MENU_LOCKED = "#71878d";
+const STAGES = [
+  { from: 0, to: 2, label: "原始汤 · 第 1–2 关", tint: "#e4f1ef" },
+  { from: 2, to: 4, label: "热泉口 · 第 3–4 关", tint: "#f5ecdf" },
+  { from: 4, to: 6, label: "酶网络 · 第 5–6 关", tint: "#f4efdc" },
+  { from: 6, to: 8, label: "深海热泉 · 第 7–8 关", tint: "#eae7f3" },
+  { from: 8, to: 10, label: "RNA 世界 · 第 9–10 关", tint: "#e8edf5" },
+  { from: 10, to: 13, label: "DNA 双螺旋 · 第 11–13 关", tint: "#e3edf4" },
+];
+const nodePos = (i) => ({ x: NODE_XS[i] || W / 2, y: NODE_TOP + i * NODE_STEP });
+const startRect = () => ({ x: 140, y: 1308, w: 440, h: 72 });
+function labelRect(i) {
+  const p = nodePos(i);
+  return { x: p.x < 380 ? p.x + NODE_R + 10 : p.x - NODE_R - 10 - LABEL_W, y: p.y - 30, w: LABEL_W, h: 74 };
+}
 function nodeHit(p) {
-  for (let i = 0; i < LEVELS.length; i++) {
-    const n = MAP_NODES[i];
-    if (Math.hypot(p.x - n.x, p.y - n.y) < NODE_R + 14) return i;
-    if (inRect(p, nodeLabelRect(i))) return i;
+  for (let i = LEVELS.length - 1; i >= 0; i--) {
+    const n = nodePos(i);
+    if (Math.hypot(p.x - n.x, p.y - n.y) <= NODE_R + 18 || inRect(p, labelRect(i))) return i;
   }
   return -1;
 }
-
-function drawLockGlyph(cx, cy, s, color) {
-  ctx.save();
-  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(cx, cy - s * 0.55, s * 0.55, Math.PI, 0); ctx.stroke();
-  roundRect(cx - s * 0.8, cy - s * 0.25, s * 1.6, s * 1.25, 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawMapTerrain(t) {
-  // 地貌色带 + 竖排地名 + 区域内漂浮的光点
-  for (const r of MAP_REGIONS) {
-    const e = ENV[r.env] || ENV.primordial_ocean;
-    const grd = ctx.createLinearGradient(0, r.y0, 0, r.y1);
-    grd.addColorStop(0, rgba(e.lane, 0.015));
-    grd.addColorStop(0.5, rgba(e.lane, 0.075));
-    grd.addColorStop(1, rgba(e.lane, 0.015));
-    ctx.fillStyle = grd;
-    ctx.fillRect(0, r.y0, W, r.y1 - r.y0);
-    if (r.start > 0) { ctx.fillStyle = rgba(e.lane, 0.12); ctx.fillRect(0, r.y0, W, 1); }
-
-    ctx.save();
-    ctx.translate(15, (r.y0 + r.y1) / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = "center";
-    ctx.font = FONT(10);
-    ctx.fillStyle = rgba(e.accent, 0.52);
-    const span = r.start === r.end ? `${r.start + 1}` : `${r.start + 1}–${r.end + 1}`;
-    ctx.fillText(`${ENV_NAME[r.env] || r.env} · ${span}`, 0, 0);
-    ctx.restore();
-
-    const h = (n) => hash01(r.start * 13.7 + n * 7.31 + 3.3);
-    const band = r.y1 - r.y0;
-    for (let k = 0; k < 6; k++) {
-      const bx = 46 + h(k) * (W - 92);
-      const raw = h(k + 20) * band - t * (5 + h(k + 9) * 9);
-      const by = r.y0 + ((raw % band) + band) % band;
-      ctx.beginPath(); ctx.arc(bx, by, 1.2 + h(k + 30) * 1.4, 0, TAU);
-      ctx.fillStyle = rgba(e.accent, 0.10 + h(k + 40) * 0.16);
-      ctx.fill();
+const isCleared = (i) => (save.best[LEVELS[i].id] || 0) > 0 || save.unlocked > i + 1;
+const isUnlocked = (i) => i + 1 <= save.unlocked;
+const nodeAccent = (i) => (ENV[LEVELS[i].environment] || ENV.primordial_ocean).accent;
+function bandY(i) { return NODE_TOP + i * NODE_STEP - NODE_STEP * 0.5; }
+function menuPath() {
+  const pts = [];
+  for (let i = 0; i < LEVELS.length - 1; i++) {
+    const p0 = nodePos(Math.max(0, i - 1)), p1 = nodePos(i), p2 = nodePos(i + 1), p3 = nodePos(Math.min(LEVELS.length - 1, i + 2));
+    for (let j = 0; j < 10; j++) {
+      const t = j / 10, t2 = t * t, t3 = t2 * t;
+      pts.push({
+        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+      });
     }
   }
-
-  // 等高线：给地图一点纸面感
-  ctx.strokeStyle = "rgba(126,196,214,0.05)";
-  ctx.lineWidth = 1;
-  for (let y = 150; y < 1100; y += 46) {
-    ctx.beginPath();
-    for (let x = 0; x <= W; x += 24) {
-      const yy = y + Math.sin(x * 0.014 + y * 0.045) * 5;
-      if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+  pts.push(nodePos(LEVELS.length - 1));
+  return pts;
+}
+function strokePath(pts, color, width, dash = []) {
+  ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+}
+function drawLock(cx, cy) {
+  ctx.fillStyle = "#536c73"; ctx.fillRect(cx - 4.4, cy - 1, 8.8, 6.6);
+  ctx.beginPath(); ctx.arc(cx, cy - 1, 3.3, Math.PI, TAU); ctx.strokeStyle = "#536c73"; ctx.lineWidth = 1.5; ctx.stroke();
+}
+function drawMenuNode(i) {
+  const p = nodePos(i), locked = !isUnlocked(i), cleared = isCleared(i), sel = i === G.menuSel, accent = nodeAccent(i);
+  const hoverScale = lerp(1, 1.18, G.menuHoverMix[i] || 0);
+  withPress(`node:${i}`, p.x, p.y, () => {
+    if (sel || (isUnlocked(i) && !cleared && i === Math.min(save.unlocked - 1, LEVELS.length - 1))) {
+      const glow = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, 62);
+      glow.addColorStop(0, rgba(accent, 0.15)); glow.addColorStop(1, rgba(accent, 0));
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(p.x, p.y, 62, 0, TAU); ctx.fill();
     }
-    ctx.stroke();
-  }
-}
-
-function drawMapPath(t) {
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  MAP_SEGS.forEach((pts, i) => {
-    const ea = envOf(LEVELS[i]), eb = envOf(LEVELS[i + 1]);
-    const walked = nodeState(i).cleared;
-    const trace = (w, style, dash) => {
-      ctx.beginPath();
-      pts.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-      ctx.lineWidth = w;
-      ctx.strokeStyle = style;
-      if (dash) { ctx.setLineDash(dash); ctx.lineDashOffset = -t * 26; } else ctx.setLineDash([]);
-      ctx.stroke();
-    };
-    // 路槽
-    trace(26, "rgba(3,10,14,0.92)");
-    // 路面：两端关卡的环境色渐变
-    const grd = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[pts.length - 1].x, pts[pts.length - 1].y);
-    grd.addColorStop(0, rgba(mix(ea.lane, "#0a1c24", walked ? 0.15 : 0.52), walked ? 0.85 : 0.42));
-    grd.addColorStop(1, rgba(mix(eb.lane, "#0a1c24", walked ? 0.15 : 0.52), walked ? 0.85 : 0.42));
-    trace(11, grd);
-    // 中线：走过的路段有流动虚线，未走过的只有一层灰
-    trace(2, walked ? rgba(mix(ea.lane, "#ffffff", 0.45), 0.68) : "rgba(120,150,160,0.16)", walked ? [7, 11] : [2, 12]);
-  });
-  ctx.restore();
-}
-
-function drawMapNode(i, t) {
-  const p = MAP_NODES[i], lv = LEVELS[i];
-  const { best, locked, cleared } = nodeState(i);
-  const sel = i === G.menuSel;
-  const e = envOf(lv);
-  const key = locked ? "#7d949c" : e.lane;
-  const r = NODE_R + (sel ? 3 : 0);
-  const isNext = !locked && !cleared && i === Math.min(save.unlocked, LEVELS.length) - 1;
-
-  // 下一站：外圈一圈缓慢旋转的虚线，像地图上的路标（选中时让位给光环）
-  if (isNext && !sel) {
-    ctx.save();
-    ctx.beginPath(); ctx.arc(p.x, p.y, NODE_R + 9, 0, TAU);
-    ctx.setLineDash([6, 8]);
-    ctx.lineDashOffset = -t * 14;
-    ctx.strokeStyle = rgba(e.lane, 0.5 + 0.22 * Math.sin(t * 3));
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // 选中的光环
-  if (sel) {
-    const pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
-    ctx.beginPath(); ctx.arc(p.x, p.y, r + 11, 0, TAU);
-    ctx.strokeStyle = rgba(key, 0.18 + 0.22 * pulse);
-    ctx.lineWidth = 2; ctx.stroke();
-    ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, TAU);
-    ctx.strokeStyle = rgba(key, 0.5);
-    ctx.lineWidth = 1.4; ctx.stroke();
-  }
-
-  // 站点本体
-  const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.45, r * 0.2, p.x, p.y, r);
-  if (locked) {
-    g.addColorStop(0, "rgba(18,32,38,0.95)");
-    g.addColorStop(1, "rgba(7,16,20,0.98)");
-  } else if (cleared) {
-    g.addColorStop(0, rgba(mix(e.lane, "#ffffff", 0.35), 0.95));
-    g.addColorStop(1, rgba(mix(e.edge, "#04121a", 0.45), 0.98));
-  } else {
-    g.addColorStop(0, rgba(mix(e.edge, "#0a1a20", 0.35), 0.96));
-    g.addColorStop(1, "rgba(5,15,19,0.98)");
-  }
-  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU);
-  ctx.fillStyle = g; ctx.fill();
-
-  if (locked) {
-    ctx.setLineDash([3, 4]);
-    ctx.strokeStyle = "rgba(122,150,160,0.5)";
-    ctx.lineWidth = 1.5;
-  } else {
-    ctx.setLineDash([]);
-    ctx.strokeStyle = cleared ? rgba(mix(key, "#ffffff", 0.35), 0.95) : rgba(key, 0.92);
-    ctx.lineWidth = cleared ? 2.4 : 1.7;
-  }
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // 站号
-  ctx.textAlign = "center";
-  ctx.font = FONT(15, true);
-  ctx.fillStyle = locked ? "rgba(150,176,186,0.55)" : cleared ? "rgba(6,24,30,0.92)" : "rgba(232,252,255,0.95)";
-  ctx.fillText(String(lv.id), p.x, p.y + 5);
-
-  // 角标：已通关 ✓ / 未解锁 锁
-  if (cleared) {
-    const bx = p.x + r * 0.82, by = p.y - r * 0.82;
-    ctx.beginPath(); ctx.arc(bx, by, 8, 0, TAU);
-    ctx.fillStyle = rgba(e.lane, 0.95); ctx.fill();
-    ctx.strokeStyle = "rgba(4,14,18,0.9)"; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = "rgba(4,20,26,0.95)"; ctx.font = FONT(10, true);
-    ctx.fillText("✓", bx, by + 3.5);
-  } else if (locked) {
-    drawLockGlyph(p.x + r * 0.86, p.y - r * 0.86, 7, "rgba(160,186,196,0.7)");
-  }
-
-  // 站点信息：站在路的外侧，避免压住路线
-  const side = p.x <= CX ? -1 : 1;
-  const lx = p.x + side * (r + 15);
-  ctx.textAlign = side < 0 ? "right" : "left";
-  if (locked) {
-    // 未解锁的站点只留一行解锁提示，地图别被 12 段"？？？"糊住
-    ctx.font = FONT(10);
-    ctx.fillStyle = "rgba(140,166,176,0.48)";
-    ctx.fillText(`通关第 ${lv.id - 1} 关后解锁`, lx, p.y + 3);
-  } else {
-    const fy = p.y - 10;
-    const longFormula = String(lv.formula).length > 9;
-    ctx.font = FONT(longFormula ? 15 : 18, true);
-    ctx.fillStyle = "rgba(234,252,255,0.96)";
-    ctx.fillText(lv.formula, lx, fy);
-    ctx.font = FONT(11);
-    ctx.fillStyle = rgba(mix(e.accent, "#ffffff", 0.15), 0.82);
-    ctx.fillText(lv.name, lx, fy + 18);
-    ctx.font = FONT(10.5);
-    ctx.fillStyle = "rgba(154,196,207,0.75)";
-    ctx.fillText(cleared ? `已通关 · 最佳 ${best}` : `交付 ×${lv.goal} 过关`, lx, fy + 34);
-  }
-  ctx.textAlign = "left";
-}
-
-function drawMapHeader() {
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(234,252,255,0.96)";
-  ctx.font = FONT(26, true);
-  ctx.fillText("分子进化地图", MARGIN, 58);
-  ctx.font = FONT(12);
-  ctx.fillStyle = "rgba(154,196,207,0.78)";
-  ctx.fillText("从海水一路走到 DNA · 13 个关卡 · 通关解锁下一关", MARGIN, 86);
-
-  // 图例
-  let lx = MARGIN + 2;
-  const ly = 112;
-  ctx.font = FONT(11);
-  for (const it of [{ k: "cleared", label: "已通关" }, { k: "open", label: "可挑战" }, { k: "locked", label: "未解锁" }]) {
-    ctx.beginPath(); ctx.arc(lx, ly - 4, 4.5, 0, TAU);
-    if (it.k === "cleared") { ctx.fillStyle = "rgba(169,248,255,0.9)"; ctx.fill(); }
-    else if (it.k === "open") { ctx.strokeStyle = "rgba(120,239,255,0.85)"; ctx.lineWidth = 1.4; ctx.stroke(); }
-    else {
-      ctx.setLineDash([2, 2]);
-      ctx.strokeStyle = "rgba(140,166,176,0.6)"; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, NODE_R + (sel ? 14 : 10), 0, TAU);
+    ctx.strokeStyle = sel ? rgba(MENU_CYAN, 0.95) : "rgba(64,115,125,0.50)";
+    ctx.lineWidth = sel ? 2.4 : 1.2; ctx.setLineDash([3, 5]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, NODE_R, 0, TAU);
+    ctx.fillStyle = locked ? "#e0e8e9" : cleared ? mix(accent, "#ffffff", 0.10) : "#ffffff"; ctx.fill();
+    ctx.strokeStyle = locked ? "#8ba1a7" : cleared ? "rgba(23,52,62,0.58)" : mix(accent, MENU_INK, 0.30);
+    ctx.lineWidth = sel ? 2.2 : 1.5; ctx.stroke();
+    ctx.fillStyle = locked ? MENU_LOCKED : MENU_INK;
+    ctx.font = FONT(18, true); ctx.textAlign = "center"; ctx.fillText(String(LEVELS[i].id), p.x, p.y + 7);
+    if (locked) {
+      const bx = p.x + NODE_R * 0.72, by = p.y - NODE_R * 0.72;
+      ctx.beginPath(); ctx.arc(bx, by, 10, 0, TAU); ctx.fillStyle = "#f7fafa"; ctx.fill();
+      ctx.strokeStyle = MENU_LOCKED; ctx.lineWidth = 1.2; ctx.stroke(); drawLock(bx, by + 0.5);
+    } else if (cleared) {
+      const bx = p.x + NODE_R * 0.70, by = p.y + NODE_R * 0.70;
+      ctx.beginPath(); ctx.arc(bx, by, 10, 0, TAU); ctx.fillStyle = MENU_INK; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(bx - 4.6, by + 0.2); ctx.lineTo(bx - 1.1, by + 3.5); ctx.lineTo(bx + 5, by - 3.8);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.4; ctx.stroke();
     }
-    ctx.fillStyle = "rgba(154,196,207,0.72)";
-    ctx.fillText(it.label, lx + 10, ly);
-    lx += 10 + ctx.measureText(it.label).width + 22;
-  }
-
-  // 右上角进度
-  const total = LEVELS.length;
-  const cleared = LEVELS.filter((lv) => (save.best[lv.id] || 0) > 0).length;
-  ctx.textAlign = "right";
-  ctx.font = FONT(12);
-  ctx.fillStyle = "rgba(120,239,255,0.9)";
-  ctx.fillText(`已通关 ${cleared} / ${total}`, W - MARGIN, 58);
-  ctx.font = FONT(10.5);
-  ctx.fillStyle = "rgba(154,196,207,0.65)";
-  ctx.fillText(`已解锁 ${Math.min(save.unlocked, total)} / ${total}`, W - MARGIN, 78);
-  const bw = 124, bx = W - MARGIN - bw, by = 88;
-  ctx.fillStyle = "rgba(120,239,255,0.14)";
-  roundRect(bx, by, bw, 4, 2); ctx.fill();
-  if (cleared > 0) {
-    ctx.fillStyle = "rgba(120,239,255,0.75)";
-    roundRect(bx, by, Math.max(2, (bw * cleared) / total), 4, 2); ctx.fill();
-  }
-  ctx.textAlign = "left";
+    ctx.textAlign = "left";
+  }, hoverScale);
 }
-
-function drawMapFooter() {
-  const lv = LEVELS[G.menuSel], e = envOf(lv);
-  const sr = startRect();
-  const locked = G.menuSel + 1 > save.unlocked;
-  roundRect(sr.x, sr.y, sr.w, sr.h, 26);
+function drawMenuLabel(i) {
+  const p = nodePos(i), right = p.x < 380, locked = !isUnlocked(i), cleared = isCleared(i), sel = i === G.menuSel;
+  const r = labelRect(i), align = right ? "left" : "right", tx = right ? r.x + 10 : r.x + r.w - 10;
+  ctx.textAlign = align;
   if (locked) {
-    ctx.fillStyle = "rgba(26,44,50,0.9)";
-  } else {
-    const grd = ctx.createLinearGradient(sr.x, sr.y, sr.x + sr.w, sr.y);
-    grd.addColorStop(0, rgba(mix(e.lane, "#ffffff", 0.22), 0.96));
-    grd.addColorStop(1, rgba(e.accent, 0.9));
-    ctx.fillStyle = grd;
+    ctx.font = FONT(14); ctx.fillStyle = MENU_LOCKED;
+    ctx.fillText(`通关第 ${Math.max(1, LEVELS[i].id - 1)} 关后解锁`, tx, p.y + 5);
+    ctx.textAlign = "left"; return;
   }
-  ctx.fill();
-  if (!locked) {
-    ctx.strokeStyle = rgba(mix(e.lane, "#ffffff", 0.4), 0.55);
-    ctx.lineWidth = 1.2; ctx.stroke();
-  }
-
-  ctx.textAlign = "center";
-  ctx.font = FONT(18, true);
-  ctx.fillStyle = locked ? "rgba(190,214,220,0.55)" : "rgba(6,30,38,0.95)";
-  ctx.fillText(locked ? `第 ${lv.id} 关未解锁 · 先通关第 ${lv.id - 1} 关` : `出发 · 第 ${lv.id} 关 · ${lv.formula}`,
-    sr.x + sr.w / 2, sr.y + sr.h / 2 + 6);
-
-  ctx.font = FONT(12);
-  ctx.fillStyle = "rgba(154,196,207,0.8)";
-  ctx.fillText("↑↓ / ←→ / WASD 沿线选择 · Enter 出发 · 点关卡直接进", W / 2, 1250);
-  ctx.fillStyle = MUTED ? "rgba(154,196,207,0.55)" : "rgba(120,239,255,0.7)";
-  ctx.fillText(MUTED ? "♪ 已静音 · 按 M 或点右上 ♪ 开启声音" : "♪ 背景音已开启 · 按 M 或点右上 ♪ 静音", W / 2, 1278);
+  ctx.font = FONT(24, true); ctx.fillStyle = sel ? MENU_CYAN : MENU_INK;
+  ctx.fillText(LEVELS[i].formula, tx, p.y - 1);
+  const best = save.best[LEVELS[i].id] || 0, fastest = fastestTime(LEVELS[i].id);
+  ctx.font = FONT(14); ctx.fillStyle = MENU_MUTED;
+  const status = cleared
+    ? (fastest ? `${best} 分 · 最快 ${fastest.toFixed(1)}s` : (best ? `最佳 ${best} 分 · 已通关` : "已通关"))
+    : `交付 ×${LEVELS[i].goal} · 目标 ${LEVELS[i].parTime}s`;
+  ctx.fillText(status, tx, p.y + 23);
+  if (sel) { ctx.font = FONT(13); ctx.fillStyle = MENU_MUTED; ctx.fillText(LEVELS[i].name, tx, p.y + 43); }
   ctx.textAlign = "left";
 }
-
+function drawMenuLegendIcon(x, y, state) {
+  ctx.beginPath(); ctx.arc(x + 7, y, 7, 0, TAU);
+  ctx.fillStyle = state === 2 ? "#62c4d2" : state === 1 ? "#ffffff" : "#e0e8e9"; ctx.fill();
+  ctx.strokeStyle = state === 2 ? MENU_INK : state === 1 ? MENU_CYAN : MENU_LOCKED;
+  ctx.lineWidth = state === 1 ? 1.8 : 1.1; ctx.stroke();
+  return x + 14;
+}
 function drawMenu() {
-  const t = G.menuT || 0;
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#061019");
-  bg.addColorStop(0.45, "#041219");
-  bg.addColorStop(1, "#03080c");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  drawMapTerrain(t);
-  drawMapPath(t);
-  LEVELS.forEach((_, i) => drawMapNode(i, t));
-  drawMapHeader();
-  drawMapFooter();
+  ctx.fillStyle = "#f4f8f7"; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 80; i++) {
+    const x = hash01(i * 7.1) * W, y = MAP_TOP + hash01(i * 13.7 + 4) * (MAP_BOTTOM - MAP_TOP);
+    ctx.fillStyle = `rgba(51,122,133,${0.02 + hash01(i * 3.3) * 0.05})`; ctx.fillRect(x, y, 1.2, 1.2);
+  }
+  for (let k = 0; k < STAGES.length; k++) {
+    const st = STAGES[k], y0 = k === 0 ? MAP_TOP : bandY(st.from), y1 = k === STAGES.length - 1 ? MAP_BOTTOM : bandY(st.to);
+    ctx.fillStyle = st.tint; ctx.fillRect(0, y0, W, y1 - y0);
+    ctx.fillStyle = "rgba(255,255,255,0.16)"; ctx.fillRect(0, y0, W, (y1 - y0) * 0.55);
+    if (k > 0) { ctx.fillStyle = "rgba(51,89,97,0.15)"; ctx.fillRect(0, y0, W, 1); ctx.fillStyle = "rgba(51,110,120,0.48)"; ctx.fillRect(24, y0, 40, 2); }
+    ctx.save(); ctx.translate(34, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2);
+    ctx.font = FONT(13); ctx.fillStyle = "rgba(64,99,107,0.82)"; ctx.textAlign = "center"; ctx.fillText(st.label, 0, 0); ctx.restore();
+  }
+  ctx.fillStyle = "#f8fbfa"; ctx.fillRect(0, 0, W, MAP_TOP);
+  ctx.textAlign = "left"; ctx.font = FONT(40, true); ctx.fillStyle = MENU_INK; ctx.fillText("分子进化地图", MARGIN, 66);
+  ctx.font = FONT(17); ctx.fillStyle = MENU_MUTED; ctx.fillText("从水一路走到 DNA · 13 个关卡 · 通关解锁下一关", MARGIN, 104);
+  const clearedCount = LEVELS.filter((_, i) => isCleared(i)).length;
+  ctx.textAlign = "right"; ctx.font = FONT(17); ctx.fillStyle = MENU_CYAN; ctx.fillText(`已通关 ${clearedCount} / ${LEVELS.length}`, W - MARGIN, 64);
+  ctx.fillStyle = "#d4e2e3"; ctx.fillRect(W - MARGIN - 220, 78, 220, 6);
+  ctx.fillStyle = MENU_CYAN; ctx.fillRect(W - MARGIN - 220, 78, 220 * clearedCount / LEVELS.length, 6);
+  ctx.font = FONT(15); ctx.fillStyle = MENU_MUTED;
+  ctx.fillText(save.unlocked > LEVELS.length ? "全部完成" : `已解锁 ${Math.min(save.unlocked, LEVELS.length)} / ${LEVELS.length}`, W - MARGIN, 108);
+  drawPill("menu:records", { x: 448, y: 122, w: 112, h: 48 }, "排行", false, 18, false);
+  drawPill("menu:achievements", { x: 572, y: 122, w: 116, h: 48 }, "成就", false, 18, false);
+  let lx = MARGIN;
+  for (const [state, label] of [[2, "已通关"], [1, "可挑战"], [0, "未解锁"]]) {
+    lx = drawMenuLegendIcon(lx, 138, state) + 7;
+    ctx.textAlign = "left"; ctx.font = FONT(14); ctx.fillStyle = MENU_MUTED; ctx.fillText(label, lx, 144);
+    lx += 96;
+  }
+  const pts = menuPath();
+  strokePath(pts, "rgba(89,130,135,0.34)", 34); strokePath(pts, "#d1dfde", 26);
+  const frontier = clamp(save.unlocked - 1, 0, LEVELS.length - 1);
+  strokePath(pts.slice(0, frontier * 10 + 1), rgba(MENU_CYAN, 0.16), 20);
+  strokePath(pts, "rgba(51,102,112,0.55)", 2, [7, 9]);
+  for (let i = 0; i < LEVELS.length; i++) { drawMenuNode(i); drawMenuLabel(i); }
+  const lv = LEVELS[G.menuSel], can = isUnlocked(G.menuSel);
+  drawPill("menu:start", startRect(), can ? `出发 · 第 ${lv.id} 关 · ${lv.formula}` : `第 ${lv.id} 关未解锁 · 先通关第 ${lv.id - 1} 关`, can, can ? 24 : 21);
+  ctx.textAlign = "center"; ctx.font = FONT(15); ctx.fillStyle = MENU_MUTED;
+  ctx.fillText("↑↓ / ←→ / WASD 沿线选择 · Enter 出发 · 点关卡直接进", W / 2, 1405);
+  ctx.font = FONT(14); ctx.fillStyle = rgba(MENU_MUTED, 0.82);
+  ctx.fillText(MUTED ? "♪ 已静音 · 按 M 开启声音" : "♪ 声音开启 · 按 M 静音", W / 2, 1429);
+  ctx.textAlign = "left";
 }
 
+// ───────────────────────── 本地排行榜 / 成就 ─────────────────────────
+const RECORD_CLOSE = { x: 648, y: 68, r: 28 };
+const RECORD_TAB_TOTAL = { x: 56, y: 142, w: 296, h: 60 };
+const RECORD_TAB_LEVEL = { x: 368, y: 142, w: 296, h: 60 };
+const RECORD_PREV = { x: 64, y: 236, r: 26 }, RECORD_NEXT = { x: 656, y: 236, r: 26 };
+
+function drawRecordShell(title, subtitle) {
+  ctx.fillStyle = "#f4f8f7"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#e4f1ef"; ctx.fillRect(0, 0, W, 126);
+  ctx.textAlign = "left"; ctx.font = FONT(38, true); ctx.fillStyle = PANEL.ink;
+  ctx.fillText(title, 48, 74);
+  ctx.font = FONT(16); ctx.fillStyle = PANEL.muted; ctx.fillText(subtitle, 48, 108);
+  drawCircleButton("records:close", RECORD_CLOSE.x, RECORD_CLOSE.y, RECORD_CLOSE.r, "✕", 20, true, false);
+}
+function drawRankRow(r, y, row) {
+  const bg = row.player ? "#cceef2" : "#ffffff";
+  roundRect(r.x, y, r.w, 62, 16); ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = row.player ? PANEL.accent : PANEL.line; ctx.lineWidth = row.player ? 2 : 1.2; ctx.stroke();
+  ctx.textAlign = "center"; ctx.font = FONT(22, true); ctx.fillStyle = row.rank <= 3 ? PANEL.accent : PANEL.muted;
+  ctx.fillText(`#${row.rank}`, r.x + 48, y + 40);
+  ctx.textAlign = "left"; ctx.font = FONT(20, !!row.player); ctx.fillStyle = PANEL.ink;
+  ctx.fillText(row.name, r.x + 100, y + 39);
+  ctx.textAlign = "right"; ctx.font = FONT(25, true); ctx.fillText(String(row.score), r.x + r.w - 28, y + 41);
+  ctx.textAlign = "left";
+}
+function drawRecords() {
+  drawRecordShell("本地排行榜", "机器人仅作离线基准 · 不上传成绩");
+  drawPill("records:total", RECORD_TAB_TOTAL, "连续总分", G.recordsTab === "total", 21, false);
+  drawPill("records:level", RECORD_TAB_LEVEL, "单关最佳", G.recordsTab === "level", 21, false);
+  if (G.recordsTab === "total") {
+    const rows = totalRankRows();
+    ctx.font = FONT(17); ctx.fillStyle = PANEL.muted;
+    ctx.fillText(`连续最佳 ${save.totalBest} 分 · 历史最高排名 ${save.bestRunRank ? `#${save.bestRunRank}` : "—"}`, 56, 246);
+    rows.forEach((row, i) => drawRankRow({ x: 56, w: 608 }, 278 + i * 72, row));
+    ctx.textAlign = "center"; ctx.font = FONT(16); ctx.fillStyle = PANEL.muted;
+    ctx.fillText("积分来自交付与首次达标的时间奖励 · 同分同名次", W / 2, 1328);
+  } else {
+    drawCircleButton("records:prev", RECORD_PREV.x, RECORD_PREV.y, RECORD_PREV.r, "‹", 28, false, true);
+    drawCircleButton("records:next", RECORD_NEXT.x, RECORD_NEXT.y, RECORD_NEXT.r, "›", 28, false, true);
+    const lv = LEVELS[G.recordsLevel];
+    ctx.textAlign = "center"; ctx.font = FONT(28, true); ctx.fillStyle = PANEL.ink;
+    ctx.fillText(`第 ${lv.id} 关 · ${lv.formula}`, W / 2, 232);
+    ctx.font = FONT(17); ctx.fillStyle = PANEL.muted;
+    ctx.fillText(`目标 ${lv.parTime} 秒 · 每快 1 秒 +${TIME_BONUS_PER_SECOND} 分`, W / 2, 264);
+    const rows = levelRankRows(lv);
+    rows.forEach((row, i) => drawRankRow({ x: 72, w: 576 }, 334 + i * 88, row));
+    const fastest = fastestTime(lv.id);
+    ctx.font = FONT(20); ctx.fillStyle = PANEL.ink;
+    ctx.fillText(fastest ? `本机最快 ${fastest.toFixed(1)} 秒` : "尚未留下通关纪录", W / 2, 760);
+    ctx.font = FONT(17); ctx.fillStyle = PANEL.muted;
+    ctx.fillText("左右箭头切换 13 个关卡", W / 2, 808);
+  }
+  ctx.textAlign = "left";
+}
+function drawAchievements() {
+  const unlocked = Object.keys(save.achievements).filter((id) => ACHIEVEMENTS.some((a) => a.id === id)).length;
+  drawRecordShell("成就图鉴", `已解锁 ${unlocked} / ${ACHIEVEMENTS.length} · 成就不额外加分`);
+  ACHIEVEMENTS.forEach((a, i) => {
+    const y = 152 + i * 146, done = !!save.achievements[a.id];
+    roundRect(48, y, 624, 126, 20); ctx.fillStyle = done ? "#e0f3ef" : "#e8eeef"; ctx.fill();
+    ctx.strokeStyle = done ? PANEL.accent : PANEL.line; ctx.lineWidth = done ? 2 : 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(106, y + 55, 34, 0, TAU);
+    ctx.fillStyle = done ? "#a3e4dc" : "#d5dfe1"; ctx.fill();
+    ctx.textAlign = "center"; ctx.font = FONT(32, true); ctx.fillStyle = done ? PANEL.accent : PANEL.muted;
+    ctx.fillText(done ? a.icon : "?", 106, y + 66);
+    ctx.textAlign = "left"; ctx.font = FONT(23, true); ctx.fillStyle = PANEL.ink;
+    ctx.fillText(a.name, 158, y + 43);
+    ctx.font = FONT(17); ctx.fillStyle = PANEL.muted; ctx.fillText(a.description, 158, y + 75);
+    const progress = achievementProgress(a.id);
+    ctx.font = FONT(15); ctx.fillStyle = done ? PANEL.accent : PANEL.muted;
+    const status = done ? `✓ ${new Date(save.achievements[a.id] * 1000).toLocaleDateString("zh-CN")}` : `进度 ${progress[0]} / ${progress[1]}`;
+    ctx.fillText(status, 158, y + 105);
+  });
+  ctx.textAlign = "left";
+}
+function drawAchievementToast() {
+  const toast = G.achievementToast;
+  if (!toast || !["play", "collapse", "pause"].includes(G.mode)) return;
+  const a = clamp(toast.t / 0.18, 0, 1) * clamp((3.0 - toast.t) / 0.35, 0, 1);
+  // 只画两行文字，不画卡片、图标底或边框；深色文字描边保证赛道上的可读性。
+  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.lineJoin = "round";
+  const title = `✦ 成就解锁 · ${toast.def.name}`;
+  ctx.font = FONT(28, true); ctx.lineWidth = 6; ctx.strokeStyle = "rgba(3,13,18,0.88)";
+  ctx.strokeText(title, W / 2, 330); ctx.fillStyle = "#c9f7ff"; ctx.fillText(title, W / 2, 330);
+  ctx.font = FONT(17); ctx.lineWidth = 4; ctx.strokeStyle = "rgba(3,13,18,0.82)";
+  ctx.strokeText(toast.def.description, W / 2, 366); ctx.fillStyle = "#b5d1d7"; ctx.fillText(toast.def.description, W / 2, 366);
+  ctx.restore(); ctx.textAlign = "left";
+}
+
+function introCloseButton() { return { x: 620, y: 190, r: 24 }; }
+function introGoalChip(info, panelW = W - 112) {
+  ctx.font = FONT(20);
+  const width = Math.min(panelW - 64, Math.max(400, ctx.measureText(info).width + 36));
+  return { x: W / 2 - width / 2, y: 990, w: width, h: 56 };
+}
 function drawIntro() {
   ctx.fillStyle = "rgba(4,10,14,0.80)";
   ctx.fillRect(0, 0, W, H);
   const e = env();
   const panel = { x: 56, y: 144, w: W - 112, h: H - 300 };
-  roundRect(panel.x, panel.y, panel.w, panel.h, 28);
-  ctx.fillStyle = "rgba(8,23,28,0.94)"; ctx.fill();
-  ctx.strokeStyle = rgba(e.lane, 0.35); ctx.lineWidth = 1.6; ctx.stroke();
+  drawLightPanel(panel);
 
   ctx.textAlign = "left";
-  ctx.font = FONT(20);
-  ctx.fillStyle = rgba(e.accent, 0.65);
-  ctx.fillText(`第 ${G.level.id} 关`, panel.x + 28, panel.y + 44);
-  ctx.font = FONT(30, true);
-  ctx.fillStyle = "rgba(234,252,255,0.95)";
-  ctx.fillText(G.level.name, panel.x + 28, panel.y + 82);
+  ctx.font = FONT(22);
+  ctx.fillStyle = PANEL.accent;
+  ctx.fillText(`第 ${G.level.id} 关`, panel.x + 32, panel.y + 50);
+  ctx.font = FONT(34, true);
+  ctx.fillStyle = PANEL.ink;
+  ctx.fillText(G.level.name, panel.x + 32, panel.y + 96);
+  const close = introCloseButton();
+  drawCircleButton("intro:close", close.x, close.y, close.r, "✕", 17, true, false);
 
-  drawStructure({ x: W / 2, y: 452 });
+  const structureCard = { x: panel.x + 32, y: panel.y + 138, w: panel.w - 64, h: 350 };
+  roundRect(structureCard.x, structureCard.y, structureCard.w, structureCard.h, 22);
+  ctx.fillStyle = "#e4f0f2"; ctx.fill();
+  ctx.strokeStyle = PANEL.line; ctx.lineWidth = 1.4; ctx.stroke();
+  drawStructure({ x: W / 2, y: 448 });
 
   ctx.textAlign = "center";
-  ctx.font = FONT(19);
-  ctx.fillStyle = "rgba(204,237,245,0.92)";
-  wrapText(G.level.intro || "", W / 2, 682, panel.w - 80, 30);
-  ctx.font = FONT(18);
-  ctx.fillStyle = rgba(e.accent, 0.75);
-  ctx.fillText(`目标 ${G.level.formula} · ${G.level.modules.length} 个模块 · 交付 ×${G.level.goal} 过关`,
-    panel.x + panel.w / 2, 981);
+  ctx.font = FONT(27);
+  ctx.fillStyle = "#354f58";
+  wrapText(G.level.intro || "", W / 2, 692, panel.w - 72, 39);
+  const info = `目标 ${G.level.formula} · ${G.level.modules.length} 个模块 · 交付 ×${G.level.goal} 过关`;
+  const chip = introGoalChip(info, panel.w);
+  roundRect(chip.x, chip.y, chip.w, chip.h, 28); ctx.fillStyle = "#dcecef"; ctx.fill();
+  ctx.strokeStyle = PANEL.line; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.font = FONT(20); ctx.fillStyle = PANEL.ink;
+  ctx.fillText(info, W / 2, 1027);
+  const fastest = fastestTime(G.level.id);
+  ctx.font = FONT(18); ctx.fillStyle = PANEL.muted;
+  ctx.fillText(`目标用时 ${levelParTime()} 秒 · 每快 1 秒 +${TIME_BONUS_PER_SECOND} 分${fastest ? ` · 最快 ${fastest.toFixed(1)} 秒` : ""}`, W / 2, 1084);
 
-  const b = G.introBtn;
-  roundRect(b.x, b.y, b.w, b.h, 22);
-  ctx.fillStyle = rgba(e.lane, G.introHover ? 0.20 : 0.12); ctx.fill();
-  ctx.strokeStyle = rgba(e.lane, G.introHover ? 0.95 : 0.7); ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = `rgba(247,255,255,${G.introHover ? 0.98 : 0.88})`;
-  ctx.font = FONT(30, true);
-  ctx.fillText("开始", b.x + b.w / 2, b.y + b.h * 0.64);
+  drawPill("intro:start", G.introBtn, "开始", true, 36);
   ctx.font = FONT(15);
   ctx.fillStyle = "rgba(158,204,214,0.55)";
-  ctx.fillText("Enter / 空格 也可开始　·　Esc 返回地图", W / 2, H - 42);
+  ctx.fillText("Enter / 空格 也可开始　·　Esc 返回关卡选择", W / 2, H - 42);
   ctx.textAlign = "left";
 }
 
@@ -1855,7 +1992,7 @@ function drawStructure(center) {
       ctx.beginPath(); ctx.arc(pos[i].x, pos[i].y, r, 0, TAU);
       ctx.fillStyle = col; ctx.fill();
       ctx.strokeStyle = "rgba(255,255,255,0.78)"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,0.96)";
+      ctx.fillStyle = PANEL.ink;
       ctx.font = FONT(Math.round(r * 1.55), true);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(a.e, pos[i].x, pos[i].y + 1);
@@ -1869,10 +2006,10 @@ function drawStructure(center) {
       const t = n === 1 ? 0 : i / (n - 1);
       let p;
       if (n === 1) p = { x: center.x, y: center.y };
-      else if (n === 2) p = { x: center.x + lerp(-92, 92, t), y: center.y };
-      else if (n === 3 && String(G.level.geometry).startsWith("bent")) p = { x: center.x + lerp(-104, 104, t), y: center.y + (i === 1 ? 0 : 34) };
-      else if (n === 3) p = { x: center.x + lerp(-104, 104, t), y: center.y };
-      else { const ang = -Math.PI / 2 + (TAU * t); p = { x: center.x + Math.cos(ang) * 82, y: center.y + Math.sin(ang) * 82 }; }
+      else if (n === 2) p = { x: center.x + lerp(-112, 112, t), y: center.y };
+      else if (n === 3 && String(G.level.geometry).startsWith("bent")) p = { x: center.x + lerp(-132, 132, t), y: center.y + (i === 1 ? 0 : 42) };
+      else if (n === 3) p = { x: center.x + lerp(-132, 132, t), y: center.y };
+      else { const ang = -Math.PI / 2 + TAU * i / n; p = { x: center.x + Math.cos(ang) * 104, y: center.y + Math.sin(ang) * 104 }; }
       pts.push(p);
     }
     for (let i = 1; i < pts.length; i++) {
@@ -1881,10 +2018,13 @@ function drawStructure(center) {
     }
     pts.forEach((p, i) => {
       const col = MODULE_COLOR[mods[i]] || COL_CYAN;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 34, 0, TAU);
+      ctx.beginPath(); ctx.arc(p.x, p.y, 38 * 1.55, 0, TAU);
+      ctx.fillStyle = rgba(col, 0.14); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 38, 0, TAU);
       ctx.fillStyle = col; ctx.fill();
-      ctx.fillStyle = "rgba(10,26,32,0.92)";
-      ctx.font = FONT(20, true);
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = PANEL.ink;
+      ctx.font = FONT(26, true);
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(MODULE_LABEL[mods[i]] || "?", p.x, p.y + 1);
       ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
@@ -1892,9 +2032,9 @@ function drawStructure(center) {
   }
   // 分子式 + 形状
   ctx.textAlign = "center";
-  ctx.font = FONT(18);
-  ctx.fillStyle = "rgba(184,237,247,0.8)";
-  ctx.fillText(`${G.level.formula}　·　${geometryText(G.level.geometry)}`, center.x, center.y + 152);
+  ctx.font = FONT(20);
+  ctx.fillStyle = PANEL.muted;
+  ctx.fillText(`${G.level.formula}　·　${geometryText(G.level.geometry)}`, center.x, center.y + 160);
   ctx.textAlign = "left";
 }
 
@@ -1944,14 +2084,14 @@ function helpButton() {
   return { x: c.x + 56, y: c.y + c.h - 132, w: c.w - 112, h: 84 };
 }
 function beginHelp() { G.helpPage = 0; G.mode = "help"; }
-function helpNext() {
-  if (G.helpPage + 1 < HELP_TOTAL) { play("ui"); G.helpPage++; return; }
-  closeHelp();
+function helpNext(withSound = true) {
+  if (G.helpPage + 1 < HELP_TOTAL) { if (withSound) play("ui"); G.helpPage++; return; }
+  closeHelp(withSound);
 }
-function closeHelp() {
+function closeHelp(withSound = true) {
   save.helpShown = true;
   writeSave();
-  play("ui");
+  if (withSound) play("ui");
   G.mode = "countdown";
   G.countdownT = 3.0;
   G.helpPage = 0;
@@ -1962,40 +2102,33 @@ function drawHelp() {
   ctx.fillRect(0, 0, W, H);
   const e = env();
   const c = helpCard();
-  roundRect(c.x, c.y, c.w, c.h, 28);
-  ctx.fillStyle = "rgba(8,23,28,0.97)"; ctx.fill();
-  ctx.strokeStyle = rgba(e.lane, 0.35); ctx.lineWidth = 1.6; ctx.stroke();
+  drawLightPanel(c);
   // 顶部
   ctx.textAlign = "left";
   ctx.font = FONT(17);
-  ctx.fillStyle = rgba(e.accent, 0.7);
+  ctx.fillStyle = PANEL.accent;
   ctx.fillText("首次进入 · 操作帮助", c.x + 40, c.y + 56);
   ctx.textAlign = "right";
   ctx.fillText(`${G.helpPage + 1} / ${HELP_TOTAL}`, c.x + c.w - 40, c.y + 56);
   ctx.textAlign = "left";
   ctx.font = FONT(38, true);
-  ctx.fillStyle = "rgba(240,253,255,0.97)";
+  ctx.fillStyle = PANEL.ink;
   ctx.fillText(HELP_TITLES[G.helpPage], c.x + 40, c.y + 108);
   // 示意图
   const img = { x: c.x + 40, y: c.y + 136, w: c.w - 80, h: 320 };
   drawHelpImage(img, e.lane, e.accent);
   // 文字
   ctx.font = FONT(25);
-  ctx.fillStyle = "rgba(206,238,246,0.92)";
+  ctx.fillStyle = PANEL.muted;
   ctx.textAlign = "left";
   wrapTextLeft(HELP_BODY[G.helpPage], img.x, img.y + img.h + 46, img.w, 38);
   // 按钮
   const b = helpButton();
   const last = G.helpPage === HELP_TOTAL - 1;
-  roundRect(b.x, b.y, b.w, b.h, 24);
-  ctx.fillStyle = rgba(e.lane, 0.14); ctx.fill();
-  ctx.strokeStyle = rgba(e.lane, 0.85); ctx.lineWidth = 2; ctx.stroke();
+  drawPill("help:next", b, last ? "关闭教学" : "下一页", true, 32);
   ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(245,255,255,0.96)";
-  ctx.font = FONT(29, true);
-  ctx.fillText(last ? "关闭教学" : "下一页", b.x + b.w / 2, b.y + b.h / 2 + 10);
   ctx.font = FONT(13);
-  ctx.fillStyle = "rgba(150,190,200,0.75)";
+  ctx.fillStyle = PANEL.muted;
   ctx.fillText("点击按钮 · Enter / 空格 也可以　·　Esc 跳过", b.x + b.w / 2, b.y + b.h + 28);
   ctx.textAlign = "left";
 }
@@ -2015,8 +2148,8 @@ function wrapTextLeft(text, x, y, maxW, lineH) {
 
 function drawHelpImage(r, lane, accent) {
   roundRect(r.x, r.y, r.w, r.h, 20);
-  ctx.fillStyle = "rgba(4,16,20,0.9)"; ctx.fill();
-  ctx.strokeStyle = rgba(lane, 0.22); ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = "#dcecef"; ctx.fill();
+  ctx.strokeStyle = PANEL.line; ctx.lineWidth = 1.2; ctx.stroke();
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
   if (G.helpPage === 0) {
     const o = { x: cx, y: cy + 44 }, h1 = { x: cx - 96, y: cy - 40 }, h2 = { x: cx + 96, y: cy - 40 };
@@ -2038,7 +2171,7 @@ function drawHelpImage(r, lane, accent) {
     const ball = { x: cx, y: cy + 96 };
     ctx.beginPath(); ctx.arc(ball.x, ball.y, 32, 0, TAU); ctx.fillStyle = "#2b3138"; ctx.fill();
     ctx.strokeStyle = "rgba(210,236,244,0.9)"; ctx.lineWidth = 3; ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineWidth = 7; ctx.lineCap = "round";
+    ctx.strokeStyle = PANEL.ink; ctx.lineWidth = 7; ctx.lineCap = "round";
     for (const s of [-1, 1]) {
       for (let k = 0; k < 2; k++) {
         const bx = cx + s * 150 - s * k * 30, by = cy + 96;
@@ -2055,7 +2188,7 @@ function drawHelpImage(r, lane, accent) {
     ctx.fillStyle = "rgba(8,26,30,0.9)"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.font = FONT(24, true); ctx.fillText("H", cx, cy + 8);
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-    ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineWidth = 7;
+    ctx.strokeStyle = PANEL.ink; ctx.lineWidth = 7;
     for (let k = 0; k < 2; k++) {
       const oy = k * 34;
       ctx.beginPath();
@@ -2074,91 +2207,66 @@ function drawHelpImage(r, lane, accent) {
     const ball = { x: cx, y: r.y + r.h - 44 };
     ctx.beginPath(); ctx.arc(ball.x, ball.y, 26, 0, TAU); ctx.fillStyle = "#2b3138"; ctx.fill();
     ctx.strokeStyle = "rgba(210,236,244,0.9)"; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.fillStyle = "rgba(210,250,220,0.95)";
+    ctx.fillStyle = PANEL.accent;
     ctx.font = FONT(58, true); ctx.textAlign = "center";
     ctx.fillText("✓", cx, cy - 96);
     ctx.textAlign = "left";
   }
 }
+function pauseLayout() {
+  const card = { x: 80, y: 488, w: 560, h: 392 }, b = { x: 112, w: 496, h: 64 };
+  return {
+    card,
+    resume: { x: b.x, y: 642, w: b.w, h: b.h },
+    restart: { x: b.x, y: 720, w: b.w, h: b.h },
+    levels: { x: b.x, y: 798, w: b.w, h: b.h },
+  };
+}
 function drawPause() {
-  ctx.fillStyle = "rgba(3,13,18,0.72)";
-  ctx.fillRect(0, 0, W, H);
-  ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(235,255,255,0.96)";
-  ctx.font = FONT(34, true);
-  ctx.fillText("已暂停", W / 2, H * 0.42);
-  ctx.font = FONT(14);
-  ctx.fillStyle = "rgba(170,210,220,0.8)";
-  ctx.fillText("Esc / Enter 继续　·　点任意处继续", W / 2, H * 0.42 + 40);
-  const bw = 260, bh = 58, bx = (W - bw) / 2, by = H * 0.42 + 76;
-  roundRect(bx, by, bw, bh, 24);
-  ctx.fillStyle = "rgba(163,242,255,0.95)"; ctx.fill();
-  ctx.fillStyle = "rgba(8,33,41,0.95)";
-  ctx.font = FONT(19, true);
-  ctx.fillText("继续", W / 2, by + bh / 2 + 6);
-  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(3,13,18,0.72)"; ctx.fillRect(0, 0, W, H);
+  const l = pauseLayout(), c = l.card;
+  drawLightPanel(c);
+  ctx.textAlign = "left"; ctx.font = FONT(13); ctx.fillStyle = PANEL.accent; ctx.fillText("RUN SUSPENDED", c.x + 36, c.y + 48);
+  ctx.font = FONT(36, true); ctx.fillStyle = PANEL.ink; ctx.fillText("轨道已冻结", c.x + 36, c.y + 102);
+  ctx.font = FONT(17); ctx.fillStyle = PANEL.muted; ctx.fillText("球面仍在这里，随时继续。", c.x + 36, c.y + 136);
+  drawPill("pause:resume", l.resume, "继续跑酷", true, 23);
+  drawPill("pause:restart", l.restart, "重新开始", false, 21);
+  drawPill("pause:levels", l.levels, "返回关卡选择", false, 21);
 }
 
+function loseLayout() {
+  const card = { x: 56, y: 420, w: 608, h: 580 };
+  const stats = [];
+  for (let i = 0; i < 3; i++) stats.push({ x: 92 + i * 182, y: 620, w: 170, h: 112 });
+  return {
+    card, stats, close: { x: card.x + card.w - 44, y: card.y + 46, r: 22 },
+    again: { x: 92, y: 770, w: 536, h: 68 },
+    levels: { x: 92, y: 854, w: 536, h: 58 },
+  };
+}
 function drawLose() {
-  const dim = 0.82;
-  ctx.fillStyle = `rgba(3,13,18,${dim})`;
-  ctx.fillRect(0, 0, W, H);
-  const pw = 470, ph = 430;
-  const px = (W - pw) / 2, py = (H - ph) / 2;
-  roundRect(px, py, pw, ph, 24);
-  ctx.fillStyle = "rgba(6,19,24,0.97)"; ctx.fill();
-  ctx.strokeStyle = "rgba(120,239,255,0.35)"; ctx.lineWidth = 1.6; ctx.stroke();
-  // 关闭按钮（右上角）
-  const cbx = px + pw - 34, cby = py + 34;
-  ctx.beginPath(); ctx.arc(cbx, cby, 17, 0, TAU);
-  ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.fillStyle = "rgba(235,255,255,0.9)";
-  ctx.font = FONT(15, true);
-  ctx.textAlign = "center";
-  ctx.fillText("✕", cbx, cby + 5);
-
-  ctx.textAlign = "left";
-  ctx.font = FONT(11);
-  ctx.fillStyle = "rgba(120,239,255,0.9)";
-  ctx.fillText("STRUCTURE LOST", px + 34, py + 62);
-  ctx.font = FONT(30, true);
-  ctx.fillStyle = "rgba(234,252,255,0.96)";
-  ctx.fillText(G.cleared ? "已通关 · 结构散架" : "结构散架", px + 34, py + 100);
-  ctx.font = FONT(14);
-  ctx.fillStyle = "rgba(154,196,207,0.85)";
-  const best = save.best[G.level.id] || 0;
-  ctx.fillText(best > 0 ? `历史最佳 ${best} 个分子` : "本次航程已结束", px + 34, py + 128);
-
-  // 统计
-  const stats = [[String(G.deliveries), "得分"], [G.runTime.toFixed(1), "存活秒数"], [String(G.hits), "撞墙"]];
-  stats.forEach(([v, c], i) => {
-    const cx = px + pw * (0.22 + i * 0.28);
-    ctx.textAlign = "center";
-    ctx.font = FONT(30, true);
-    ctx.fillStyle = "rgba(234,252,255,0.96)";
-    ctx.fillText(v, cx, py + 210);
-    ctx.font = FONT(12);
-    ctx.fillStyle = "rgba(154,196,207,0.85)";
-    ctx.fillText(c, cx, py + 232);
+  ctx.fillStyle = "rgba(3,13,18,0.82)"; ctx.fillRect(0, 0, W, H);
+  const l = loseLayout(), c = l.card;
+  drawLightPanel(c);
+  drawCircleButton("lose:close", l.close.x, l.close.y, l.close.r, "✕", 17, true, false);
+  ctx.textAlign = "left"; ctx.font = FONT(13); ctx.fillStyle = PANEL.accent; ctx.fillText("STRUCTURE LOST", 92, 490);
+  ctx.font = FONT(36, true); ctx.fillStyle = PANEL.ink; ctx.fillText(G.cleared ? "已通关 · 结构散架" : "结构散架", 92, 540);
+  ctx.font = FONT(17); ctx.fillStyle = PANEL.muted;
+  const best = save.best[G.level.id] || 0, fastest = fastestTime(G.level.id);
+  const record = fastest ? `本关最佳 ${best} 分 · 最快 ${fastest.toFixed(1)} 秒` : `连续最佳 ${save.totalBest} 分`;
+  ctx.fillText(record, 92, 578);
+  const values = [[String(G.totalScore), "总积分"], [G.runTime.toFixed(1), "存活秒数"], [String(G.hits), "撞墙"]];
+  values.forEach(([value, caption], i) => {
+    const r = l.stats[i];
+    roundRect(r.x, r.y, r.w, r.h, 16); ctx.fillStyle = "#dcecef"; ctx.fill();
+    ctx.strokeStyle = PANEL.line; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.textAlign = "center"; ctx.font = FONT(38, true); ctx.fillStyle = PANEL.ink; ctx.fillText(value, r.x + r.w / 2, r.y + 55);
+    ctx.font = FONT(14); ctx.fillStyle = PANEL.muted; ctx.fillText(caption, r.x + r.w / 2, r.y + 86);
   });
-  ctx.textAlign = "center";
-  // 按钮
-  const bw = pw - 68;
-  roundRect(px + 34, py + 262, bw, 62, 26);
-  ctx.fillStyle = "rgba(163,242,255,0.95)"; ctx.fill();
-  ctx.fillStyle = "rgba(8,33,41,0.95)";
-  ctx.font = FONT(20, true);
-  ctx.fillText("再来一次", px + pw / 2, py + 300);
-  roundRect(px + 34, py + 334, bw, 46, 22);
-  ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.fillStyle = "rgba(234,252,255,0.9)";
-  ctx.font = FONT(16, true);
-  ctx.fillText("返回地图", px + pw / 2, py + 363);
-  ctx.font = FONT(11);
-  ctx.fillStyle = "rgba(154,196,207,0.7)";
-  ctx.fillText("最佳成绩仅保存在当前浏览器", px + pw / 2, py + 404);
-  ctx.textAlign = "left";
+  drawPill("lose:again", l.again, "再次进入球面", true, 23);
+  drawPill("lose:levels", l.levels, "返回关卡选择", false, 20);
+  ctx.textAlign = "center"; ctx.font = FONT(14); ctx.fillStyle = PANEL.muted;
+  ctx.fillText("最佳成绩仅保存在当前浏览器", W / 2, 956); ctx.textAlign = "left";
 }
 
 // ───────────────────────── 输入 ─────────────────────────
@@ -2168,50 +2276,66 @@ function canvasPos(ev) {
 }
 const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
-function startLevel(idx) {
+function startLevel(idx, withSound = true) {
   G.levelIndex = idx;
   G.level = LEVELS[idx];
   resetRun();
   G.mode = "intro";
-  G.introHover = false;
+  G.introHover = false; G.menuHover = -1;
   unlockAudio();
-  play("ui");
-  const a = audio();
-  if (a && a.ready) { try { a.setTier(0); a.startMusic(); } catch (e) {} }
+  if (withSound) play("ui");
+  syncMusic(); // 重进介绍页立即停掉上一局 BGM，不能等下一帧。
 }
-function beginCountdown() {
+function beginCountdown(withSound = true) {
   if (G.mode !== "intro") return;
   unlockAudio();
-  play("ui");
+  if (withSound) play("ui");
   // 第一次进游戏：先过 4 页操作帮助，再走 3、2、1（D-74）
   if (!save.helpShown) { beginHelp(); return; }
   G.mode = "countdown";
   G.countdownT = 3.0;
   play("tick", 3);
 }
-function backToMenu() {
-  play("ui");
+function backToMenu(withSound = true) {
+  if (withSound) play("ui");
   G.mode = "menu";
   G.bigTextA = 0;
+  G.trans = null;
+  G.achievementToast = null; G.achievementQueue = [];
+  writeSave();
+  G.menuSel = clamp(G.levelIndex, 0, LEVELS.length - 1);
+  syncMusic(); // 地图立即静音并归零，不等下一帧。
 }
 
 window.addEventListener("keydown", (ev) => {
   const k = ev.key.toLowerCase();
   unlockAudio();
   if (G.mode === "menu") {
-    // 地图是"沿线"的：上下左右都只走相邻站点（前后一站）
-    if (k === "arrowleft" || k === "a" || k === "arrowup" || k === "w") { G.menuSel = (G.menuSel + LEVELS.length - 1) % LEVELS.length; ev.preventDefault(); }
-    else if (k === "arrowright" || k === "d" || k === "arrowdown" || k === "s") { G.menuSel = (G.menuSel + 1) % LEVELS.length; ev.preventDefault(); }
-    else if (k === "enter" || k === " ") { if (G.menuSel + 1 <= save.unlocked) startLevel(G.menuSel); ev.preventDefault(); }
-    else if (k === "m") { setMuted(!MUTED); }
+    const prev = G.menuSel;
+    if (k === "arrowleft" || k === "a" || k === "arrowup" || k === "w") G.menuSel = Math.max(0, G.menuSel - 1);
+    else if (k === "arrowright" || k === "d" || k === "arrowdown" || k === "s") G.menuSel = Math.min(LEVELS.length - 1, G.menuSel + 1);
+    else if (k === "enter" || k === " ") { if (isUnlocked(G.menuSel)) startLevel(G.menuSel); ev.preventDefault(); }
+    else if (k === "m") setMuted(!MUTED);
+    if (prev !== G.menuSel) { play("ui"); ev.preventDefault(); }
     return;
+  }
+  if (G.mode === "records" || G.mode === "achievements") {
+    if (k === "escape" || k === "enter" || k === " ") backToMenu();
+    else if (G.mode === "records" && (k === "arrowleft" || k === "a")) {
+      if (G.recordsTab === "level") G.recordsLevel = (G.recordsLevel + LEVELS.length - 1) % LEVELS.length;
+      else G.recordsTab = "level";
+      play("ui");
+    } else if (G.mode === "records" && (k === "arrowright" || k === "d")) {
+      if (G.recordsTab === "level") G.recordsLevel = (G.recordsLevel + 1) % LEVELS.length;
+      else G.recordsTab = "level";
+      play("ui");
+    }
+    ev.preventDefault(); return;
   }
   if (G.mode === "intro") {
     if (k === "enter" || k === " ") beginCountdown();
     else if (k === "escape") backToMenu();
-    else if (k === "m") setMuted(!MUTED);
-    ev.preventDefault();
-    return;
+    ev.preventDefault(); return;
   }
   if (G.mode === "help") {
     if (k === "enter" || k === " ") { helpNext(); ev.preventDefault(); }
@@ -2219,102 +2343,164 @@ window.addEventListener("keydown", (ev) => {
     return;
   }
   if (G.mode === "pause") {
-    if (k === "escape" || k === "enter" || k === " ") { G.mode = "play"; ev.preventDefault(); }
-    else if (k === "m") { setMuted(!MUTED); }
+    if (k === "escape" || k === "enter" || k === " ") { G.mode = "play"; play("ui"); ev.preventDefault(); }
+    else if (k === "m") setMuted(!MUTED);
+    else if (k === "r") startLevel(G.levelIndex);
     return;
   }
   if (G.mode === "lose") {
-    if (k === "enter" || k === " ") { startLevel(G.levelIndex); }
+    if (k === "enter" || k === " ") startLevel(G.levelIndex);
     else if (k === "escape") backToMenu();
     return;
   }
-  if (G.mode === "collapse") {
-    if (G.collapseT > SKIP_AFTER) finishLose();
-    return;
-  }
+  if (G.mode === "collapse") { if (G.collapseT > SKIP_AFTER) finishLose(); return; }
   if (G.mode !== "play") return;
   if (k === "arrowleft" || k === "a") { moveLane(-1); ev.preventDefault(); }
   else if (k === "arrowright" || k === "d") { moveLane(1); ev.preventDefault(); }
   else if (k === "arrowdown" || k === "s") { requestBond(); ev.preventDefault(); }
-  else if (k === "escape") { G.mode = "pause"; }
-  else if (k === "m") { setMuted(!MUTED); }
+  else if (k === "escape" || k === "p") G.mode = "pause";
+  else if (k === "m") setMuted(!MUTED);
+  else if (k === "r") startLevel(G.levelIndex);
 });
+
+function buttonAt(p) {
+  if (G.mode === "menu") {
+    if (inRect(p, { x: 448, y: 122, w: 112, h: 48 })) return "menu:records";
+    if (inRect(p, { x: 572, y: 122, w: 116, h: 48 })) return "menu:achievements";
+    if (inRect(p, startRect())) return "menu:start";
+    const hit = nodeHit(p); return hit >= 0 ? `node:${hit}` : "";
+  }
+  if (G.mode === "records" || G.mode === "achievements") {
+    if (Math.hypot(p.x - RECORD_CLOSE.x, p.y - RECORD_CLOSE.y) < 38) return "records:close";
+    if (G.mode === "achievements") return "";
+    if (inRect(p, RECORD_TAB_TOTAL)) return "records:total";
+    if (inRect(p, RECORD_TAB_LEVEL)) return "records:level";
+    if (G.recordsTab === "level") {
+      if (Math.hypot(p.x - RECORD_PREV.x, p.y - RECORD_PREV.y) < 36) return "records:prev";
+      if (Math.hypot(p.x - RECORD_NEXT.x, p.y - RECORD_NEXT.y) < 36) return "records:next";
+    }
+    return "";
+  }
+  if (G.mode === "intro") {
+    const close = introCloseButton();
+    if (Math.hypot(p.x - close.x, p.y - close.y) < 34) return "intro:close";
+    return inRect(p, G.introBtn) ? "intro:start" : "";
+  }
+  if (G.mode === "help") return inRect(p, helpButton()) ? "help:next" : "";
+  if (G.mode === "pause") {
+    const l = pauseLayout();
+    for (const key of ["resume", "restart", "levels"]) if (inRect(p, l[key])) return `pause:${key}`;
+    return "";
+  }
+  if (G.mode === "lose") {
+    const l = loseLayout();
+    if (Math.hypot(p.x - l.close.x, p.y - l.close.y) < 32) return "lose:close";
+    if (inRect(p, l.again)) return "lose:again";
+    if (inRect(p, l.levels)) return "lose:levels";
+    return "";
+  }
+  if (G.mode === "collapse") return G.collapseT > SKIP_AFTER ? "collapse:skip" : "";
+  if (G.mode !== "play") return "";
+  if (Math.hypot(p.x - (W - 136), p.y - 45) < 38) return "hud:mute";
+  if (Math.hypot(p.x - (W - 66), p.y - 45) < 38) return "hud:pause";
+  const ids = ["hud:left", "hud:bond", "hud:right"];
+  for (let i = 0; i < 3; i++) if (Math.hypot(p.x - (W / 2 + (i - 1) * 94), p.y - (H - 74)) < 48) return ids[i];
+  return "";
+}
+function activateButton(id) {
+  unlockAudio();
+  const muteToggle = id === "hud:mute";
+  // 所有按钮统一在这里发声：每次有效点击一次，动作函数不再重复播放。
+  if (!muteToggle) play("ui");
+  if (id === "menu:start") { if (isUnlocked(G.menuSel)) startLevel(G.menuSel, false); return; }
+  if (id === "menu:records") { G.mode = "records"; return; }
+  if (id === "menu:achievements") { G.mode = "achievements"; return; }
+  if (id === "records:close") { backToMenu(false); return; }
+  if (id === "records:total" || id === "records:level") { G.recordsTab = id === "records:total" ? "total" : "level"; return; }
+  if (id === "records:prev") { G.recordsLevel = (G.recordsLevel + LEVELS.length - 1) % LEVELS.length; return; }
+  if (id === "records:next") { G.recordsLevel = (G.recordsLevel + 1) % LEVELS.length; return; }
+  if (id.startsWith("node:")) {
+    const i = Number(id.slice(5)); G.menuSel = i;
+    if (isUnlocked(i)) startLevel(i, false);
+    return;
+  }
+  if (id === "intro:start") { beginCountdown(false); return; }
+  if (id === "intro:close") { backToMenu(false); return; }
+  if (id === "help:next") { helpNext(false); return; }
+  if (id === "pause:resume") { G.mode = "play"; return; }
+  if (muteToggle) {
+    // 静音时先响再关；取消静音后补一声确认，两种方向都有明确反馈。
+    if (MUTED) { setMuted(false); play("ui"); }
+    else { play("ui"); setMuted(true); }
+    return;
+  }
+  if (id === "pause:restart" || id === "lose:again") { startLevel(G.levelIndex, false); return; }
+  if (id === "pause:levels" || id === "lose:levels" || id === "lose:close") { backToMenu(false); return; }
+  if (id === "hud:pause") { G.mode = "pause"; return; }
+  if (id === "hud:left") { moveLane(-1); return; }
+  if (id === "hud:right") { moveLane(1); return; }
+  if (id === "hud:bond") { requestBond(); return; }
+  if (id === "collapse:skip") finishLose();
+}
 
 let touchStart = null;
 cv.addEventListener("pointerdown", (ev) => {
-  const p = canvasPos(ev);
-  touchStart = { p, t: performance.now() };
-  if (G.mode === "menu") {
-    const hit = nodeHit(p);
-    if (hit >= 0) {
-      G.menuSel = hit;
-      if (hit + 1 <= save.unlocked) { unlockAudio(); startLevel(hit); }
-      else play("ui");
-      return;
-    }
-    if (inRect(p, startRect()) && G.menuSel + 1 <= save.unlocked) { unlockAudio(); startLevel(G.menuSel); }
-    return;
-  }
-  if (G.mode === "intro") {
-    if (inRect(p, G.introBtn)) beginCountdown();
-    return;
-  }
-  if (G.mode === "help") {
-    if (inRect(p, helpButton())) helpNext();
-    return;
-  }
-  if (G.mode === "pause") {
-    const bw = 260, bh = 58, bx = (W - bw) / 2, by = H * 0.42 + 76;
-    if (inRect(p, { x: bx, y: by, w: bw, h: bh }) || true) { G.mode = "play"; }
-    return;
-  }
-  if (G.mode === "play") {
-    // 顶部右侧两个圆钮：♪ 静音（x=W-120）/ Ⅱ 暂停（x=W-64）
-    if (Math.hypot(p.x - (W - 120), p.y - 40) < 26) { unlockAudio(); setMuted(!MUTED); play("ui"); return; }
-    if (Math.hypot(p.x - (W - 64), p.y - 40) < 26) { G.mode = "pause"; play("ui"); return; }
-  }
-  if (G.mode === "lose") {
-    // 关闭按钮 & 两个按钮
-    const pw = 470, ph = 430, px = (W - pw) / 2, py = (H - ph) / 2;
-    if (Math.hypot(p.x - (px + pw - 34), p.y - (py + 34)) < 22) { backToMenu(); return; }
-    if (inRect(p, { x: px + 34, y: py + 262, w: pw - 68, h: 62 })) { startLevel(G.levelIndex); return; }
-    if (inRect(p, { x: px + 34, y: py + 334, w: pw - 68, h: 46 })) { backToMenu(); return; }
-    return;
-  }
-  if (G.mode === "collapse") { if (G.collapseT > SKIP_AFTER) finishLose(); return; }
-  // 底部三个按钮
-  const btnY = H - 96 + 28;
-  for (let i = 0; i < 3; i++) {
-    const bx = W / 2 - 104 + i * 80 + 28;
-    if (Math.hypot(p.x - bx, p.y - btnY) < 34) {
-      if (i === 0) moveLane(-1); else if (i === 1) requestBond(); else moveLane(1);
-      return;
-    }
-  }
+  const p = canvasPos(ev), id = buttonAt(p);
+  unlockAudio();
+  touchStart = { p, t: performance.now(), id };
+  if (id) pressFx(id);
+  try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+  ev.preventDefault();
 });
-
 cv.addEventListener("pointermove", (ev) => {
   const p = canvasPos(ev);
   if (G.mode === "intro") G.introHover = inRect(p, G.introBtn);
-  if (G.mode === "menu") {
-    const hit = nodeHit(p);
-    if (hit >= 0) G.menuSel = hit;
-  }
+  if (G.mode === "menu" && ev.pointerType !== "touch") {
+    const next = nodeHit(p);
+    if (next !== G.menuHover) {
+      G.menuHover = next;
+      if (next >= 0) play("hover");
+    }
+  } else if (G.mode !== "menu") G.menuHover = -1;
 });
-
+cv.addEventListener("pointerleave", () => { G.menuHover = -1; G.introHover = false; });
 cv.addEventListener("pointerup", (ev) => {
   if (!touchStart) return;
-  const p = canvasPos(ev);
-  const dx = p.x - touchStart.p.x, dy = p.y - touchStart.p.y;
-  const dt = performance.now() - touchStart.t;
+  const p = canvasPos(ev), start = touchStart;
+  const dx = p.x - start.p.x, dy = p.y - start.p.y;
   touchStart = null;
+  if (start.id) {
+    if (buttonAt(p) === start.id) activateButton(start.id);
+    ev.preventDefault(); return;
+  }
   if (G.mode !== "play") return;
-  if (dt < 600 && Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
   if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) moveLane(dx > 0 ? 1 : -1);
   else if (dy > 40) requestBond();
 });
+cv.addEventListener("pointercancel", () => { touchStart = null; G.press.id = ""; G.press.t = 0; });
 
 // ───────────────────────── 启动 ─────────────────────────
+window.__gameProbe = () => ({
+  mode: G.mode, level: G.level.id, levelIndex: G.levelIndex, menuSel: G.menuSel,
+  muted: MUTED, deliveries: G.deliveries, runDeliveries: G.runDeliveries, runClears: G.runClears,
+  levelScore: G.levelScore, totalScore: G.totalScore, rank: G.rank, rankDelta: G.rankDelta,
+  achievements: Object.keys(save.achievements), bestRunRank: save.bestRunRank,
+  timeBonus: G.timeBonus, levelTime: +G.levelTime.toFixed(2), clearTime: +G.clearTime.toFixed(2),
+  parTime: levelParTime(), fastest: fastestTime(G.level.id), lane: G.lane, collected: G.collected.length,
+  dist: +G.dist.toFixed(3), collapseT: +G.collapseT.toFixed(3), collapseSpeed: +G.collapseSpeed.toFixed(3),
+  collectedTypes: [...G.collected], menuHover: G.menuHover,
+  menuHoverScale: G.menuHover >= 0 ? +(1 + 0.18 * (G.menuHoverMix[G.menuHover] || 0)).toFixed(3) : 1,
+  bigText: { text: G.bigText, alpha: +G.bigTextA.toFixed(3), hold: +G.bigTextHold.toFixed(3) },
+  entities: G.entities.length,
+  entityKinds: [...new Set(G.entities.map((e) => e.kind))].sort(),
+  nearestEntity: G.entities.length ? Math.min(...G.entities.map((e) => +(e.s - G.dist).toFixed(2))) : null,
+  fx: { waves: G.waves.length, sparks: G.sparks.length, shards: G.shards.length },
+  start: startRect(),
+  press: { id: G.press.id, scale: btnScale(G.press.id) },
+  transition: G.trans ? { t: +G.trans.t.toFixed(2), from: G.trans.prev.hor, to: G.trans.next.hor } : null,
+  bgm: audio() ? { started: bgmStarted, paused: audio().musicPaused, time: +audio().musicTime.toFixed(2) } : null,
+});
+window.__GAME_READY__ = true;
 resize();
 G.level = LEVELS[0];
 
@@ -2330,19 +2516,78 @@ if (new URLSearchParams(location.search).get("selftest") === "1") {
   requestBond();
   checkInteractions();
   ok("下滑成键吸收 1 个", G.collected.length === 1);
+  ok("首次成键成就只解锁一次", !!save.achievements.first_bond && !unlockAchievement("first_bond"));
   G.collected = ["atom_H", "atom_H", "atom_O"];
   ok("满链判定（多重集）", targetComplete());
+  G.runTime = 12; G.levelTime = 12;
   G.entities = [{ kind: "gate", s: G.dist + 0.5, lane: G.lane, hit: false }];
   checkInteractions();
   ok("撞门交付 +1", G.deliveries === 1);
+  ok("首次交付与首关成就、HUD 实时排名", !!save.achievements.first_delivery && !!save.achievements.clear_water && !unlockAchievement("first_delivery") && G.rank === currentRank(G.totalScore) && G.rank < 11);
+  ok("交付积分、首次时间奖励与最快纪录", G.levelScore === 100 + G.timeBonus && G.totalScore === G.levelScore && G.timeBonus === 180 && G.clearTime === 12 && fastestTime(1) === 12);
+  const scoreAfterClear = G.levelScore, bonusAfterClear = G.timeBonus;
+  deliver({});
+  ok("后续交付不重复发时间奖励", G.timeBonus === bonusAfterClear && G.levelScore === scoreAfterClear + DELIVERY_POINTS);
+  const continuousScore = G.totalScore;
+  beginLevelTransition(true);
+  ok("连关清零本关分与计时、保留总分", G.level.id === 2 && G.levelScore === 0 && G.levelTime === 0 && G.totalScore === continuousScore);
   G.mode = "play";
   G.entities = [{ kind: "wall", s: G.dist + 0.5, lane: G.lane, hit: false }];
   checkInteractions();
   ok("撞墙进入 collapse", G.mode === "collapse");
+  const collisionDist = G.dist, collisionSpeed = G.collapseSpeed;
+  for (let i = 0; i < 30; i++) update(1 / 60);
+  const cameraCoasted = G.dist > collisionDist && G.collapseSpeed < collisionSpeed;
+  for (let i = 0; i < 70; i++) update(1 / 60);
+  ok("撞墙后相机惯性前移并减速停住", cameraCoasted && G.mode === "lose");
   G.dist = 0; const dA = difficulty();
   G.dist = 300; const dB = difficulty();
   ok("难度爬坡 0→1", dA === 0 && dB === 1);
   ok("速度随交付提升", (() => { G.deliveries = 3; return currentSpeed() > SPEED_BASE; })());
+  startLevel(2); G.mode = "play";
+  const ch3 = { kind: "atom", type: "group_CH3", s: 0, lane: 1, hit: false };
+  const h1 = { kind: "atom", type: "atom_H", s: 0, lane: 1, hit: false };
+  const h2 = { kind: "atom", type: "atom_H", s: 0, lane: 1, hit: false };
+  absorbAtom(ch3); absorbAtom(h1); absorbAtom(h2);
+  ok("CH₄ 只收 CH₃ + H 两个模块", G.collected.length === 2 && targetComplete() && !h2.hit);
+  bigText("下一关", COL_CYAN, 1.6, 3.2); stepFx(1.0);
+  const held = G.bigTextA === 1 && G.bigTextHold > 2.19 && G.bigTextHold < 2.21;
+  stepFx(2.2); stepFx(0.2);
+  ok("下一关提示先停留再淡出", held && G.bigTextHold === 0 && G.bigTextA < 1);
+  let introCloseAll = true;
+  for (let i = 0; i < LEVELS.length; i++) {
+    startLevel(i, false);
+    const c = introCloseButton(), id = buttonAt({ x: c.x, y: c.y });
+    window.__uiClicks = 0;
+    activateButton(id);
+    introCloseAll = introCloseAll && id === "intro:close" && G.mode === "menu" && window.__uiClicks === 1;
+  }
+  ok("13 关介绍页返回按钮均可命中并返回地图", introCloseAll);
+  const introChipsFit = LEVELS.every((lv) => {
+    const info = `目标 ${lv.formula} · ${lv.modules.length} 个模块 · 交付 ×${lv.goal} 过关`;
+    const chip = introGoalChip(info);
+    ctx.font = FONT(20);
+    return ctx.measureText(info).width <= chip.w - 24;
+  });
+  ok("13 关目标胶囊按字宽扩展且容纳完整文案", introChipsFit);
+  const clickOnce = (id) => { window.__uiClicks = 0; activateButton(id); return window.__uiClicks === 1; };
+  G.mode = "lose"; const closeSoundOnce = clickOnce("lose:close");
+  G.mode = "intro"; const introCloseSoundOnce = clickOnce("intro:close");
+  G.mode = "menu"; G.menuSel = 0; const startSoundOnce = clickOnce("menu:start");
+  G.mode = "collapse"; G.collapseT = 1; const skipSoundOnce = clickOnce("collapse:skip");
+  ok("按钮每次有效点击只播一次音效", closeSoundOnce && introCloseSoundOnce && startSoundOnce && skipSoundOnce);
+  const rankRules = currentRank(0) === 11 && currentRank(100) === 10 && currentRank(650) === 6 && currentRank(2400) === 1;
+  const rankRows = totalRankRows(), sorted = rankRows.every((r, i) => i === 0 || rankRows[i - 1].score >= r.score);
+  ok("排行榜跨线、同分同名次与玩家纪录排序", rankRules && sorted && rankRows.some((r) => r.player && r.rank === currentRank(save.totalBest)));
+  G.runClears = 3; evaluateAchievements();
+  G.mode = "menu"; activateButton("menu:achievements");
+  const achievementsOpened = G.mode === "achievements" && !!save.achievements.chain_clear3;
+  activateButton("records:close"); activateButton("menu:records");
+  const recordsOpened = G.mode === "records";
+  activateButton("records:level"); activateButton("records:next");
+  const levelTabWorks = G.recordsTab === "level" && G.recordsLevel === 1;
+  activateButton("records:close");
+  ok("成就连关解锁与排行榜／成就页面返回", achievementsOpened && recordsOpened && levelTabWorks && G.mode === "menu");
   document.title = out.join(" | ");
   document.body.setAttribute("data-result", out.join(" | "));
   const pre = document.createElement("pre");
@@ -2351,25 +2596,13 @@ if (new URLSearchParams(location.search).get("selftest") === "1") {
   document.body.appendChild(pre);
 }
 
-// 调试定格：?shot=intro|countdown|play|collapse|lose（仅用于截图核对）
+// 调试定格：?shot=menu|intro|play|pause|transition|collapse|lose（仅用于截图核对）
 const qs = new URLSearchParams(location.search);
 const shotName = qs.get("shot");
-// 地图预览：?shot=menu&all=1（全部打通）/ all=mid（打到第 6 站）。只改内存，不写存档。
-if (shotName === "menu" && qs.get("all")) {
-  const all = qs.get("all");
-  if (all === "1") {
-    save.unlocked = LEVELS.length;
-    LEVELS.forEach((lv, i) => { save.best[lv.id] = [3, 2, 2, 2, 2, 1, 2, 1, 3, 3, 3, 3, 3][i] || 1; });
-  } else if (all === "mid") {
-    save.unlocked = 6;
-    save.best[1] = 3; save.best[2] = 2; save.best[3] = 2; save.best[4] = 1;
-  }
-  G.menuSel = Math.max(0, Math.min(save.unlocked, LEVELS.length) - 1);
-}
 if (shotName && shotName !== "menu") {
   const shotLevel = Math.max(1, Math.min(LEVELS.length, parseInt(qs.get("level") || "1", 10) || 1));
   startLevel(shotLevel - 1);
-  const N = { intro: 0, countdown: 140, play: 40, bond: 46, collapse: 250, lose: 320 }[shotName] ?? 0;
+  const N = { intro: 0, countdown: 140, play: 40, pause: 40, transition: 40, bond: 46, collapse: 250, lose: 320 }[shotName] ?? 0;
   if (shotName !== "intro") {
     G.mode = "countdown"; G.countdownT = 3.0;
     for (let i = 0; i < 200 && G.mode === "countdown"; i++) update(1 / 60);
@@ -2443,16 +2676,44 @@ if (shotName && shotName !== "menu") {
     if (g) G.dist = g.s - 20;
     for (let i = 0; i < 4; i++) update(1 / 60);
   }
-  if (shotName === "collapse") { beginCollapse("撞上结构墙"); for (let i = 0; i < 30; i++) update(1 / 60); }
-  if (shotName === "lose") { G.deliveries = 2; G.runTime = 12.4; G.hits = 2; finishLose(); }
+  if (shotName === "collapse") { G.mode = "play"; beginCollapse("撞上结构墙"); for (let i = 0; i < 30; i++) update(1 / 60); }
+  if (shotName === "lose") { G.deliveries = 2; G.levelScore = 200; G.totalScore = 200; G.runTime = 12.4; G.hits = 2; finishLose(); }
   if (shotName === "play") { G.lane = 1; G.laneXv = 0; G.laneVel = 0; G.camPan = 0; }
+  if (shotName === "play" && qs.get("toast") === "achievement") G.achievementToast = { def: ACHIEVEMENTS[2], t: 1.0 };
+  if (shotName === "records") {
+    G.mode = "records"; save.totalBest = Math.max(save.totalBest, 650);
+    G.recordsTab = qs.get("tab") === "level" ? "level" : "total";
+    G.recordsLevel = clamp((parseInt(qs.get("level") || "1", 10) || 1) - 1, 0, LEVELS.length - 1);
+  }
+  if (shotName === "achievements") {
+    G.mode = "achievements";
+    save.achievements.first_bond = save.achievements.first_bond || 1767225600;
+    save.achievements.first_delivery = save.achievements.first_delivery || 1767225600;
+  }
+  if (shotName === "pause") G.mode = "pause";
+  if (shotName === "transition") {
+    // 先真实撞门制造交付波/火星，再强制换关：验证特效保留且新关实体同帧生成。
+    G.mode = "play";
+    G.collected = [...G.level.modules];
+    G.entities = [{ kind: "gate", s: G.dist + 0.5, lane: G.lane, hit: false }];
+    checkInteractions();
+    beginLevelTransition(true);
+    const transitionFrames = Math.max(0, parseInt(qs.get("at") || "78", 10) || 0);
+    for (let i = 0; i < transitionFrames; i++) stepTransition(1 / 60);
+    G.bigTextA = 1;
+  }
   document.body.setAttribute("data-shot", JSON.stringify({
     shot: shotName, mode: G.mode, dist: Math.round(G.dist), lane: G.lane,
+    level: G.level.id, transitioning: !!G.trans,
     deliveries: G.deliveries, collected: G.collected.length, hits: G.hits,
     laneXv: +G.laneXv.toFixed(2), playerPx: +project(0, G.laneXv, 0.59).x.toFixed(1),
     camPan: +G.camPan.toFixed(2), camDx: +(-(G.camPan) * (F_PX / B_CAM)).toFixed(1),
     walls: G.entities.filter((e) => e.kind === "wall").map((e) => `${Math.round(e.s)}/L${e.lane}`),
   }));
 }
-requestAnimationFrame(frame);
+// 地图定格也登记 data-shot，窗口尺寸回写触发 resize 后才能重画，不会留下空白画布。
+if (shotName === "menu") document.body.setAttribute("data-shot", JSON.stringify({ shot: "menu", mode: "menu" }));
+// 调试定格只画一次，避免截图等待期间继续跑过死亡缓冲或进入结算。
+if (shotName) draw();
+else requestAnimationFrame(frame);
 })();

@@ -5,11 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#04070d">
 <link rel="icon" href="data:,">
+<meta name="description" content="碳途纪元 · 2D 网页版：从水到 DNA 的十三关伪透视跑酷，左右换道吸附原子、下滑成键、撞门交付；含关卡地图、本地排行榜与成就图鉴。">
 <title>碳途纪元 · 2D 网页版</title>
 <style>
+  @font-face {
+    font-family: "Carbon UI";
+    /* 原字体 NotoSansSC-Variable.ttf 为 17MB，这里按游戏实际用字裁剪成 woff2（保留可变字重） */
+    src: url("fonts/CarbonUI.woff2") format("woff2");
+    font-style: normal; font-weight: 100 900; font-display: swap;
+  }
   html, body {
     margin: 0; padding: 0; height: 100%; background: #04070d; overflow: hidden;
-    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+    font-family: "Carbon UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent; user-select: none;
   }
   #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
@@ -34,6 +41,7 @@
 <a class="back-to-library" href="../index.html?subject=chemistry">← 返回书馆</a>
 <div id="wrap"><canvas id="cv"></canvas></div>
 <script src="data.js"></script>
+<script src="achievements.js"></script>
 <script src="audio.js"></script>
 <script src="game.js"></script>
 </body>

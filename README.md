@@ -2,7 +2,7 @@
 
 一套面向高中全学科的交互式可视化学习工具，用动画和可调参数让抽象概念变得温暖可触。
 
-**版本**: v2.13.0 (2026-12-07)
+**版本**: v2.17.0 (2026-12-07)
 
 ## 在线预览
 
@@ -117,7 +117,7 @@
 | `chem-reactor/index.html` | 反应炉 — 化学卡牌对战 | 向公共反应釜投放物质牌，触发 Zn+HCl→H₂、H₂+O₂ 点燃等 12 条反应连锁，还要提防钠遇水爆釜。含 PVE 人机与本地双人热座两种模式，出牌预览、十二种反应演出与中文语音播报 |
 | `chem-molecule-synthesis/index.html` | 化学分子合成 — 黑白实验台 | 在 7×7 黑白实验台上按住格子，沿横竖折线滑过目标公式的原料，松手即合成分子。30 关分 6 章、30 格分子图鉴与三档星级评价，带重排与连线提示，连错不扣分、无失败态 |
 | `chem-card-lab/index.html` | 化学卡牌 — 链式反应实验室 | 抽元素、买设备、跑 7 条真实配方，再用主产物与副产物交付公共订单，先到 7 分获胜。18 张元素牌、4 类设备、8 张订单，含三档本地 AI、突然死亡规则与 22 步中文语音全链教学 |
-| `carbon-path-era/index.html` | 碳途纪元 — 2D 十三关跑酷 | 从水到 DNA 的 13 关 2D 伪透视跑酷：关卡选择是一张 S 形「分子进化地图」（13 个站点按环境分色带，已通关 / 可挑战 / 未解锁三态），左右换道吸附原子模块，下滑成键带压扁回弹手感，凑齐本关分子式后撞进分子门交付，达到本关次数即通关。每关开场有原子级结构图与科普介绍，首次进入先过 4 页图文操作教学；跑道上会标出「下滑吸附起点」（刻度线 → 越过后的脉动环）。关卡解锁、每关最佳与静音状态存 `localStorage`。两侧装饰 13 种外形与门色规则均照 Godot 版移植；纯 Canvas 2D + Web Audio，BGM 直接放 Godot 采样曲（ogg/mp3），音效程序化合成，无依赖、双击即玩 |
+| `carbon-path-era/index.html` | 碳途纪元 — 2D 十三关跑酷 | 从水到 DNA 的 13 关 2D 伪透视跑酷：关卡选择是一张 S 形「分子进化地图」（13 个站点按环境分色带，已通关 / 可挑战 / 未解锁三态），左右换道吸附原子模块，下滑成键带压扁回弹手感，凑齐本关分子式后撞进分子门交付，达到本关次数即通关。每关开场有原子级结构图与科普介绍，首次进入先过 4 页图文操作教学；跑道上会标出「下滑吸附起点」（刻度线 → 越过后的脉动环）。每次交付 100 分、首次达标按目标用时结算一次时间奖励，本关积分 / 连续总分 / 实时排名进 HUD，右上「排行」按连续总分与单关最佳两栏展示本地榜、「成就」收录 8 项图鉴；解锁、每关最高积分、最快通关、成就与静音状态存 `localStorage`。两侧装饰 13 种外形与门色规则均照 Godot 版移植；纯 Canvas 2D + Web Audio，BGM 为 Godot 原曲的 Ogg Vorbis 转码（1.56MB，`canPlayType` 不支持时回退 2.28MB MP3，两者均 149.493 秒 / 44.1kHz 单声道），音效程序化合成，无依赖、双击即玩 |
 | `chem-matchstick/index.html` | 火柴化学 — 知识盘点 + 电化学膜专题 | 火柴人手绘风化学笔记本（React SPA）：必修一、必修二、选必一至三共五册，每册八讲知识卡片（章节速览）、可点的元素周期表、方程式配平练习与随堂自测，章节进度 / 配平攻克 / 自测最佳存 `localStorage`；「膜专题」另开一个电化学推演沙盘，三级闯关——氯碱工业单膜（阳膜）、电渗析法制次磷酸钴三膜（阳膜 / 阴膜 / 阳膜）、双极膜五室电渗析：点电极定阴阳极、逐张选膜型、通电看离子迁移箭头，再判断各室与出水口成分。题型整理自高考电渗析经典题（含 2025 河南高考真题） |
 | `chem-match3/index.html` | 化学反应三消 — 十八关实验台 | 火柴人手绘风化学三消：盘面是 O₂、H₂、C、Na、Cl、N、S 等原子格，选中相邻原子即按真实反应成键（2H₂+O₂ 点燃 → H₂O、Na 遇水放 H₂、电解食盐水出 NaOH/Cl₂/H₂），条件不满足会当场解释「缺氧 / 得先点燃 / 要挨着铁触媒」。18 关三条线——基础反应（完全与不完全燃烧、氧气环境、计量比、纯度）→ 工业技能（电解、点燃、双条件）→ 化肥线（合成氨 → 氨的氧化 → 硝酸吸收 → 硝酸铵）；带催化床、纯度 + 步数三星评级、点燃 / 通电 / 酸处理 / 洗牌四技能、死局自动免费重排、火柴人关卡地图与星级进度存 `localStorage`；音效内嵌 base64，无需服务器、双击即玩 |
 
@@ -130,6 +130,7 @@
 | `gaokao-chinese-130plus.html` | 高考语文130+提分攻略 | 起点定位→五大考情趋势→四大提分模块（古诗文/现代文阅读/作文/语用）→提分路径→全年四阶段规划→目标阶梯 |
 | `wenyan-fill-game.html` | 文言文填词游戏 | 2D 绘本风格游戏化文言文语法学习，19 篇高中必背经典，95 道填词题，覆盖判断句/被动句/倒装句/省略句四大句式类型 |
 | `gushi-manga.html` | 漫画文言文 · 原文译注漫画对照 | 新课标必背 72 篇古诗文目录，已上线 12 篇诗词曲：一句原文 + 一句译注 + 一幅程序化生成的 SVG 漫画逐句对照；背诵模式只留原文逐句自测、水墨画风、竖排原文、全文遮字默写，配 72 天背诵打卡计划，纯静态无依赖 |
+| `shijing-yehang/index.html` | 诗境夜航 · 古诗文交互游戏 | 3D 古诗文夜航（React + Three.js 构建产物）：乘舟驶入《山居秋暝》《登高》《念奴娇·赤壁怀古》等 24 篇作品的意境，三章航程收集墨滴、避开暗礁；诗句复原 / 意象判断 / 情境理解三种题型交替，答对盖「诗句已记」朱砂印，每章可选时间、容错、墨滴三种诗心天赋，最终迎战「遗忘之主」；错题在本局下游回潮、下一程优先重逢，进度存 `localStorage`；音效与五声音阶 BGM 由 Web Audio 实时合成，朗读优先豆包 TTS（服务端未配置时自动降级为浏览器中文语音），手机有触控方向键 |
 | `classical-chinese/` | 文言文装叉指南 (React SPA) | 输入白话文，一键生成文言文金句，179+ 语料库 |
 | `quantum-educator/` | 从量子纠缠看教育者的角色 (React SPA) | 量子物理视角下的教育隐喻 |
 
@@ -158,7 +159,7 @@
 - **动画**: Canvas 2D (抛体运动、3D 几何投影、物理模拟、粒子系统)
 - **3D 几何**: 纯 Canvas 2D 正交投影引擎，支持鼠标拖拽旋转 (立体几何模块)
 - **物理模拟**: 万有引力、开普勒定律、活力公式、连续性方程、伯努利原理、引力助推速度合成
-- **子项目**: React + Vite (文言文指南、量子教育者、三大变换 SPA、火柴化学)
+- **子项目**: React + Vite (文言文指南、量子教育者、三大变换 SPA、火柴化学、诗境夜航)、Three.js (诗境夜航 3D 场景)
 - **字体**: ZCOOL KuaiLe + Noto Sans SC + Quicksand (全局二次元绘本风格)
 - **样式**: 原生 CSS，CSS Variables 管理主题色，`_shared/anime-cartoon-theme.css` 统一二次元绘本风格
 - **主题工具**: `_shared/anime-cartoon-tools.js` 自动注入字体、主题 CSS、浮动装饰和返回按钮
@@ -167,7 +168,7 @@
   - 子页面：`_shared/subpage-i18n.js` + `window.__PAGE_I18N__` 字典 + `data-i18n` 属性
   - 语言状态通过 `localStorage('mathos_lang')` 跨页面持久化与同步（storage 事件 + focus 事件）
   - 控制按钮统一在主页面，默认中文
-  - 语文相关子页面（`gaokao-chinese-130plus.html`、`ancient-scholar-ai.html`、`wenyan-fill-game.html`、`gushi-manga.html`）不做中英文适配
+  - 语文相关子页面（`gaokao-chinese-130plus.html`、`ancient-scholar-ai.html`、`wenyan-fill-game.html`、`gushi-manga.html`、`shijing-yehang/`）不做中英文适配
 - **美术风格**: 统一二次元绘本风格（粉/蓝/绿/紫/黄/珊瑚色系 + 圆角卡片 + 浮动装饰 + 暖色渐变背景）
 - **构建**: 无需构建，纯静态文件，直接部署
 
@@ -211,6 +212,7 @@ trigonometry-visualization/
 ├── gaokao-chinese-130plus.html         # 高考语文130+提分攻略
 ├── wenyan-fill-game.html               # 文言文填词游戏 (2D绘本风格, 19篇/95题)
 ├── gushi-manga.html                    # 漫画文言文 · 原文译注漫画对照 (12/72 篇已上线, SVG 漫画逐句对照)
+├── shijing-yehang/                     # 诗境夜航 · 古诗文交互游戏 (React + Three.js 构建产物；assets/ 单 JS + 单 CSS，图标与 sw.js 同级)
 ├── chem-energy-conversion.html         # 化学能转化为热能和动能 (食物消化/燃烧/内燃机/暖手宝)
 ├── fermion-boson-comic.html            # 费米子 VS 玻色子 (漫画风格量子粒子图鉴, Three.js 3D原子)
 ├── atomic-structure.html               # 原子结构与核反应 (物理×化学交汇研究室, 独立游戏UI, 7个交互实验)
@@ -241,7 +243,7 @@ trigonometry-visualization/
 │   ├── solid-geometry-charts.js        # 立体几何
 │   ├── line-circle-charts.js           # 直线与圆
 │   └── convolution-life-charts.js      # 卷积计算器
-├── carbon-path-era/                    # 碳途纪元 · 2D 十三关跑酷 (Canvas2D + Web Audio；BGM 为 Godot 采样曲)
+├── carbon-path-era/                    # 碳途纪元 · 2D 十三关跑酷 (Canvas2D + Web Audio；BGM 为 Godot 原曲的 Ogg/MP3 转码，字体为裁剪后的 woff2)
 ├── chem-matchstick/                    # 火柴化学 · 知识盘点 + 电化学膜专题 (React SPA 构建产物，含膜专题沙盘)
 ├── chem-match3/                        # 化学反应三消 · 十八关实验台 (纯 HTML/JS，音效内嵌 base64)
 ├── classical-chinese/                  # 文言文装叉指南 (React SPA)
@@ -250,6 +252,45 @@ trigonometry-visualization/
 ```
 
 ## 更新日志
+
+### v2.17.0 (2026-12-07)
+
+- **同步** 碳途纪元到 `CarbonEra/web-2d` 的最新提交（`game.js` 22:54 的改动）：排行榜「连续总分 / 单关最佳」两个页签胶囊不再绘制投影（`drawPill(..., withShadow = false)`），与页内其它排版统一
+  - 其余文件与上一版一致（`data.js` / `achievements.js` / `selftest.js` 哈希相同；音频、字体、入口页仍是本站适配过的 Ogg+MP3 / woff2 版本）
+  - `node selftest.js` 20/20、`node audio-test.js` 29/29；`?shot=records` 定格页实测两个页签与榜单渲染正常
+
+### v2.16.0 (2026-12-07)
+
+- **转码** 碳途纪元的 BGM：12.9MB 的 WAV 母带 → **Ogg Vorbis 1.56MB（默认优先）+ MP3 2.28MB（回退）**，仓库里不再保留 WAV
+  - 两份均 149.493 秒 / 44100Hz / 单声道，与 Godot 原曲同源；Ogg 用 `libvorbis -q:a 5`，MP3 用 `libmp3lame -b:a 144k`
+  - `audio.js`：`BGM_URL` 常量换成 `BGM_SOURCES` 列表 + `canPlayType` 探测（`document.createElement('audio')` 单次探测、结果缓存），Ogg 不可播时自动回退 MP3
+  - `audio-test.js`：22 → **29 项**，新增「Ogg 优先 / MP3 回退」两条格式选择断言（用假 `document.createElement` 模拟两种内核），以及两份文件的 OggS/Vorbis 头、MPEG1 Layer III 帧头、采样率、声道、时长与体积上限校验
+  - `audio-signal.html`：从「读 WAV 的 RIFF 头」改为**用 WebAudio 解码两份转码**，比对时长 / 采样率 / 声道 / 前 3 秒 RMS 与峰值，并核对两版响度接近、采样总数一致
+  - `server.mjs` 补上 `.ogg` / `.mp3` 的 MIME；本地预览与静态托管均按 `audio/ogg`、`audio/mpeg` 返回
+  - 顺带修好一处隐性故障：13MB 的 WAV 在浏览器里 `play()` 经常只到 metadata 就挂起（表现为 BGM 不出声）；转码后实测进入跑酷即正常播放（`currentTime` 持续增长）
+
+### v2.15.0 (2026-12-07)
+
+- **替换** 碳途纪元（`carbon-path-era/`）为 `CarbonEra/web-2d` 的最新 2D 网页版，仍挂在首页「化学」页签（卡片说明同步更新）
+  - 新增：首次进入的 4 页图文操作教学、每关介绍页的原子级结构图与科普文案、暂停页、13 关逐关配色
+  - 新增积分与纪录：每次交付 100 分，首次达标按本关目标用时结算一次时间奖励；本关积分 / 连续总分 / 实时排名进 HUD，右上「排行」按连续总分与单关最佳两栏展示本地榜
+  - 新增「成就」图鉴 8 项，解锁提示约 3 秒排队展示、不暂停不加分；自检与调试定格不写入玩家存档
+  - BGM 换成与 Godot 逐字节一致的 `audio/bgm_normal.wav`（PCM 16bit / 单声道 / 44100Hz / 149.493 秒；v2.16.0 已转码为 Ogg + MP3），事件音效仍是 Web Audio 程序化合成
+  - 字体：原 17MB 的 `NotoSansSC-Variable.ttf` 用 fontTools 按游戏实际用字裁剪为 **253KB 的 woff2**（保留可变字重轴，OFL 许可同目录保留），首屏字体请求从 17MB 降到 253KB
+  - 保持绘本馆约定：`theme-color` / 空 favicon、宽屏左侧「← 返回书馆」回化学页签；入口仍为纯静态、无依赖
+  - 自检通过：`node selftest.js` 20/20、`node audio-test.js` 22/22
+
+### v2.14.0 (2026-12-07)
+
+- **新增** 诗境夜航 · 古诗文交互游戏（`shijing-yehang/index.html`），挂到首页「语文」页签
+  - 由 React + Vite + Three.js 工程构建为纯静态产物（`assets/app.bundle.js` 单 JS + 单 CSS），目录内自带 `icons/`、`manifest.webmanifest` 与 `sw.js`；入口脚本、样式、图标全部改为相对路径，可整目录部署到任意子路径
+  - 三章航程 24 篇作品、72 道情境挑战：诗句复原 / 意象判断 / 情境理解三种题型随机排序，答对在完整诗句上盖「诗句已记」朱砂印；收集墨滴换提示、暗礁碰撞扣心灯，每章可选时间 / 容错 / 墨滴三种诗心天赋，第三次答对击败「遗忘之主」
+  - 错题在本局后续遭遇回潮，并在下一程优先出现；正确率、最高连对、沿途墨滴在结算页展示，学习记录存 `localStorage`
+  - 3D 场景由着色器水面 + 程序化山林舟船构成，七段位置色带随航行连续过渡（前进后退均可逆）；音效与五声音阶 BGM 用 Web Audio 实时合成
+  - 朗读优先豆包 TTS（`/api/tts`），纯静态部署时服务端接口不存在，前端自动降级为浏览器中文语音，不影响游玩
+  - 原工程的 React Router 只注册了 `/` 一条路由，子目录访问时匹配不到而白屏 —— 构建产物内把该路由改为通配（`path:"*"`），使其在任意子路径下都能渲染
+  - 顶栏按钮组内置「← 返回书馆」，回到语文页签；手机端保留左下触控方向键
+  - 首页语文页签卡片数 5 → 6，模块总数 46 → 47；README 内容表、项目结构、技术栈与更新日志同步
 
 ### v2.13.0 (2026-12-07)
 

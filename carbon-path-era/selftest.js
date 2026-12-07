@@ -37,7 +37,7 @@ const doc = {
   title: "",
   getElementById: () => canvasEl,
   createElement: () => ({ style: {}, setAttribute: noop, appendChild: noop, textContent: "" }),
-  body: { setAttribute: (k, v) => { captured[k] = v; }, appendChild: noop },
+  body: { setAttribute: (k, v) => { captured[k] = v; }, hasAttribute: (k) => captured[k] !== undefined, appendChild: noop },
 };
 
 const sandbox = {
@@ -52,13 +52,23 @@ const sandbox = {
   Math,
   console,
 };
+// 记录 UI 音效调用，验证按钮每次有效点击只响一次。
+sandbox.__uiClicks = 0;
+sandbox.GameAudio = {
+  ready: true, musicPaused: true, musicTime: 0,
+  init: noop, setMuted: noop, setTier: noop, hover: noop, tick: noop,
+  full: noop, deliver: noop, clear: noop, impact: noop, shatter: noop,
+  ui() { sandbox.__uiClicks++; },
+  startMusic() { this.musicPaused = false; },
+  stopMusic() { this.musicPaused = true; },
+};
 // window === 全局对象，这样 data.js 里的 window.LEVELS 才能被 game.js 当裸标识符读到
 sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 sandbox.self = sandbox;
 
 const ctxVm = vm.createContext(sandbox);
-for (const f of ["data.js", "game.js"]) {
+for (const f of ["data.js", "achievements.js", "game.js"]) {
   const code = fs.readFileSync(path.join(__dirname, f), "utf8");
   vm.runInContext(code, ctxVm, { filename: f });
 }

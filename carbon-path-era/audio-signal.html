@@ -2,74 +2,101 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>BGM 信号自检</title>
+<title>BGM 转码自检 · Ogg / MP3</title>
 <style>
   html, body { margin: 0; background: #04070d; color: #cfe9f2; font-family: "Microsoft YaHei", system-ui, sans-serif; }
-  canvas { display: block; margin: 0 auto; }
+  canvas { display: block; margin: 0 auto; max-width: 100%; }
 </style>
 </head>
 <body>
-<canvas id="cv" width="720" height="720"></canvas>
+<canvas id="cv" width="720" height="760"></canvas>
 <script>
-// 用 OfflineAudioContext 把 BGM 真正渲染出来，量 RMS/峰值后再画成文字 —— 用来确认"确实有声音"
-// 这一页核对的是"合成版 BGM"（采样曲缺失时的后备），所以先禁掉 <audio> 通道
-window.Audio = undefined;
-const SR = 48000, DUR = 3.0;
-let offline = null;
-window.AudioContext = function () {
-  offline = new OfflineAudioContext(2, Math.floor(SR * DUR), SR);
-  offline.resume = () => Promise.resolve();
-  return offline;
-};
-</script>
-<script src="audio.js"></script>
-<script>
+// 检查与 Godot 原曲同源的网页转码：Ogg Vorbis（优先）与 MP3（回退）。
+// 用 WebAudio 解码后读采样，核对时长 / 采样率 / 声道 / 音量，而不是只看文件头。
 const cv = document.getElementById("cv");
-const ctx = cv.getContext("2d");
+const cvx = cv.getContext("2d");
 function draw(lines) {
-  ctx.fillStyle = "#04070d";
-  ctx.fillRect(0, 0, 720, 720);
-  ctx.fillStyle = "#cfe9f2";
-  ctx.font = '700 24px "Microsoft YaHei",system-ui,sans-serif';
+  cvx.fillStyle = "#04070d";
+  cvx.fillRect(0, 0, 720, 760);
   lines.forEach((l, i) => {
-    ctx.fillStyle = l.startsWith("PASS") ? "#8bec62" : l.startsWith("FAIL") ? "#ff735e" : "#cfe9f2";
-    ctx.font = i < 2 ? '700 26px "Microsoft YaHei",system-ui,sans-serif' : '18px "Microsoft YaHei",system-ui,sans-serif';
-    ctx.fillText(l, 32, 70 + i * 46);
+    cvx.fillStyle = l.startsWith("PASS") ? "#8bec62" : l.startsWith("FAIL") ? "#ff735e" : "#cfe9f2";
+    cvx.font = i < 2 ? '700 26px "Microsoft YaHei",system-ui,sans-serif' : '18px "Microsoft YaHei",system-ui,sans-serif';
+    cvx.fillText(l, 32, 64 + i * 38);
   });
+  document.body.setAttribute("data-result", lines.join(" | "));
 }
 
-draw(["载入中…（若一直停在这是脚本没跑起来）"]);
-if (typeof OfflineAudioContext === "undefined") draw(["当前浏览器没有 OfflineAudioContext"]);
+const FILES = [
+  { name: "Ogg Vorbis", url: "audio/bgm_normal.ogg", magic: "OggS" },
+  { name: "MP3", url: "audio/bgm_normal.mp3", magic: "" },
+];
+const TARGET = 149.493;
+
+draw(["载入中…（请通过本地 HTTP 预览打开）"]);
+
 (async () => {
-  const A = window.GameAudio;
   try {
-    A.init();
-    A.setTier(1);
-    A.startMusic();
-    // 再补一次调度：offline 的 currentTime 恒为 0，先手动多排一小节
-    const buf = await offline.startRendering();
-    const ch = buf.getChannelData(0);
-    const from = Math.floor(SR * 0.3), to = Math.floor(SR * 2.8);
-    let sum = 0, peak = 0;
-    for (let i = from; i < to; i++) {
-      const v = ch[i];
-      sum += v * v;
-      peak = Math.max(peak, Math.abs(v));
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error("浏览器不支持 Web Audio");
+    const ac = new AC();
+    const lines = ["BGM 转码自检 · 与 Godot 原曲同源"];
+    const probes = [];
+
+    for (const f of FILES) {
+      const res = await fetch(f.url);
+      if (!res.ok) throw new Error(`${f.url} HTTP ${res.status}`);
+      const bytes = await res.arrayBuffer();
+      const head = String.fromCharCode(...new Uint8Array(bytes, 0, 4));
+      let buffer = null, decodeError = "";
+      try {
+        buffer = await ac.decodeAudioData(bytes.slice(0));
+      } catch (e) {
+        decodeError = String(e && e.message || e);
+      }
+      const sizeMb = bytes.byteLength / 1048576;
+      let rms = 0, peak = 0;
+      if (buffer) {
+        const data = buffer.getChannelData(0);
+        const count = Math.min(data.length, Math.floor(buffer.sampleRate * 3));
+        let sum = 0;
+        for (let i = 0; i < count; i++) {
+          const v = data[i];
+          sum += v * v;
+          peak = Math.max(peak, Math.abs(v));
+        }
+        rms = Math.sqrt(sum / Math.max(1, count));
+      }
+      probes.push({ f, head, buffer, sizeMb, rms, peak, decodeError });
     }
-    const rms = Math.sqrt(sum / (to - from));
-    const lines = [
-      "BGM 离线渲染自检",
-      `时长 ${DUR.toFixed(1)}s · 采样率 ${SR}`,
-      `RMS = ${rms.toFixed(4)}`,
-      `PEAK = ${peak.toFixed(4)}`,
-      rms > 0.01 ? "PASS 背景音有实际音频输出（RMS > 0.01）" : "FAIL 背景音几乎无声（RMS ≤ 0.01）",
-      peak > 0.05 ? "PASS 峰值正常（> 0.05）" : "FAIL 峰值过低",
-      rms < 0.30 ? "PASS 未过载（RMS < 0.30）" : "FAIL 可能过载",
-    ];
+
+    for (const p of probes) {
+      const name = p.f.name;
+      const tag = `${name} · ${p.sizeMb.toFixed(2)}MB · 文件头 ${p.head.replace(/[^\x20-\x7e]/g, "#")}`;
+      lines.push(tag);
+      if (!p.buffer) {
+        lines.push(`FAIL ${name} 解码失败：${p.decodeError}`);
+        continue;
+      }
+      const b = p.buffer;
+      lines.push(`      ${b.duration.toFixed(3)}s · ${b.sampleRate}Hz · ${b.numberOfChannels} 声道`);
+      lines.push(Math.abs(b.duration - TARGET) < 0.05 ? `PASS ${name} 时长与 Godot 原曲一致` : `FAIL ${name} 时长 ${b.duration.toFixed(3)}s 不符`);
+      lines.push(b.sampleRate === 44100 && b.numberOfChannels === 1 ? `PASS ${name} 44100Hz / 单声道` : `FAIL ${name} 采样率或声道不符`);
+      lines.push(`      ${name} 前 3 秒 RMS=${p.rms.toFixed(4)} PEAK=${p.peak.toFixed(4)}`);
+      lines.push(p.rms > 0.005 ? `PASS ${name} 有实际声音信号` : `FAIL ${name} 接近静音`);
+      lines.push(p.peak > 0.05 && p.peak <= 1 ? `PASS ${name} 峰值正常未削波` : `FAIL ${name} 峰值异常`);
+    }
+
+    const ready = probes.filter((p) => p.buffer);
+    if (ready.length === 2) {
+      const [a, b] = ready;
+      const near = Math.abs(a.rms - b.rms) < Math.max(0.01, a.rms * 0.25);
+      lines.push(near ? "PASS 两种格式响度接近（同一母带转码）" : "FAIL 两种格式响度差异过大");
+      lines.push(a.buffer.length === b.buffer.length ? "PASS 两种格式采样总数一致" : "FAIL 采样总数不一致");
+      lines.push(`      OggS 标识 ${a.head === "OggS" ? "正确" : "缺失"} · MP3 标识 ${/^(ID3|\xff)/.test(b.head) ? "正确" : "缺失"}`);
+    }
     draw(lines);
-    document.body.setAttribute("data-result", lines.join(" | "));
   } catch (e) {
-    draw(["渲染失败", String(e), typeof e === "object" && e && e.message ? e.message : ""]);
+    draw(["FAIL 转码文件读取失败", String(e), "请使用预览链接，不要直接双击本测试页。"]);
   }
 })();
 </script>

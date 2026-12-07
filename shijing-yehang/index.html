@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#071b24" />
+    <meta
+      name="description"
+      content="诗境夜航：3D 古诗文交互游戏。乘舟驶入《山居秋暝》《登高》《念奴娇·赤壁怀古》等作品的意境，在航行、收集与诗句挑战中完成主动回忆与错题复习。"
+    />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>诗境夜航 · 古诗文交互游戏</title>
+    <script type="module" crossorigin src="./assets/app.bundle.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BjgHKaMu.css" />
+    <style>
+      /* 绘本馆统一返回入口：跟在游戏顶栏右侧的动作按钮里，不遮挡行舟与答题面板 */
+      #back-to-library {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 8px 14px;
+        border: 1px solid rgba(217, 184, 119, 0.28);
+        border-radius: 999px;
+        background: rgba(7, 27, 36, 0.55);
+        color: #d9c8a6;
+        font: 500 13px/1 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        letter-spacing: 0.08em;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: color 160ms ease-out, background 160ms ease-out, border-color 160ms ease-out;
+      }
+      #back-to-library:hover {
+        color: #f0d49a;
+        border-color: rgba(240, 212, 154, 0.55);
+        background: rgba(217, 184, 119, 0.12);
+      }
+      @media (max-width: 560px) {
+        #back-to-library { padding: 7px 10px; font-size: 12px; letter-spacing: 0.04em; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // 把「返回书馆」挂进游戏自己的顶栏按钮组（#top-actions 由 React 渲染，稍后出现）
+      (function () {
+        var LINK = '<a id="back-to-library" href="../index.html?subject=chinese" title="回到高中全学科绘本馆">← 返回书馆</a>';
+        var tries = 0;
+        function place() {
+          var bar = document.getElementById("top-actions");
+          if (!bar) {
+            if (tries++ < 120) requestAnimationFrame(place);
+            return;
+          }
+          if (document.getElementById("back-to-library")) return;
+          bar.insertAdjacentHTML("afterbegin", LINK);
+        }
+        place();
+      })();
+    </script>
+  </body>
+</html>

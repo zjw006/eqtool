@@ -1,0 +1,10 @@
+{
+  "name": "carbon-era-web-2d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "碳途纪元 2D 浏览器版",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node selftest.js"
+  }
+}
