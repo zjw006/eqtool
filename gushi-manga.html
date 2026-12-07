@@ -4,14 +4,26 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>漫画文言文 · 原文 / 译注 / 漫画 对照</title>
-<link rel="stylesheet" href="fonts/lxgw/lxgw.css">
 <style>
 :root{
   --paper:#f5efdf; --card:#fffdf6; --ink:#2b2622; --ink2:#5a524a;
   --red:#b03a2e; --red-d:#8e2f24; --line:#e3d9c2; --blue:#3a6b8a; --green:#5a7d4f;
 }
+@font-face{
+  font-family:"ZCOOL KuaiLe";
+  src:url("fonts/zcool-kuaile.woff2") format("woff2");
+  font-display:swap; font-weight:400;
+}
 *{box-sizing:border-box}
-body{margin:0;font-family:"LXGW WenKai Lite","LXGW WenKai","KaiTi","STKaiti","Noto Sans SC",system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+/* 手绘体：大标题、按钮、卡片标题、口诀卡 */
+.font-hand,.font-scrawl,
+.brand,.poem-head h2,.know-card h3,.map-head h2,.map-chapter,.side-title,
+.topbar h1,.topbar .tools button,.back-link,.map-head a,.map-head .prog,
+.sealbox,.plan-chip,.quiz-bar button,.card-foot button,.lvl,.map-tip{
+  font-family:"ZCOOL KuaiLe","PingFang SC","Microsoft YaHei",system-ui,sans-serif !important;
+  letter-spacing:.5px;
+}
 /* ===== 顶栏 ===== */
 .topbar{background:linear-gradient(160deg,#c0392b,#8e2f24);color:#fff;padding:0 16px;position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .topbar-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 0}
@@ -129,8 +141,7 @@ body.reader #mapView{display:none}
 .map-head a{color:#fff;text-decoration:none;font-size:12px;border:1px solid rgba(255,255,255,.55);border-radius:6px;padding:3px 8px;white-space:nowrap}
 /* 手写体标题 */
 .brand, .poem-head h2, .map-head h2, .map-chapter, .side-title, .know-card h3{
-  font-family:"LXGW WenKai Lite","LXGW WenKai","KaiTi","STKaiti",serif;
-  font-weight:900; letter-spacing:1.5px;
+  font-weight:400;
 }
 .map-head .sub{display:flex;gap:12px;font-size:11px;opacity:.82;margin-top:6px;flex-wrap:wrap}
 .map-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 0 100px}
