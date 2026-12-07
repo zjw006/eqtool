@@ -73,10 +73,11 @@
   .bottomnotes{display:flex;flex-direction:column;gap:5px;
     width:var(--bw);margin-top:2px}
   .bottomnotes .decision{width:100%}
-  /* 棋盘右上角的控件条（左边小标题 + 右边按钮） */
-  .boardtop{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  /* 棋盘右上角的控件条（左边返回 + 小标题 + 目标，右边按钮；窄屏自动换行） */
+  .boardtop{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:8px 10px;
     width:var(--bw)}
-  .minititle{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
+  .minititle{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1 1 auto;overflow:hidden;white-space:nowrap}
+  .minititle b,.minititle i{flex:0 1 auto;min-width:2em;overflow:hidden;text-overflow:ellipsis}
   .minititle b{font-size:clamp(12px,1.55vmin,14.5px);font-weight:900;letter-spacing:.5px}
   .minititle i{font-style:normal;font-size:clamp(11px,1.4vmin,13px);color:#8A8071;
     font-weight:600;overflow:hidden;text-overflow:ellipsis}
@@ -105,9 +106,10 @@
   .board-col.hot{--bw:min(100%,58vh,640px)}   /* 环境关多了一行环境条，棋盘让出一点高度 */
   .board-col.hot #board{filter:sepia(.08) saturate(1.04) brightness(1.005)}
   @keyframes hotbreathe{0%,100%{opacity:.45}50%{opacity:.95}}
-  .btns{display:flex;gap:8px;align-items:center;flex:0 0 auto}
-  /* 绘本馆统一返回入口：跟其它按钮同排，不遮挡棋盘 */
+  .btns{display:flex;gap:8px;align-items:center;flex:0 0 auto;margin-left:auto}
+  /* 绘本馆统一返回入口：放在顶栏最左侧，不占 HUD 的宽度 */
   .back-lib{display:inline-flex;align-items:center;gap:4px;text-decoration:none;
+    flex:0 0 auto;line-height:1;
     border:2px solid var(--ink);border-radius:10px;background:#FFFDF8;color:var(--ink);
     padding:3px 9px;font-size:clamp(10px,1.3vmin,13px);font-weight:800;
     white-space:nowrap;box-shadow:none;transition:background .15s,transform .15s}
@@ -445,6 +447,9 @@
   }
   @media (max-width:520px){
     .board-wrap{width:min(100%,44vh,520px)}
+    /* 超窄屏只留箭头，把宽度让给目标进度 */
+    .back-lib{padding:3px 7px}
+    .back-lib-txt{display:none}
   }
 </style>
 </head>
@@ -453,6 +458,7 @@
   <main>
     <div class="board-col">
       <div class="boardtop">
+        <a class="back-lib" href="../index.html?subject=chemistry" title="返回绘本馆"><span class="back-lib-arrow">←</span><span class="back-lib-txt">书馆</span></a>
         <span class="minititle">
           <b id="brandName">化学反应三消</b><i id="lvHere"></i>
           <span class="goaline">
@@ -462,7 +468,6 @@
           </span>
         </span>
         <span class="btns">
-          <a class="back-lib" href="../index.html?subject=chemistry" title="返回绘本馆">← 书馆</a>
           <button id="mapBtn" class="ghost" title="关卡地图">关卡地图</button>
           <button id="soundBtn" class="ghost icon-btn" title="音效开关" aria-label="音效开关">
             <svg viewBox="0 0 24 20" width="20" height="17" aria-hidden="true">
