@@ -1,0 +1,2722 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>化学反应三消 · 十八关实验台</title>
+<style>
+  :root{
+    --paper:#FAF7F0;
+    --ink:#1A1A1A;
+    --gold:#F5C518;
+    --red:#D8342B;
+    --line:#E4DCCB;
+    --cell-a:#F1EBDD;
+    --cell-b:#F8F4EA;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--paper);
+    background-image:radial-gradient(#E7DFCF 1px,transparent 1px);
+    background-size:9px 9px;
+    color:var(--ink);
+    font-family:"Microsoft YaHei","Noto Sans SC","PingFang SC",system-ui,sans-serif;
+    display:flex;justify-content:center;align-items:center;
+    padding:clamp(6px,1.5vmin,16px);
+    touch-action:manipulation;
+    overflow:hidden;
+  }
+  #app{width:100%;max-width:1200px;display:flex;flex-direction:column;gap:clamp(6px,1.3vmin,14px);height:100%}
+
+  /* ---------- 顶栏 ---------- */
+  header{display:flex;align-items:center;gap:clamp(6px,1vmin,12px);flex-wrap:wrap;flex:0 0 auto}
+  h1{margin:0;font-size:clamp(15px,2.3vmin,23px);letter-spacing:.5px;white-space:nowrap}
+  .badge{font-size:clamp(9px,1.2vmin,11.5px);border:2px solid var(--ink);border-radius:999px;
+    padding:1px 8px;font-weight:700;white-space:nowrap}
+  .hud{margin-left:auto;display:flex;align-items:center;gap:clamp(5px,.9vmin,12px);flex-wrap:wrap}
+  .pill{display:flex;align-items:center;gap:5px;font-size:clamp(9px,1.2vmin,12px);
+    border:2px solid var(--ink);border-radius:999px;padding:1px 8px;background:#fff;white-space:nowrap;font-weight:700}
+  .pill b{font-variant-numeric:tabular-nums}
+  .pill.rich{background:#E8F3E9}
+  .pill.poor{background:#FBE9E7}
+  button{font-family:inherit;font-weight:800;cursor:pointer;border:2.5px solid var(--ink);
+    background:#fff;border-radius:10px;padding:4px 11px;font-size:clamp(10px,1.3vmin,13px);
+    box-shadow:3px 3px 0 rgba(26,26,26,.85);transition:transform .06s,box-shadow .06s;color:var(--ink)}
+  button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(26,26,26,.85)}
+  button:disabled{opacity:.4;box-shadow:2px 2px 0 rgba(26,26,26,.22);cursor:not-allowed}
+  button:disabled:active{transform:none;box-shadow:2px 2px 0 rgba(26,26,26,.22)}
+  button.primary.ready{outline:2.5px solid #E8B607;outline-offset:2px}
+  button.primary{background:var(--gold)}
+  button.ghost{box-shadow:none;border-width:2px;padding:3px 9px;background:#FFFDF8}
+  /* 图标按钮：只要图标，不要外框 —— 把横向空间留给关卡名 */
+  button.icon-btn{display:inline-flex;align-items:center;justify-content:center;
+    width:26px;height:26px;padding:0;border:none;background:transparent;box-shadow:none;
+    border-radius:8px;color:var(--ink);transition:background .12s,transform .08s}
+  button.icon-btn:hover{background:rgba(26,26,26,.07)}
+  button.icon-btn:active{transform:scale(.92);box-shadow:none}
+  .icon-btn svg{display:block;color:inherit}
+  .icon-btn .x{display:none}
+  .icon-btn.snd-off .wav{display:none}
+  .icon-btn.snd-off .x{display:block}
+  .icon-btn.snd-off{opacity:.55}
+  select.ghost{font-family:inherit;font-weight:800;font-size:clamp(10px,1.3vmin,13px);
+    border:2px solid var(--ink);border-radius:9px;background:#FFFDF8;color:var(--ink);
+    padding:3px 6px;cursor:pointer;max-width:7.5em}
+
+  /* ---------- 主区：单列居中（棋盘 + 下方的解释区） ---------- */
+  main{display:flex;justify-content:center;align-items:flex-start;
+    flex:1 1 auto;min-height:0;overflow:auto}
+  .board-col{--bw:min(100%,62vh,640px);display:flex;flex-direction:column;align-items:center;
+    gap:clamp(5px,1vmin,10px);min-height:0;width:100%}
+  /* 棋盘下方的说明区：合格清单 + 本关要点，平铺 */
+  .bottomnotes{display:flex;flex-direction:column;gap:5px;
+    width:var(--bw);margin-top:2px}
+  .bottomnotes .decision{width:100%}
+  /* 棋盘右上角的控件条（左边小标题 + 右边按钮） */
+  .boardtop{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    width:var(--bw)}
+  .minititle{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
+  .minititle b{font-size:clamp(12px,1.55vmin,14.5px);font-weight:900;letter-spacing:.5px}
+  .minititle i{font-style:normal;font-size:clamp(11px,1.4vmin,13px);color:#8A8071;
+    font-weight:600;overflow:hidden;text-overflow:ellipsis}
+  .minititle i::before{content:'·';margin-right:6px;color:#C9BFAC}
+  /* 目标胶囊（在标题栏里） */
+  .goaline{display:inline-flex;align-items:baseline;gap:2px;flex:0 0 auto;
+    padding:2px 9px;border:2px solid #C9A227;border-radius:999px;background:#FFF9E6;
+    font-weight:900;font-size:clamp(11.5px,1.45vmin,13.5px);color:#3A3120;line-height:1.35}
+  .goaline em{font-style:normal;margin-right:4px}
+  .goaline b{font-size:1.18em}
+  .goaline s{text-decoration:none;opacity:.35;margin:0 1px}
+  .goaline span#goalNeed{opacity:.55}
+  .goaline span#goalPct{margin-left:6px;color:#8A6A00;opacity:.9;font-size:.95em}
+  /* 环境行（高温高压关专用）：并进状态区，作为第 3 行 */
+  .envrow{display:none;align-items:baseline;gap:7px;flex-wrap:wrap;margin-top:2px;
+    padding:2px 0 2px 8px;border-left:3px solid #E8A33D;
+    color:#7A4A00;font-weight:900;font-size:clamp(10.5px,1.3vmin,12.5px);line-height:1.5}
+  .envrow.on{display:flex}
+  .envrow em{font-style:normal;color:#9A6410;opacity:.85;font-weight:800}
+  .envrow b{font-variant-numeric:tabular-nums;letter-spacing:.2px}
+  /* 棋盘内的高温高压氛围：只做表现，不参与任何判定 */
+  .hotglow{position:absolute;inset:0;border-radius:11px;pointer-events:none;opacity:0;
+    transition:opacity .6s ease;
+    box-shadow:inset 0 0 0 3px rgba(232,163,61,.5), inset 0 0 32px rgba(240,122,30,.22)}
+  .board-wrap.hot .hotglow{opacity:1;animation:hotbreathe 3.6s ease-in-out infinite}
+  .board-col.hot{--bw:min(100%,58vh,640px)}   /* 环境关多了一行环境条，棋盘让出一点高度 */
+  .board-col.hot #board{filter:sepia(.08) saturate(1.04) brightness(1.005)}
+  @keyframes hotbreathe{0%,100%{opacity:.45}50%{opacity:.95}}
+  .btns{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+  /* 绘本馆统一返回入口：跟其它按钮同排，不遮挡棋盘 */
+  .back-lib{display:inline-flex;align-items:center;gap:4px;text-decoration:none;
+    border:2px solid var(--ink);border-radius:10px;background:#FFFDF8;color:var(--ink);
+    padding:3px 9px;font-size:clamp(10px,1.3vmin,13px);font-weight:800;
+    white-space:nowrap;box-shadow:none;transition:background .15s,transform .15s}
+  .back-lib:hover{background:#F5EDD8;transform:translateY(-1px)}
+  .back-lib:active{transform:translate(1px,1px)}
+
+  .board-wrap{
+    position:relative;
+    width:var(--bw);
+    aspect-ratio:1/1;
+    background:#fff;border:3px solid var(--ink);border-radius:14px;
+    box-shadow:6px 6px 0 rgba(26,26,26,.9);
+    overflow:hidden;flex:0 0 auto;
+  }
+  svg.board{display:block;width:100%;height:100%;cursor:pointer}
+
+  /* ---------- 即时反馈（toast，浮在棋盘上，1.6s 消失） ---------- */
+  .toast{position:absolute;left:50%;top:9px;transform:translate(-50%,-8px);z-index:6;
+    padding:4px 12px;border-radius:999px;border:2.5px solid var(--ink);background:#fff;
+    font-size:clamp(10px,1.35vmin,13px);font-weight:800;white-space:nowrap;max-width:94%;
+    overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;
+    transition:opacity .16s ease,transform .16s ease;box-shadow:3px 3px 0 rgba(26,26,26,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.ok{background:#E8F3E9;border-color:#2E7D46;color:#1F5A32}
+  .toast.warn{background:#FDF6DC;border-color:#B58A00;color:#6E5600}
+  .toast.block{background:#FBE9E7;border-color:var(--red);color:#8E1B14}
+
+  /* ---------- 技能工具条（放在棋盘下面，离操作对象更近） ---------- */
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;
+    width:var(--bw)}
+  .tool{min-width:5.2em;font-size:clamp(11px,1.5vmin,14px);padding:6px 12px;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px}
+  .tool .bico{width:14px;height:14px;flex:0 0 auto;margin-top:-1px}
+  .tool .cost{font-size:.72em;opacity:.72;margin-left:1px;font-weight:700}
+
+  /* ---------- 决策栏：只显示此刻最该关心的那一条 ---------- */
+  .decision{width:var(--bw);min-height:3.1em;display:flex;align-items:center;
+    justify-content:center;text-align:center;padding:5px 11px;border-radius:10px;
+    border:2.5px solid transparent;font-size:clamp(13px,1.65vmin,15px);font-weight:900;
+    line-height:1.55;transition:background .2s,border-color .2s,color .2s}
+  .decision.info{color:#6B6154;background:transparent;border-color:transparent;font-weight:600}
+  .bottomnotes .decision.info{color:#B3A895;font-weight:500;font-size:clamp(11px,1.4vmin,12.5px);
+    min-height:0;background:transparent;border-color:transparent}
+  .decision.hint{color:#6E5600;background:#FDF6DC;border-color:#E8D9A0}
+  .decision.warn{color:#6E5600;background:#FDF6DC;border-color:#B58A00}
+  .decision.block{color:#8E1B14;background:#FBE9E7;border-color:var(--red)}
+
+  /* 参考级内容默认收起 */
+  details.card>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:6px;
+    font-size:clamp(10px,1.3vmin,13px);font-weight:800;letter-spacing:1px}
+  details.card>summary::-webkit-details-marker{display:none}
+  details.card>summary::after{content:'点开';margin-left:auto;font-size:.8em;color:#8A8071;font-weight:400}
+  details.card[open]>summary::after{content:'收起'}
+  details.card[open]>summary{margin-bottom:7px}
+  details.card>summary span{font-weight:400;color:#8A8071;letter-spacing:0}
+
+  /* ---------- 侧栏 ---------- */
+  aside{display:flex;flex-direction:column;gap:clamp(6px,1.2vmin,12px);min-height:0;overflow:auto}
+  .side-stack{display:contents}
+  .card{background:#fff;border:2.5px solid var(--ink);border-radius:11px;
+    box-shadow:4px 4px 0 rgba(26,26,26,.85);padding:clamp(7px,1.2vmin,13px) clamp(9px,1.4vmin,15px)}
+  .card h2{margin:0 0 8px;font-size:clamp(11.5px,1.4vmin,14px);letter-spacing:1px;display:flex;align-items:baseline;gap:6px}
+  .card h2 span{font-weight:400;color:#8A8071;letter-spacing:0;font-size:clamp(10px,1.2vmin,11.5px)}
+
+  .compose{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:34px}
+  .compose .empty{color:#B6AB95;font-size:12px}
+  .ctok{width:clamp(26px,3.4vmin,34px);height:clamp(26px,3.4vmin,34px);border:2.5px solid var(--ink);
+    display:flex;align-items:center;justify-content:center;font-weight:900;
+    font-size:clamp(11px,1.6vmin,15px)}
+  .ctok.circle{border-radius:50%}
+  .ctok.hex{clip-path:polygon(50% 2%,95% 27%,95% 73%,50% 98%,5% 73%,5% 27%)}
+  .ctok.rrect{border-radius:9px}
+  .ctok.rect{border-radius:2px}
+  .plus{font-weight:900;color:#B6AB95;font-size:12px}
+  .status{font-size:clamp(10px,1.25vmin,12.5px);line-height:1.55;margin-top:7px;color:#5A5246;min-height:2.6em}
+  .status.ok{color:#2E7D46;font-weight:800}
+  .status.bad{color:var(--red);font-weight:800}
+  .status.hint{color:#8A7A2A}
+
+  .barline{display:flex;align-items:center;gap:7px;font-size:clamp(12px,1.42vmin,13.5px);font-weight:700;margin-top:7px}
+  .barline:first-of-type{margin-top:0}
+  .bar{position:relative;flex:1;height:clamp(9px,1.4vmin,14px);border:2.5px solid var(--ink);
+    border-radius:999px;background:#F1EBDD;overflow:hidden}
+  .bar i{display:block;height:100%;width:0%;transition:width .25s ease}
+  .bar .fill-gold{background:var(--gold)}
+  .bar .fill-red{background:var(--red)}
+  /* 四根条各用一种颜色，颜色本身就是含义：
+     纯度=绿（干净）→ 不够变红 / 能量=蓝（电荷）/ 氧气=橙（助燃）→ 不足变红 / 步数=灰（预算） */
+  .bar .fill-green{background:#4FA85B}
+  .bar .fill-blue{background:#3E7BD6}
+  .bar .fill-amber{background:#E8A33D}
+  .bar .mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.55}
+  .val{font-variant-numeric:tabular-nums;font-weight:900;min-width:2.6em;text-align:right;font-size:1.1em}
+  .combo{font-weight:900;font-size:clamp(13px,1.9vmin,18px);color:var(--red);opacity:0;transition:opacity .2s}
+  .combo.on{opacity:1}
+
+  .legend{display:flex;flex-wrap:wrap;gap:5px}
+  .syn{display:flex;align-items:center;gap:5px;font-size:clamp(8.5px,1.1vmin,11px);color:#5A5246;
+    border:1.5px solid var(--line);border-radius:7px;padding:2px 7px;background:#FFFDF8;white-space:nowrap}
+  .syn svg{display:block;flex:0 0 auto}
+
+  /* ---------- 文字底板（按重要程度分色，跨全局复用） ----------
+     plate-goal : 本局目标（最重要，金）
+     plate-data : 预算类数据（纯度/步数/能量/氧气，米）
+     plate-ref  : 参考信息（合格清单/说明，虚线灰）
+     plate-warn : 越线告警（红） */
+  .plate{border-radius:9px;padding:7px 10px;border:2px solid transparent;margin-top:8px}
+  .plate:first-of-type{margin-top:0}
+  .plate-goal{background:#FFF9E6;border-color:#E8C86A;border-left:6px solid #E8B607}
+  .plate-goal .goal-mol{background:#fff;border-color:#B98A00}
+  .plate-data{background:#F7F3EA;border-color:#DCD3C2}
+  .plate-ref{background:transparent;border:1.5px dashed #DCD3C2}
+  .plate-ref *{color:#8A8071}
+  .plate-ref b{color:#5A5246;font-weight:900}
+  .plate-ref .tip{border-left:none;padding-left:0;margin-top:0}
+  /* 本关要点：一张浅色小卡片 + 绿色圆点（"这是可学的东西"） */
+  .plate-rule{background:#FFFCF2;border:1.5px solid #E4DCCB;border-radius:11px;padding:8px 11px}
+  .tiphead{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+  .tipdot{width:8px;height:8px;border-radius:50%;background:#4FA85B;flex:0 0 auto;
+    box-shadow:0 0 0 3px rgba(79,168,91,.18)}
+  .tiphead span:last-child{font-size:clamp(11.5px,1.35vmin,13px);font-weight:900;letter-spacing:1px;color:#4A4235}
+  .plate-rule .tip{color:#4A4235;font-weight:600;
+    font-size:clamp(12px,1.42vmin,13.5px);line-height:1.8}
+  .plabel{display:none;font-size:clamp(10.2px,1.14vmin,11.5px);font-weight:900;letter-spacing:1px;
+    color:#5A5246;margin-bottom:3px}
+  /* 关键数值：绿色加粗（和合格清单里的分子名同一处理） */
+  .hot{color:#2E7D46;font-weight:900}
+
+  /* 目标数字当主角 */
+  .goal{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .goal-num{font-weight:900;font-variant-numeric:tabular-nums;line-height:.9;
+    font-size:clamp(28px,4.6vmin,38px);color:#2E2718}
+  .goal-num .sep{opacity:.28;margin:0 3px;font-size:.55em}
+  .goal-num .need{font-size:.5em;opacity:.5}
+  .goal-mol{font-size:clamp(14px,2vmin,18px);align-self:center}
+  .goal-pct{font-size:clamp(13px,1.8vmin,16px);font-weight:900;color:#8A6A00;opacity:.85;align-self:center}
+  .goalleft{font-size:clamp(12px,1.65vmin,14.5px);font-weight:900;color:#8A6A00;margin-top:5px}
+  /* 棋盘上方的状态区：两行两列（纯度/步数 · 能量/氧气） */
+  .statusstrip{display:flex;flex-direction:column;gap:3px;width:var(--bw)}
+  .sbrow{display:flex;gap:clamp(8px,1.6vmin,20px);align-items:center}
+  .sb{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0}
+  .sb + .sb{border-left:2px solid #E3D9C4;padding-left:clamp(7px,1.5vmin,16px)}
+  .sbl{font-size:clamp(10.5px,1.3vmin,12.5px);font-weight:800;color:#6B6154;flex:0 0 auto}
+  .sb .bar{flex:1 1 auto;height:clamp(8px,1.25vmin,12px);min-width:0}
+  .sbv{font-size:clamp(10.5px,1.3vmin,12.5px);font-weight:900;min-width:3.1em;text-align:right;
+    font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .statusstrip.warn .sbrow:first-child .sb:first-child .sbl,
+  .statusstrip.warn .sbrow:first-child .sb:first-child .sbv{color:var(--red)}
+  .statusstrip.lowmoves .sbrow:first-child .sb:nth-child(2) .sbl,
+  .statusstrip.lowmoves .sbrow:first-child .sb:nth-child(2) .sbv{color:var(--red)}
+  .goalbonus{display:none;font-size:clamp(11.5px,1.35vmin,13px);line-height:1.55;color:#7A5F00;margin-top:5px;
+    background:rgba(232,182,7,.14);border:1.5px dashed #C9A227;border-radius:7px;padding:3px 7px}
+  .goalbonus div + div{margin-top:1px}
+  .goalbonus.ok{color:#2E7D46;border-color:#7BB58B;background:rgba(79,168,91,.13)}
+  .plate-warn{background:#FBE9E7;border-color:var(--red)!important}
+  .plate-warn *{color:#8E1B14}
+
+  /* ---------- 任务卡 ---------- */
+  .mission .goal{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .goal-mol{font-size:clamp(14px,2vmin,19px);font-weight:900;letter-spacing:.5px;
+    background:#fff;border:2.5px solid var(--ink);border-radius:8px;padding:1px 9px}
+  .goal-prog{font-size:clamp(15px,2.1vmin,21px);font-weight:900;font-variant-numeric:tabular-nums}
+  .goal-prog small{font-size:.6em;color:#8A8071;font-weight:700}
+  .brief{font-size:clamp(12px,1.42vmin,13.5px);color:#6B6154;font-weight:600;margin-top:6px;line-height:1.7}
+  .brief.accept{margin-top:3px;color:#6B6154;font-weight:600;font-size:clamp(12px,1.42vmin,13.5px);line-height:1.7}
+  .brief.accept b{color:#2E7D46}
+  .puritynote{font-size:clamp(11.5px,1.35vmin,13px);color:#8A8071;font-weight:600;margin:4px 0 2px 4.2em;line-height:1.6}
+  .puritynote.warn{color:var(--red);font-weight:800}
+  .produced{font-size:clamp(11px,1.3vmin,12.5px);color:#6B6154;margin-top:4px;line-height:1.65;font-weight:600}
+  .produced .pok{color:#2E7D46}
+  .produced .pbad{color:#C0271C}
+  /* 物质账本 */
+  .ledgerlist{font-size:clamp(11.5px,1.35vmin,13px);line-height:1.95;color:#4A4235;
+    max-height:9.6em;overflow:auto}
+  .ledgerlist .lrow{display:flex;gap:5px;align-items:baseline;white-space:nowrap}
+  .ledgerlist .lmol{font-weight:900;min-width:3.1em}
+  .ledgerlist .lnum{font-variant-numeric:tabular-nums;color:#6B6154}
+  .ledgerlist .lbad{color:var(--red)}
+  .ledgerlist .lzero{opacity:.45}
+  .mission .tip{font-size:clamp(12px,1.42vmin,13.5px);font-weight:600;color:#4A4235;background:transparent;
+    border:none;border-left:3px solid var(--line);border-radius:0;
+    padding:2px 0 2px 8px;margin-top:6px;line-height:1.8}
+
+  /* ---------- 选中放大 ---------- */
+  @keyframes pick{0%{transform:scale(1)}55%{transform:scale(1.24)}100%{transform:scale(1.16)}}
+  .picked{animation:pick .19s cubic-bezier(.3,1.4,.5,1) both;transform-box:fill-box;transform-origin:center}
+
+  /* ---------- 失败复盘 / 学习报告（底板第 2 级：浅金） ---------- */
+  .review{display:none;text-align:left;width:100%;
+    font-size:clamp(13.5px,1.72vmin,15.5px);line-height:1.85;color:#241E12;font-weight:600;
+    background:#FFFCF0;border:2px solid #E0C36A;border-left:6px solid #E8B607;
+    border-radius:10px;padding:11px 14px}
+  .review.show{display:block}
+  .review h4{margin:0 0 8px;font-size:clamp(13px,1.66vmin,15px);letter-spacing:1px;color:#4A3800;font-weight:900}
+  .review ol{margin:0;padding-left:19px}
+  .review li{margin:0 0 8px}
+  .review li:last-child{margin-bottom:0}
+  .review b{color:#C0271C;font-weight:900}
+
+  /* ---------- 结算（底板第 1 级：白底黑框 + 顶部色条） ---------- */
+  .result-card{width:min(100%,470px);max-height:92%;overflow:auto;background:#FFFDF8;
+    border:3px solid var(--ink);border-radius:16px;box-shadow:7px 7px 0 rgba(26,26,26,.9);
+    padding:clamp(12px,2vmin,20px);display:flex;flex-direction:column;align-items:center;
+    gap:clamp(7px,1.2vmin,11px)}
+  .result-card.win{border-top:9px solid var(--gold)}
+  .result-card.lose{border-top:9px solid #3F3A34}
+  .rs-hero{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;width:100%}
+  .rs-hero h3{margin:0}
+  /* 结算徽章：从上方落下、砸在纸上、轻弹一下 */
+  @keyframes stampin{
+    0%{transform:translateY(-30px) scale(1.16);opacity:0}
+    52%{transform:translateY(4px) scale(.955);opacity:1}
+    74%{transform:translateY(-3px) scale(1.015)}
+    100%{transform:translateY(0) scale(1)}
+  }
+  .result-card.win .rs-hero h3, .result-card.lose .rs-hero h3{
+    animation:stampin .5s cubic-bezier(.25,1.25,.4,1) both}
+  .result-card.win .rs-hero h3{background:#D8342B;color:#fff;padding:4px 22px;border-radius:9px;
+    letter-spacing:3px;border:3px solid var(--ink);box-shadow:4px 4px 0 rgba(26,26,26,.85)}
+  /* 未完成：深灰底白字（不用红，避免和"过关"的红撞） */
+  .result-card.lose .rs-hero h3{background:#3F3A34;color:#fff;padding:4px 22px;border-radius:9px;
+    letter-spacing:2px;border:3px solid var(--ink);box-shadow:4px 4px 0 rgba(26,26,26,.85)}
+  .rs-hero p{margin:0;max-width:34ch;font-size:clamp(10px,1.3vmin,12.5px);line-height:1.6;color:#4A4235}
+  .stars{font-size:clamp(19px,2.9vmin,28px);letter-spacing:5px;color:var(--gold)}
+  .stars .off{color:#DCD3C2}
+  /* 底板第 3 级：米色虚线，明细 */
+  .rslog{font-size:clamp(11.5px,1.35vmin,13px);color:#6B6154;line-height:1.8;width:100%;
+    background:#F7F3EA;border:1.5px dashed #C9BFAC;border-radius:8px;padding:7px 11px;text-align:left}
+  .rsbtns{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+
+  /* ---------- 全局氛围特效（不遮挡盘面） ---------- */
+  .fx{pointer-events:none}
+  .fx .arc{stroke-dasharray:14 8;animation:arcline .35s linear infinite}
+  .fx.halo path{stroke:#CFE6FF;opacity:.5}
+  @keyframes arcline{to{stroke-dashoffset:-44}}
+  .fx-fade{animation:fxfade .72s ease-out both}
+  @keyframes fxfade{0%{opacity:0}10%{opacity:1}72%{opacity:.85}100%{opacity:0}}
+  .fx-fire{animation:fireup .95s ease-out both;transform-box:fill-box;transform-origin:center bottom}
+  @keyframes fireup{0%{transform:translateY(90px) scaleY(.5);opacity:0}
+    20%{opacity:1}100%{transform:translateY(-150px) scaleY(1.25);opacity:0}}
+  .ember{animation:emberfly .95s ease-out both}
+  @keyframes emberfly{0%{transform:translateY(0);opacity:0}
+    25%{opacity:1}100%{transform:translateY(-190px);opacity:0}}
+  /* 局部反应点：把“化学发生在哪一格”点亮 */
+  .cellglow{animation:glowout .8s ease-out both;transform-box:fill-box;transform-origin:center}
+  @keyframes glowout{0%{transform:scale(.35);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+  /* 视觉语法三件套 */
+  .heatwave{animation:heatrise .9s ease-out both}
+  @keyframes heatrise{0%{transform:translateY(8px);opacity:0}25%{opacity:.95}100%{transform:translateY(-34px);opacity:0}}
+  .bubble{animation:bubblerise 1s ease-out both}
+  @keyframes bubblerise{0%{transform:translateY(10px);opacity:0}20%{opacity:1}100%{transform:translateY(-52px);opacity:0}}
+  /* 过滤：水幕从上往下冲过盘面（和通电的电弧、点燃的火光都不同向） */
+  .washwave{animation:washswipe .78s cubic-bezier(.4,0,.7,1) both}
+  @keyframes washswipe{0%{transform:translateY(-140px);opacity:0}
+    22%{opacity:.8}70%{opacity:.55}100%{transform:translateY(720px);opacity:0}}
+  .drop{animation:dropfall .62s ease-in both}
+  @keyframes dropfall{0%{transform:translateY(-2px);opacity:0}
+    28%{opacity:1}100%{transform:translateY(40px);opacity:0}}
+  /* 剧烈反应：更长的闪光 + 更久的气泡（约 2.3 秒） */
+  .violentflash{transform-box:fill-box;transform-origin:center;animation:vflash 1.15s ease-out both}
+  @keyframes vflash{0%{transform:scale(.32);opacity:.92}55%{opacity:.55}100%{transform:scale(2.1);opacity:0}}
+  .violentflash.slow{animation-duration:1.6s;animation-delay:.18s}
+  .splash{animation:splashout 1s ease-out both}
+  @keyframes splashout{0%{opacity:0}25%{opacity:.95}100%{opacity:0;transform:translateY(-20px) scale(1.25)}}
+  .bubble-slow{animation:bubbleriseSlow 1.7s ease-out both}
+  @keyframes bubbleriseSlow{0%{transform:translateY(14px) scale(.55);opacity:0}
+    15%{opacity:1}100%{transform:translateY(-78px) scale(1.2);opacity:0}}
+  /* 目标产物飞入任务卡 */
+  .flytok{position:fixed;z-index:70;pointer-events:none;
+    transform:translate(-50%,-50%);
+    padding:3px 9px;border-radius:9px;border:2.5px solid var(--ink);
+    background:#fff;color:#1A1A1A;font-weight:900;font-size:clamp(11px,1.5vmin,14px);
+    box-shadow:2px 2px 0 rgba(26,26,26,.55);white-space:nowrap;
+    transition:transform .58s cubic-bezier(.34,.02,.3,1), opacity .58s ease-in}
+  @keyframes goalbump{0%{transform:scale(1)}45%{transform:scale(1.22)}100%{transform:scale(1)}}
+  .goal-bump{animation:goalbump .34s ease-out;display:inline-block}
+
+  /* ---------- 关卡地图 ---------- */
+  .map-overlay{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+    background:rgba(250,247,240,.95);padding:16px;overflow:auto}
+  .map-overlay.show{display:flex}
+  .map-card{width:min(100%,760px);background:#FFFDF8;border:3px solid var(--ink);border-radius:16px;
+    box-shadow:7px 7px 0 rgba(26,26,26,.9);padding:clamp(12px,2vmin,20px)}
+  .map-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
+  .map-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .map-head h3{margin:0;font-size:clamp(15px,2.2vmin,20px);letter-spacing:1px}
+  .map-body{width:100%}
+  .map-body svg{display:block;width:100%;height:auto}
+  .map-tip{font-size:clamp(11px,1.3vmin,12.5px);color:#8A8071;margin-top:8px;text-align:center}
+  /* 符号说明（? 二级页） */
+  .help-card{width:min(100%,580px)}
+  .legend.big{display:flex;flex-direction:column;gap:8px}
+  .legend.big .syn{display:flex;align-items:center;gap:11px;border:2px solid var(--line);border-radius:10px;
+    padding:9px 13px;background:#FFFDF8;font-size:clamp(11.5px,1.35vmin,13px);white-space:normal}
+  .legend.big .syn svg{flex:0 0 auto}
+  .legend.big .syn span{font-weight:900;min-width:4.4em}
+  .legend.big .syn em{font-style:normal;color:#6B6154;line-height:1.5}  .mapnode{cursor:pointer}
+  .mapnode:hover circle.nodebg{fill:#FFF3CC}
+  .mapnode.current circle.nodebg{fill:var(--gold);stroke:#B98A00}
+  .mapnode.done circle.nodebg{fill:#E8F3E9;stroke:#2E7D46}
+
+  /* ---------- 死局遮罩 ---------- */
+  .overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;background:rgba(250,247,240,.95);padding:16px;text-align:center;z-index:5;overflow:auto}
+  .overlay.show{display:flex}
+  .overlay h3{margin:0;font-size:clamp(18px,2.6vmin,26px)}
+  .overlay p{margin:0;max-width:34ch;font-size:clamp(10px,1.3vmin,12.5px);line-height:1.6;color:#5A5246}
+  /* 结算用整屏卡片：小屏上按钮不会被挤到折叠线以下 */
+  #result{position:fixed;z-index:60;background:rgba(250,247,240,.975);padding:clamp(12px,2vmin,20px)}
+
+  /* ---------- 动画 ---------- */
+  @keyframes fall{from{transform:translateY(-46px) scale(.82);opacity:0}to{transform:none;opacity:1}}
+  .fall{animation:fall .26s cubic-bezier(.2,.8,.3,1) both}
+  @keyframes burst{from{transform:scale(.25);opacity:.85}to{transform:scale(2.1);opacity:0}}
+  .fxburst{animation:burst .42s ease-out forwards;transform-origin:center;transform-box:fill-box}
+  @keyframes ringpulse{0%{opacity:.9}100%{opacity:0}}
+  .selring{animation:ringpulse 1.1s ease-in-out infinite alternate}
+  .hintring{animation:ringpulse .9s ease-in-out infinite alternate}
+
+  /* ---------- 屏幕适配 ---------- */
+  /* 窄屏 / 竖屏：单列，从上到下一条线 */
+  @media (max-width:860px){
+    body{overflow:auto;align-items:flex-start}
+    #app{height:auto}
+    main{display:block}
+    .boardtop{width:100%}
+    .statusstrip{width:100%}
+    .board-wrap{width:min(100%,46vh,520px)}
+    .bottomnotes{width:100%}
+  }
+  /* 很矮的横屏（手机横放）：棋盘缩小，仍走单列 */
+  @media (max-height:560px) and (orientation:landscape){
+    .board-wrap{width:min(100%,52vh,420px)}
+    .card.legend-card{display:none}
+  }
+  @media (max-width:520px){
+    .board-wrap{width:min(100%,44vh,520px)}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <main>
+    <div class="board-col">
+      <div class="boardtop">
+        <span class="minititle">
+          <b id="brandName">化学反应三消</b><i id="lvHere"></i>
+          <span class="goaline">
+            <em id="goalMol">CO₂</em>
+            <b id="goalCount">0</b><s>/</s><span id="goalNeed">2</span>
+            <span id="goalPct">0%</span>
+          </span>
+        </span>
+        <span class="btns">
+          <a class="back-lib" href="../index.html?subject=chemistry" title="返回绘本馆">← 书馆</a>
+          <button id="mapBtn" class="ghost" title="关卡地图">关卡地图</button>
+          <button id="soundBtn" class="ghost icon-btn" title="音效开关" aria-label="音效开关">
+            <svg viewBox="0 0 24 20" width="20" height="17" aria-hidden="true">
+              <path d="M3 7.5h4l5-4.2v13.4l-5-4.2H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path class="wav" d="M16 6.6a5.2 5.2 0 0 1 0 6.8M18.6 4a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path class="x" d="M16.5 6.5l6 7M22.5 6.5l-6 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button id="helpBtn" class="ghost icon-btn" title="符号说明" aria-label="符号说明">
+            <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M7.6 7.6a2.5 2.5 0 1 1 3.2 2.4c-.6.2-.8.7-.8 1.3v.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="10" cy="14.6" r="1.2" fill="currentColor"/>
+            </svg>
+          </button>
+          <button id="hintBtn" class="ghost icon-btn" title="提示下一步" aria-label="提示下一步">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+              <path d="M10 2.6a5.2 5.2 0 0 0-3.1 9.4c.6.5.9 1.1.9 1.8v.5h4.4v-.5c0-.7.3-1.3.9-1.8A5.2 5.2 0 0 0 10 2.6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+              <path d="M8.2 16.6h3.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button id="resetBtn" class="ghost">重开</button>
+        </span>
+      </div>
+      <div class="statusstrip">
+        <div class="sbrow">
+          <div class="sb">
+            <span class="sbl">纯度</span>
+            <div class="bar"><i id="purityFill" class="fill-green"></i><span class="mark" id="purityMark"></span></div>
+            <span class="sbv" id="purityVal">—</span>
+          </div>
+          <div class="sb">
+            <span class="sbl">步数</span>
+            <div class="bar"><i id="movesFill" style="background:#8A7F6B"></i></div>
+            <span class="sbv" id="movesVal">—</span>
+          </div>
+        </div>
+        <div class="sbrow">
+          <div class="sb">
+            <span class="sbl">能量</span>
+            <div class="bar"><i id="energyFill" class="fill-blue"></i></div>
+            <span class="sbv" id="energyVal">0%</span>
+          </div>
+          <div class="sb">
+            <span class="sbl">氧气</span>
+            <div class="bar"><i id="oxygenFill" class="fill-amber"></i><span class="mark" id="oxygenMark"></span></div>
+            <span class="sbv" id="oxygenVal">0</span>
+          </div>
+        </div>
+        <div class="envrow" id="envChip"></div>
+      </div>
+      <div class="board-wrap">
+        <svg class="board" id="board" viewBox="0 0 640 640" aria-label="化学反应棋盘"></svg>
+        <div class="hotglow" aria-hidden="true"></div>
+        <div class="toast" id="toast"></div>
+        <div class="overlay" id="overlay">
+          <h3 id="ovTitle">死局</h3>
+          <p id="ovBody"></p>
+          <button class="primary" id="ovBtn">重开一局</button>
+        </div>
+        <div class="overlay" id="result">
+          <div class="result-card" id="resultCard">
+            <div class="rs-hero">
+              <h3 id="rsTitle">过关</h3>
+              <div class="stars" id="rsStars"></div>
+              <p id="rsBody"></p>
+            </div>
+            <div class="review" id="rsReview"></div>
+            <div class="rslog" id="rsLog"></div>
+            <div class="rsbtns">
+              <button id="rsRetry">重试本关</button>
+              <button class="primary" id="rsNext">下一关</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="igniteBtn" class="primary tool" disabled>
+          <svg class="bico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c2.8 3.5 4.6 5.6 4.6 8.4a4.6 4.6 0 0 1-9.2 0c0-1.5.6-2.6 1.6-3.5.2 1.6 1 2.5 1.9 2.5.1-2.5.6-4.6 1.1-7.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="igLabel">点燃</span>
+        </button>
+        <button id="zapBtn" class="primary tool" disabled>
+          <svg class="bico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5 5.5 13.5H10l-1 8 8.5-11.5H13z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="zapLabel">通电</span>
+        </button>
+        <button id="acidBtn" class="primary tool" style="display:none" title="酸处理：磷矿 + 硫酸 → 过磷酸钙 + 石膏">
+          <svg class="bico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10.5 3v6.2L5.6 17.4A2 2 0 0 0 7.4 20.5h9.2a2 2 0 0 0 1.8-3.1L13.5 9.2V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="acidLabel">酸处理</span>
+        </button>
+        <button id="filterBtn" class="primary tool" title="过滤：一次清掉场上最多的那种杂质（消耗能量 + 1 步）">
+          <svg class="bico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17l-6.5 7.5V19l-4-2.2v-4.3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="fbLabel">过滤</span>
+        </button>
+        <button id="shuffleBtn" class="tool" title="重排盘面（消耗 1 步）">
+          <svg class="bico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5l9 10H20M3 17h3.5l9-10H20M17.5 4 20 6.5 17.5 9M17.5 14.5 20 17l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="shLabel">洗牌</span>
+        </button>
+      </div>
+      <div class="bottomnotes">
+        <div class="goalbonus" id="goalBonus"></div>
+        <div class="plate plate-rule" id="tipPlate">
+          <div class="tiphead" id="tipHead"><span class="tipdot"></span><span id="tipLabel"></span></div>
+          <div class="tip" id="lvTip"></div>
+        </div>
+        <div class="plate plate-ref"><div class="brief accept" id="lvAccept"></div></div>
+        <div class="decision info" id="decision">点相邻的原子，凑成一个分子</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 关卡地图 -->
+<div class="map-overlay" id="mapOverlay">
+  <div class="map-card">
+    <div class="map-head">
+      <div class="map-title">
+        <h3 id="mapTitle">化学反应三消</h3>
+        <span class="badge" id="mapBadge">CPK 配色 · 符号优先</span>
+      </div>
+      <button id="mapClose" class="ghost">关闭</button>
+    </div>
+    <div class="map-body" id="mapBody"></div>
+    <div class="map-tip">点亮一个关卡开始。★ 记录你拿过的最高评价。</div>
+  </div>
+</div>
+
+<!-- 符号说明（? 按钮的二级页） -->
+<div class="map-overlay" id="helpOverlay">
+  <div class="map-card help-card">
+    <div class="map-head">
+      <div class="map-title">
+        <h3>符号说明</h3>
+        <span class="badge">同一现象永远用同一个符号</span>
+      </div>
+      <button id="helpClose" class="ghost">关闭</button>
+    </div>
+    <div class="legend big">
+      <div class="syn"><svg width="34" height="26"><path d="M4 20 Q10 6 17 20 T30 20" stroke="#E8A33D" stroke-width="4" fill="none" stroke-linecap="round"/></svg><span>放热</span><em>反应释放能量，波纹上飘</em></div>
+      <div class="syn"><svg width="34" height="26"><circle cx="8" cy="18" r="4" fill="none" stroke="#5B8FD6" stroke-width="3"/><circle cx="19" cy="10" r="3" fill="none" stroke="#5B8FD6" stroke-width="3"/><circle cx="28" cy="19" r="2.4" fill="none" stroke="#5B8FD6" stroke-width="3"/></svg><span>气体</span><em>有气泡上浮，产物以气态放出</em></div>
+      <div class="syn"><svg width="34" height="26"><circle cx="8" cy="10" r="3.4" fill="#8A7F6B"/><circle cx="18" cy="16" r="2.8" fill="#8A7F6B"/><circle cx="27" cy="21" r="2.2" fill="#8A7F6B"/></svg><span>沉淀</span><em>小点下沉堆积，产物不溶</em></div>
+      <div class="syn"><svg width="34" height="26"><path d="M3 21 Q13 24 28 10" stroke="#3E7BD6" stroke-width="3.4" fill="none"/><path d="M22 7 l8 -2 -3 8z" fill="#3E7BD6"/></svg><span>电子转移</span><em>氧化还原：电子从一方到另一方</em></div>
+      <div class="syn"><svg width="34" height="26"><rect x="5" y="8" width="24" height="13" rx="4" fill="#E6E0D3" stroke="#B6AB95" stroke-width="2.6"/><path d="M12 14.5 h10" stroke="#B6AB95" stroke-width="2.6"/></svg><span>条件不足</span><em>配方对了，但环境不允许（温度/浓度/配平）</em></div>
+    </div>
+    <div class="map-tip">这些符号在所有关卡里含义一致，看久了不用读字也能判断。</div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="audio.js"></script>
+<script>
+(() => {
+  'use strict';
+  const D = window.GAME_DATA;
+  const R_ = D.rules;
+  const COLS = D.board.cols, ROWS = D.board.rows;
+  const CELL = 640 / Math.max(COLS, ROWS);
+  const NS = 'http://www.w3.org/2000/svg';
+
+  /* ================= 音效（Web Audio，样本已内嵌） ================= */
+  const AC = (window.AudioContext || window.webkitAudioContext) ? new (window.AudioContext || window.webkitAudioContext)() : null;
+  const BUF = {};
+  let muted = false;
+
+  const b64ToBuf = (b64) => {
+    const bin = atob(b64), len = bin.length, bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  };
+  async function initAudio(){
+    if (!AC || !window.SFX_B64) return;
+    for (const [k, b64] of Object.entries(window.SFX_B64)) {
+      try { BUF[k] = await AC.decodeAudioData(b64ToBuf(b64)); } catch (e) { /* 单个失败不影响其它 */ }
+    }
+  }
+  function sfx(name, opt){
+    opt = opt || {};
+    if (!AC || muted || !BUF[name]) return;
+    if (AC.state === 'suspended') AC.resume();
+    const src = AC.createBufferSource();
+    src.buffer = BUF[name];
+    src.playbackRate.value = opt.rate || 1;
+    const g = AC.createGain();
+    g.gain.value = (opt.gain == null ? 1 : opt.gain) * 0.85;
+    src.connect(g).connect(AC.destination);
+    src.start();
+  }
+  initAudio();
+
+  /* 所有按钮的点击音：统一在一处监听，别一个个按钮去挂
+     用 pointerdown 而不是 click —— 按下的瞬间就要响，和按钮的 :active 反馈对齐 */
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!b || b.disabled) return;
+    sfx('ui', { gain:.55, rate: 1 + (Math.random() * 0.06 - 0.03) });
+  }, true);
+
+  /* 鼠标划过按钮的极轻提示
+     用 pointerenter（不冒泡、每次进入只触发一次）。
+     另外加 600ms 冷却：按钮文字会随 HUD 刷新而重建，浏览器可能误报"重新进入"，
+     没有冷却的话鼠标停在工具条上会跟着刷新一直响。 */
+  const hoverSeenAt = new WeakMap();
+  function hoverSound(el){
+    el.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
+      const now = Date.now();
+      if (now - (hoverSeenAt.get(el) || 0) < 600) return;
+      hoverSeenAt.set(el, now);
+      sfx('hover', { gain:.22, rate: 1 + (Math.random() * 0.08 - 0.04) });
+    });
+  }
+
+  // 弹层开 / 合：开高音、关低音，同一个素材靠音高分辨方向
+  const playPanel = (open) => sfx('panel', { gain:.5, rate: open ? 1.14 : 0.9 });
+
+  /* ================= 状态 ================= */
+  const S = {
+    grid: [],           // grid[r][c] = null | {kind:'atom'|'mol', key, born}
+    sel: [],            // 选中的格子 [{r,c}]
+    energy: 0,
+    combo: 0,           // 连锁：一次操作里连续反应了几次
+    flash: null,
+    busy: false,
+    dead: false,
+    // 关卡状态
+    levelIdx: 0,
+    moves: 0,
+    produced: {},       // { 分子: 累计生成个数 }
+    consumed: {},        // { 分子: 被连锁/电解吃掉的个数 }（中间体去哪了）
+    removed: {},         // { 分子: 被移出盘面的个数 }
+    pendingMol: null,   // 待移出的分子（点两次确认）
+    history: [],        // 每一步的记录，给复盘用
+    rejects: [],        // 被条件拒绝的尝试，给复盘用
+    over: false
+  };
+
+  const svg = document.getElementById('board');
+  const el = (n, a) => { const e = document.createElementNS(NS, n); if (a) for (const k in a) e.setAttribute(k, a[k]); return e; };
+  let gBg, gFx, gShape, gText;
+
+  function buildSvg(){
+    svg.innerHTML = '';
+    const defs = el('defs');
+    defs.innerHTML = '<filter id="wobble" x="-20%" y="-20%" width="140%" height="140%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="11" result="n"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>' +
+      '<radialGradient id="fireGrad" cx="50%" cy="100%" r="72%">' +
+      '<stop offset="0%" stop-color="#FFD24A" stop-opacity="0.95"/>' +
+      '<stop offset="42%" stop-color="#F0701E" stop-opacity="0.6"/>' +
+      '<stop offset="100%" stop-color="#D8342B" stop-opacity="0"/></radialGradient>';
+    svg.appendChild(defs);
+    gBg = el('g'); gFx = el('g'); gShape = el('g', { filter: 'url(#wobble)' }); gText = el('g');
+    svg.appendChild(gBg); svg.appendChild(gShape); svg.appendChild(gText); svg.appendChild(gFx);
+  }
+
+  /* ================= 棋盘生成 ================= */
+  // 元素池按关卡走：没写 level.atoms 的关卡只用规则里那个默认池，
+  // 这样后加的氮、硫不会漏到前面几关去。
+  const poolKeys = (lv) => (lv && lv.atoms) || R_.defaultAtoms || Object.keys(D.atoms);
+
+  /* 这一关到底用得上哪些技能：用不上就整颗隐藏，别让玩家对着点不动的按钮猜
+     默认按元素池自动推断；关卡写了 lv.skills 就以它为准（教学关用这个收紧） */
+  function levelSkills(lv){
+    const pool = poolKeys(lv);
+    const has = (k) => pool.indexOf(k) >= 0;
+    const auto = {
+      ignite: has('C'),                          // 点燃只会烧碳
+      electrolysis: has('Na') && has('Cl'),      // 电解要 NaCl + H₂O
+      acid: !!lv.acid                            // 酸处理靠关卡显式开启
+    };
+    if (Array.isArray(lv.skills)){
+      const want = (k) => lv.skills.indexOf(k) >= 0;
+      return { ignite: want('ignite'), electrolysis: want('electrolysis'),
+               acid: want('acid'), filter: true, shuffle: true };
+    }
+    return Object.assign(auto, { filter: true, shuffle: true });   // 过滤/洗牌任何关都可能用到
+  }
+  function randomAtomKey(pool){
+    const keys = pool || poolKeys(currentLevel());
+    const total = keys.reduce((s, k) => s + (D.atoms[k].weight || 1), 0);
+    let x = Math.random() * total;
+    for (const k of keys) { x -= (D.atoms[k].weight || 1); if (x <= 0) return k; }
+    return keys[0];
+  }
+  const currentLevel = () => D.levels[S.levelIdx] || D.levels[0];
+  const producedOf = (k) => S.produced[k] || 0;
+  const totalProduced = () => Object.values(S.produced).reduce((a, b) => a + b, 0);
+  /* 纯度按"当前盘面"算：倒掉杂质就能提纯（这是真实化学里的除杂动作） */
+  function boardCounts(){
+    const m = {};
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const t = S.grid[r][c];
+      if (t && t.kind === 'mol') m[t.key] = (m[t.key] || 0) + 1;
+    }
+    return m;
+  }
+  const acceptedList = () => { const lv = currentLevel(); return lv.accept || [lv.goal.mol]; };
+  function boardPurityStat(){
+    const c = boardCounts();
+    let total = 0, ok = 0;
+    const acc = acceptedList();
+    for (const k in c){ total += c[k]; if (acc.includes(k)) ok += c[k]; }
+    return { c, total, ok };
+  }
+  function purity(){
+    const { total, ok } = boardPurityStat();
+    if (!total) return 1;
+    return ok / total;
+  }
+  const acceptedCount = () => boardPurityStat().ok;
+  // 两条补救路线，取更省的那条：
+  //   加合格产物：(A+k)/(T+k) ≥ P  →  k ≥ (P·T − A)/(1−P)
+  //   倒杂质：    A/(T−m)  ≥ P  →  m ≥ T − A/P
+  function purityPlan(){
+    const lv = currentLevel(), P = lv.minPurity || 0;
+    const { total: T, ok: A } = boardPurityStat();
+    if (!T || P <= 0 || A / T >= P) return { add: 0, remove: 0, need: 0 };
+    const add = P >= 0.999 ? (T - A) : Math.max(1, Math.ceil((P * T - A) / (1 - P) - 1e-9));
+    const remove = Math.max(0, Math.ceil(T - A / P - 1e-9));
+    return { add, remove, need: Math.min(add, remove) };
+  }
+  const goodsNeeded = () => purityPlan().need;
+
+  /* ---- 保底生成（方案 B）：保证开局“材料够用”，压低难度方差 ---- */
+  function countAdjPairs(a, b){
+    let n = 0;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const t = S.grid[r][c];
+      if (!t || t.kind !== 'atom') continue;
+      for (const [dr, dc] of [[0,1],[1,0]]){          // 只看右与下，避免重复计数
+        const nr = r+dr, nc = c+dc;
+        if (nr >= ROWS || nc >= COLS) continue;
+        const o = S.grid[nr][nc];
+        if (!o || o.kind !== 'atom') continue;
+        const k = t.key + o.key;
+        if (k === a+b || k === b+a) n++;
+      }
+    }
+    return n;
+  }
+  function cellWith(key){
+    const all = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const t = S.grid[r][c];
+      if (t && t.kind === 'atom' && t.key === key) all.push({ r, c });
+    }
+    return all.length ? all[Math.floor(Math.random()*all.length)] : null;
+  }
+  function neighbourAtom(r, c){
+    const opts = [];
+    for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nr = r+dr, nc = c+dc;
+      if (nr < 0 || nc < 0 || nr >= ROWS || nc >= COLS) continue;
+      const t = S.grid[nr][nc];
+      if (t && t.kind === 'atom') opts.push({ r:nr, c:nc });
+    }
+    return opts.length ? opts[Math.floor(Math.random()*opts.length)] : null;
+  }
+  function ensureBoard(lv){
+    const en = lv.ensure;
+    if (!en) return;
+    if (en.minAtoms){
+      for (const k in en.minAtoms){
+        let have = countAtoms(k), guard = 0;
+        while (have < en.minAtoms[k] && guard++ < 500){
+          const r = Math.floor(Math.random()*ROWS), c = Math.floor(Math.random()*COLS);
+          const t = S.grid[r][c];
+          if (!t || t.key === k) continue;
+          if (t.kind === 'catalyst') continue;      // 催化床占住的格子不能改
+          S.grid[r][c] = { kind:'atom', key:k, born:false };
+          have++;
+        }
+      }
+    }
+    if (en.pairs){
+      for (const [a, b, need] of en.pairs){
+        let guard = 0;
+        while (countAdjPairs(a, b) < need && guard++ < 500){
+          const anchor = cellWith(Math.random() < 0.5 ? a : b) || cellWith(a) || cellWith(b);
+          if (!anchor) break;
+          const nb = neighbourAtom(anchor.r, anchor.c);
+          if (!nb) continue;
+          const anchorIsA = S.grid[anchor.r][anchor.c].key === a;
+          S.grid[nb.r][nb.c] = { kind:'atom', key: anchorIsA ? b : a, born:false };
+        }
+      }
+    }
+    // 指定坐标摆分子（教学关要控制"它在哪"，才好设计操作路径）
+    if (en.fixedMols){
+      for (const [key, r, c] of en.fixedMols){
+        if (S.grid[r]) S.grid[r][c] = { kind:'mol', key, born:false };
+      }
+    }
+    // 直接摆分子（矿石、原料这类"一开始就在盘上"的东西）
+    if (en.minMols){
+      // keepApart：预置的两种分子不要一开始就贴在一起，否则第一步连锁就白送你答案
+      const apart = en.keepApart || {};
+      const near = (r, c, key) => {
+        const bad = apart[key] || [];
+        return [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].some(([rr, cc]) => {
+          const t = S.grid[rr] && S.grid[rr][cc];
+          return t && t.kind === 'mol' && bad.indexOf(t.key) >= 0;
+        });
+      };
+      for (const k in en.minMols){
+        let have = 0;
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+          const t = S.grid[r][c]; if (t && t.kind === 'mol' && t.key === k) have++;
+        }
+        let guard = 0;
+        while (have < en.minMols[k] && guard++ < 300){
+          // 分子会沉底，所以想"预置得好用"就得放在下面几行（en.molsBottom）
+          const r = en.molsBottom
+            ? ROWS - 1 - Math.floor(Math.random() * Math.min(3, ROWS))
+            : Math.floor(Math.random()*ROWS);
+          const c = Math.floor(Math.random()*COLS);
+          const t = S.grid[r][c];
+          if (t && (t.kind === 'mol' || t.kind === 'catalyst')) continue;   // 别顶掉分子或催化床
+          if (near(r, c, k)) continue;                                     // 别和"不该贴着的"分子相邻
+          S.grid[r][c] = { kind:'mol', key:k, born:false };
+          have++;
+        }
+      }
+    }
+  }
+
+  function genBoard(lv){
+    S.grid = [];
+    const pool = poolKeys(lv);
+    for (let r = 0; r < ROWS; r++){
+      const row = [];
+      for (let c = 0; c < COLS; c++) row.push({ kind:'atom', key: randomAtomKey(pool), born:false });
+      S.grid.push(row);
+    }
+    // 催化床：固定占住几格，任何东西都不能落进去
+    if (lv.catalyst) for (const [r, c] of lv.catalyst) S.grid[r][c] = { kind:'catalyst' };
+    // 按关卡保证盘面的氧气数量（用 O 替换随机原子），这是「氧气环境」的抽象
+    if (lv.oxygenSeed){
+      let o = S.grid.flat().filter(t => t && t.kind === 'atom' && t.key === 'O').length;
+      let guard = 0;
+      while (o < lv.oxygenSeed && guard++ < 400){
+        const r = Math.floor(Math.random()*ROWS), c = Math.floor(Math.random()*COLS);
+        const t = S.grid[r][c];
+        if (!t || t.kind !== 'atom' || t.key === 'O') continue;
+        S.grid[r][c] = { kind:'atom', key:'O', born:false }; o++;
+      }
+    }
+    ensureBoard(lv);
+    // 氧气上限：让“缺氧关”真的缺氧（否则随机生成的 O 会超过阈值，关卡前提就不成立了）
+    if (lv.oxygenMax != null){
+      const others = pool.filter(k => k !== 'O');
+      let o = countAtoms('O'), guard = 0;
+      while (o > lv.oxygenMax && guard++ < 600){
+        const r = Math.floor(Math.random()*ROWS), c = Math.floor(Math.random()*COLS);
+        const t = S.grid[r][c];
+        if (!t || t.key !== 'O') continue;
+        S.grid[r][c] = { kind:'atom', key: others[Math.floor(Math.random()*others.length)], born:false };
+        o--;
+      }
+    }
+  }
+
+  function newBoard(){
+    const lv = currentLevel();
+    let guard = 0;
+    do { genBoard(lv); } while (!findAnyMove() && guard++ < 8);
+    S.sel = []; S.combo = 0; S.busy = false; S.dead = false; S.over = false;
+    S.energy = 0;
+    S.moves = lv.moves; S.produced = {}; S.flash = null;
+    S.consumed = {}; S.removed = {};
+    S.skillUse = {};                       // 技能使用次数（三星条件可能要求"用过某技能"）
+    S.hintCells = [];                      // 提示高亮的格子
+    S.shuffles = R_.shufflesPerLevel != null ? R_.shufflesPerLevel : 2;   // 每关洗牌次数
+    S.history = []; S.rejects = []; S.pendingMol = null;
+    document.getElementById('overlay').classList.remove('show');
+    document.getElementById('result').classList.remove('show');
+    showReview([], '');
+    render(); updateHUD();
+  }
+
+  /* ================= 渲染 ================= */
+  function colorOf(keys){ return D.atoms[keys[0]] ? D.atoms[keys[0]].fill : '#999'; }
+
+  /* 画棋盘 = 重画盘面 + 顺手刷新面板
+     两者永远一起走：只改盘面忘了刷面板，就会出现"条件够了按钮却是灰的"这类假状态 */
+  function render(){
+    drawBoard();
+    updateHUD();
+  }
+
+  function drawBoard(){
+    gBg.innerHTML = ''; gShape.innerHTML = ''; gText.innerHTML = '';
+    // 棋盘底格
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      gBg.appendChild(el('rect', { x:c*CELL, y:r*CELL, width:CELL, height:CELL,
+        fill:(r+c)%2 ? '#F8F4EA' : '#F1EBDD' }));
+    }
+    // 催化床：铁触媒占住的格子（不可选、不可落子，只会催化旁边的反应）
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      if (!isCatalyst(r, c)) continue;
+      const x = c*CELL, y = r*CELL;
+      gBg.appendChild(el('rect', { x:x+3, y:y+3, width:CELL-6, height:CELL-6, rx:10,
+        fill:'#5A5650', stroke:'#1A1A1A', 'stroke-width':3.5 }));
+      // 铆钉四个角，像一块金属板
+      for (const [dx, dy] of [[14,14],[CELL-14,14],[14,CELL-14],[CELL-14,CELL-14]]){
+        gBg.appendChild(el('circle', { cx:x+dx, cy:y+dy, r:3.2, fill:'#8C867D' }));
+      }
+      gBg.appendChild(el('text', { x:x+CELL/2, y:y+CELL/2, 'text-anchor':'middle',
+        'dominant-baseline':'central', 'font-size':CELL*0.3, 'font-weight':900, fill:'#F2E9D8',
+        'font-family':'"Microsoft YaHei","Noto Sans SC",sans-serif' })).textContent = 'Fe';
+      gBg.appendChild(el('text', { x:x+CELL/2, y:y+CELL*0.78, 'text-anchor':'middle',
+        'font-size':CELL*0.16, 'font-weight':700, fill:'#E8A33D',
+        'font-family':'"Microsoft YaHei","Noto Sans SC",sans-serif' })).textContent = '催化床';
+    }
+    // 选中环（带淡金色底，比虚线更容易被看见）
+    S.sel.forEach(p => {
+      gBg.appendChild(el('rect', { x:p.c*CELL+3, y:p.r*CELL+3, width:CELL-6, height:CELL-6,
+        rx:18, fill:'rgba(245,197,24,0.18)', stroke:'#E8B607', 'stroke-width':5,
+        'stroke-dasharray':'12 7', class:'selring' }));
+    });
+    // 待移出的分子：红色确认框
+    if (S.pendingMol){
+      gBg.appendChild(el('rect', { x:S.pendingMol.c*CELL+3, y:S.pendingMol.r*CELL+3, width:CELL-6, height:CELL-6,
+        rx:18, fill:'rgba(216,52,43,0.12)', stroke:'#D8342B', 'stroke-width':4.5,
+        'stroke-dasharray':'9 6', class:'selring' }));
+    }
+    // 提示高亮：只画环，不动棋子
+    if (S.hintCells && S.hintCells.length){
+      S.hintCells.forEach(p => {
+        gBg.appendChild(el('rect', { x:p.c*CELL+5, y:p.r*CELL+5, width:CELL-10, height:CELL-10,
+          rx:16, fill:'rgba(232,182,7,0.10)', stroke:'#E8B607', 'stroke-width':4,
+          'stroke-dasharray':'10 7', class:'hintring' }));
+      });
+    }
+    // 棋子
+    const selSet = new Set(S.sel.map(p => p.r + ',' + p.c));
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const t = S.grid[r][c];
+      if (!t || t.kind === 'catalyst') continue;   // 催化床已经画过了
+      const cx = c*CELL + CELL/2, cy = r*CELL + CELL/2;
+      const born = t.born;
+      const picked = selSet.has(r + ',' + c);
+      const k = picked ? 1.13 : 1;                       // 选中的棋子放大
+      const dim = S.sel.length > 0 && !picked;           // 未选中的变暗，形成焦点
+      const dimOp = '0.52';
+      const cls = [born ? 'fall' : '', picked ? 'picked' : ''].filter(Boolean).join(' ');
+      if (t.kind === 'atom'){
+        const d = D.atoms[t.key];
+        const g = el('g', cls ? { class:cls } : {});
+        if (dim) g.setAttribute('opacity', dimOp);
+        g.appendChild(tokenShape(cx, cy, d, k));
+        gShape.appendChild(g);
+        const fs = (t.key.length > 1 ? CELL*0.29 : CELL*0.34) * k;
+        const txt = el('text', { x:cx, y:cy, 'text-anchor':'middle', 'dominant-baseline':'central',
+          'font-size':fs, 'font-weight':900, fill:d.ink, 'font-family':'"Microsoft YaHei","Noto Sans SC",sans-serif',
+          class: cls });
+        if (dim) txt.setAttribute('opacity', dimOp);
+        txt.textContent = t.key;
+        gText.appendChild(txt);
+      } else {
+        const m = D.molecules[t.key] || { label: t.key };
+        const hazard = !!m.hazard;
+        const g = el('g', cls ? { class:cls } : {});
+        if (dim) g.setAttribute('opacity', dimOp);
+        g.appendChild(el('rect', { x:cx-CELL*0.38*k, y:cy-CELL*0.3*k, width:CELL*0.76*k, height:CELL*0.6*k,
+          rx:CELL*0.16, fill:'#FFFFFF', stroke:'#1A1A1A', 'stroke-width':3.2 }));
+        g.appendChild(el('rect', { x:cx-CELL*0.29*k, y:cy-CELL*0.2*k, width:CELL*0.58*k, height:CELL*0.4*k,
+          rx:CELL*0.1, fill: hazard ? 'rgba(216,52,43,.07)' : 'none',
+          stroke: hazard ? '#D8342B' : '#B6AB95', 'stroke-width': hazard ? 2.2 : 1.6,
+          'stroke-dasharray': hazard ? '5 3' : '4 4' }));
+        gShape.appendChild(g);
+        const lblMol = m.label || t.key;
+        const nMol = lblMol.length;
+        const fsMol = CELL * (nMol <= 3 ? 0.27 : nMol <= 5 ? 0.2 : 0.165) * k;
+        const txt = el('text', { x:cx, y:cy, 'text-anchor':'middle', 'dominant-baseline':'central',
+          'font-size':fsMol, 'font-weight':900, fill: hazard ? '#A6221A' : '#1A1A1A',
+          'font-family':'"Microsoft YaHei","Noto Sans SC",sans-serif', class: cls });
+        if (dim) txt.setAttribute('opacity', dimOp);
+        txt.textContent = lblMol;
+        gText.appendChild(txt);
+        if (hazard){
+          const bang = el('text', { x:cx+CELL*0.3, y:cy-CELL*0.24, 'text-anchor':'middle',
+            'font-size':CELL*0.22, 'font-weight':900, fill:'#D8342B',
+            'font-family':'"Microsoft YaHei","Noto Sans SC",sans-serif' });
+          bang.textContent = '!';
+          gText.appendChild(bang);
+        }
+      }
+      if (t.born) t.born = false;
+    }
+  }
+
+  function tokenShape(cx, cy, d, k){
+    k = k || 1;
+    const r = d.r * k;
+    if (d.shape === 'circle') return el('circle', { cx, cy, r, fill:d.fill, stroke:'#1A1A1A', 'stroke-width':3 });
+    if (d.shape === 'hex'){
+      const pts = [];
+      for (let i = 0; i < 6; i++){ const a = Math.PI/180*(60*i-90); pts.push((cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)); }
+      return el('polygon', { points:pts.join(' '), fill:d.fill, stroke:'#1A1A1A', 'stroke-width':3 });
+    }
+    if (d.shape === 'rrect') return el('rect', { x:cx-r, y:cy-r, width:r*2, height:r*2, rx:11, fill:d.fill, stroke:'#1A1A1A', 'stroke-width':3 });
+    return el('rect', { x:cx-r, y:cy-r, width:r*2, height:r*2, rx:2.5, fill:d.fill, stroke:'#1A1A1A', 'stroke-width':3 });
+  }
+
+  function burst(r, c, color){
+    const cx = c*CELL + CELL/2, cy = r*CELL + CELL/2;
+    const ring = el('circle', { cx, cy, r:CELL*0.3, fill:'none', stroke:color, 'stroke-width':5, class:'fxburst' });
+    const dot = el('circle', { cx, cy, r:CELL*0.1, fill:color, class:'fxburst' });
+    gFx.appendChild(ring); gFx.appendChild(dot);
+    setTimeout(() => { ring.remove(); dot.remove(); }, 460);
+  }
+
+  /* ---- 特效计时：结算界面要等特效播完 ---- */
+  let fxUntil = 0;
+  function markFx(ms){ fxUntil = Math.max(fxUntil, Date.now() + ms); }
+  async function afterFx(fn, minDelay){
+    const wait = Math.max(minDelay || 0, fxUntil - Date.now());
+    if (wait > 0) await new Promise(r => setTimeout(r, Math.min(wait, 2800)));
+    fn();
+  }
+
+  /* ---- 全局氛围：通电（电弧扫过）与点燃（火光上涌）----
+     都不是"演出"，是 0.5~0.9 秒的低强度气氛层，不遮文字、不挡点击。 */
+  const ARC_D = 'M26 320 L92 298 L152 342 L212 294 L272 344 L332 298 L392 344 L452 296 L512 342 L572 300 L614 320';
+  function fxZap(){
+    const g = el('g', { class:'fx fx-fade' });
+    g.innerHTML =
+      '<rect x="0" y="0" width="640" height="640" fill="#3E7BD6" opacity="0.07"/>' +
+      '<rect x="-10" y="288" width="40" height="64" rx="8" fill="#4A4A4A" stroke="#1A1A1A" stroke-width="3"/>' +
+      '<rect x="610" y="288" width="40" height="64" rx="8" fill="#4A4A4A" stroke="#1A1A1A" stroke-width="3"/>' +
+      '<path class="arc" d="' + ARC_D + '" fill="none" stroke="#CFE6FF" stroke-width="14" stroke-linejoin="round" opacity=".6"/>' +
+      '<path class="arc" d="' + ARC_D + '" fill="none" stroke="#2F6FD0" stroke-width="5" stroke-linejoin="round"/>';
+    svg.appendChild(g);
+    markFx(820);
+    setTimeout(() => g.remove(), 900);
+  }
+  // 局部：在真正发生反应的格子上点亮（比全屏幕布更能说明“化学发生在哪”）
+  function fxCell(r, c, color, withEmbers){
+    const cx = c*CELL + CELL/2, cy = r*CELL + CELL/2;
+    const g = el('g', { class:'fx' });
+    let inner = '<circle class="cellglow" cx="' + cx + '" cy="' + cy + '" r="' + (CELL*0.44) +
+      '" fill="' + color + '" opacity="0.28"/>';
+    if (withEmbers){
+      for (let i = 0; i < 4; i++){
+        const dx = (i - 1.5) * 11;
+        inner += '<circle class="ember" cx="' + (cx + dx) + '" cy="' + (cy + 10) + '" r="' + (3 + i * 0.7) +
+          '" fill="#FFB020" style="animation-delay:' + (i * 0.04).toFixed(2) + 's"/>';
+      }
+    }
+    g.innerHTML = inner;
+    svg.appendChild(g);
+    markFx(980);
+    setTimeout(() => g.remove(), 1050);
+  }
+  /* ---- 视觉语法：同一现象永远用同一个符号 ----
+     heat  → 暖色波纹上飘（放热）
+     gas   → 蓝色上浮气泡（产气）
+     violent → 黄闪 + 水花（剧烈反应，如钠遇水） */
+  function fxHeat(r, c){
+    const cx = c*CELL + CELL/2, cy = r*CELL + CELL/2;
+    const g = el('g', { class:'fx' });
+    let s = '';
+    for (let i = 0; i < 3; i++){
+      const y = cy + 12;
+      const d = 'M' + (cx-26) + ' ' + y + ' Q' + (cx-13) + ' ' + (y-16) + ' ' + cx + ' ' + y +
+                ' T' + (cx+26) + ' ' + y;
+      const delay = (i * 0.11).toFixed(2) + 's';
+      s += '<path class="heatwave" d="' + d + '" fill="none" stroke="#E8A33D" stroke-width="6.5" stroke-linecap="round" opacity="0" style="animation-delay:' + delay + '"/>' +
+           '<path class="heatwave" d="' + d + '" fill="none" stroke="#FFF6E2" stroke-width="2.6" stroke-linecap="round" opacity="0" style="animation-delay:' + delay + '"/>';
+    }
+    g.innerHTML = s;
+    svg.appendChild(g);
+    markFx(1150);
+    setTimeout(() => g.remove(), 1220);
+  }
+  function fxGas(r, c){
+    const cx = c*CELL + CELL/2, cy = r*CELL + CELL/2;
+    const g = el('g', { class:'fx' });
+    let s = '';
+    for (let i = 0; i < 4; i++){
+      const dx = (i - 1.5) * 12;
+      s += '<circle class="bubble" cx="' + (cx + dx) + '" cy="' + (cy + 12) + '" r="' + (4 + (i % 2) * 2.2) +
+        '" fill="none" stroke="#5B8FD6" stroke-width="2.4" style="animation-delay:' + (i * 0.08).toFixed(2) + 's"/>';
+    }
+    g.innerHTML = s;
+    svg.appendChild(g);
+    markFx(1150);
+    setTimeout(() => g.remove(), 1220);
+  }
+  function fxViolent(r, c){
+    const cx = c*CELL + CELL/2, cy = r*CELL + CELL/2;
+    const g = el('g', { class:'fx' });
+    let s = '<circle class="violentflash" cx="' + cx + '" cy="' + cy + '" r="' + (CELL*0.52) + '" fill="#FFD24A" opacity="0"/>' +
+      '<circle class="violentflash slow" cx="' + cx + '" cy="' + cy + '" r="' + (CELL*0.34) + '" fill="#FFF7CE" opacity="0"/>' +
+      '<path class="splash" d="M' + (cx-48) + ' ' + cy + ' q 24 -16 48 0" fill="none" stroke="#7FC0FF" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<path class="splash" d="M' + (cx+48) + ' ' + cy + ' q -24 -16 -48 0" fill="none" stroke="#7FC0FF" stroke-width="4.5" stroke-linecap="round"/>';
+    for (let i = 0; i < 10; i++){
+      const dx = (i - 4.5) * 13;
+      s += '<circle class="bubble-slow" cx="' + (cx + dx) + '" cy="' + (cy + 14) + '" r="' + (3.6 + (i % 4) * 1.6) +
+        '" fill="none" stroke="#5B8FD6" stroke-width="2.6" style="animation-delay:' + (i * 0.1).toFixed(2) + 's"/>';
+    }
+    g.innerHTML = s;
+    svg.appendChild(g);
+    markFx(2600);
+    setTimeout(() => g.remove(), 2700);
+  }
+
+  /* ---- 目标产物飞入右侧任务卡（"收进仓库"的直觉动作） ---- */
+  function flyToGoal(r, c, key){
+    const svgRect = svg.getBoundingClientRect();
+    const sx = svgRect.left + (c + 0.5) * svgRect.width / COLS;
+    const sy = svgRect.top + (r + 0.5) * svgRect.height / ROWS;
+    // 目标：任务卡里的目标分子名（CO₂ 那一块）
+    const target = document.getElementById('goalMol');
+    if (!target) return;
+    const tr = target.getBoundingClientRect();
+    const dx = (tr.left + tr.width / 2) - sx;
+    const dy = (tr.top + tr.height / 2) - sy;
+
+    const chip = document.createElement('div');
+    chip.className = 'flytok';
+    chip.textContent = labelOf(key);
+    chip.style.left = sx + 'px';
+    chip.style.top = sy + 'px';
+    document.body.appendChild(chip);
+
+    requestAnimationFrame(() => {
+      chip.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px)) scale(.42) rotate(-8deg)';
+      chip.style.opacity = '0';
+    });
+    markFx(680);
+    setTimeout(() => {
+      chip.remove();
+      if (target){
+        target.classList.remove('goal-bump');
+        void target.offsetWidth;
+        target.classList.add('goal-bump');
+      }
+    }, 600);
+  }
+
+  function fxFire(){
+    const g = el('g', { class:'fx' });
+    let embers = '';
+    for (let i = 0; i < 8; i++){
+      const x = 46 + i * 78 + (i % 2 ? 12 : -8);
+      embers += '<circle class="ember" cx="' + x + '" cy="' + (600 + (i % 3) * 8) + '" r="' + (3.5 + (i % 3)) +
+        '" fill="#FFB020" style="animation-delay:' + (i * 0.05).toFixed(2) + 's"/>';
+    }
+    g.innerHTML = '<rect x="0" y="0" width="640" height="640" fill="#F07A1E" opacity="0.06"/>' +
+      '<ellipse class="fx-fire" cx="320" cy="700" rx="390" ry="205" fill="url(#fireGrad)"/>' + embers;
+    svg.appendChild(g);
+    markFx(1300);
+    setTimeout(() => g.remove(), 1400);
+  }
+
+  /* ---- 过滤：水幕自上而下冲过盘面（方向向下，和电弧的横向扫、火光的向上涌都不同） ---- */
+  function fxWash(){
+    const g = el('g', { class:'fx' });
+    let waves = '';
+    for (let i = 0; i < 4; i++){
+      const y = 30 + i * 26;
+      const d = 'M-60 ' + y + ' Q 70 ' + (y - 20) + ' 200 ' + y +
+                ' T 440 ' + y + ' T 700 ' + y;
+      waves += '<path class="washwave" d="' + d + '" fill="none" stroke="#7FB7D6" stroke-width="' +
+               (7 - i) + '" stroke-linecap="round" style="animation-delay:' + (i * 0.07).toFixed(2) + 's"/>';
+    }
+    g.innerHTML = '<rect x="0" y="0" width="640" height="640" fill="#4A9BC9" opacity="0.055"/>' + waves;
+    svg.appendChild(g);
+    markFx(980);
+    setTimeout(() => g.remove(), 1100);
+  }
+  // 被滤掉的那一格：滤网横线 + 水滴往下漏
+  function fxFilterCell(r, c){
+    const cx = c*CELL + CELL/2, cy = r*CELL + CELL/2;
+    const g = el('g', { class:'fx' });
+    let s = '<path d="M' + (cx-30) + ' ' + (cy+4) + ' L' + (cx+30) + ' ' + (cy+4) +
+            '" stroke="#9CC8DE" stroke-width="5" stroke-linecap="round" opacity=".95"/>';
+    for (let i = 0; i < 3; i++){
+      const dx = (i - 1) * 15;
+      s += '<circle class="drop" cx="' + (cx + dx) + '" cy="' + (cy + 8) + '" r="' + (3.6 + (i % 2) * 1.8) +
+           '" fill="#4A9BC9" style="animation-delay:' + (i * 0.07).toFixed(2) + 's"/>';
+    }
+    g.innerHTML = s;
+    svg.appendChild(g);
+    markFx(760);
+    setTimeout(() => g.remove(), 820);
+  }
+
+  /* ================= 规则判定 ================= */
+  const sortKey = (arr) => arr.slice().sort().join('|');
+  const countOf = (arr) => arr.reduce((m, k) => (m[k] = (m[k]||0)+1, m), {});
+  const countAtoms = (k) => S.grid.flat().filter(t => t && t.kind === 'atom' && t.key === k).length;
+  const isOxygenRich = () => countAtoms('O') >= R_.oxygenRichThreshold;
+
+  function condOK(R){
+    if (!R.requires) return true;
+    if (R.requires === 'oxygen_rich') return isOxygenRich();
+    if (R.requires === 'oxygen_poor') return !isOxygenRich();
+    return true;
+  }
+
+  /* 催化床：某几格被铁触媒占住，只有"贴着催化床"的反应才成立 */
+  const isCatalyst = (r, c) => {
+    const t = S.grid[r] && S.grid[r][c];
+    return !!t && t.kind === 'catalyst';
+  };
+  function touchesCatalyst(cells){
+    return cells.some(p => {
+      const nb = [[p.r-1,p.c],[p.r+1,p.c],[p.r,p.c-1],[p.r,p.c+1]];
+      return nb.some(([r, c]) => isCatalyst(r, c));
+    });
+  }
+  // 盘上压根没有催化床时，不应该把反应锁死（防止"忘了给关卡配催化剂"导致关卡不可通关）
+  function boardHasCatalyst(){
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (isCatalyst(r, c)) return true;
+    return false;
+  }
+
+  function isSubset(small, big){
+    const a = countOf(small), b = countOf(big);
+    return Object.keys(a).every(k => (b[k]||0) >= a[k]);
+  }
+
+  function evalSelection(){
+    const keys = S.sel.map(p => S.grid[p.r][p.c].key);
+    if (keys.length < 2) return { kind:'few' };
+    const sk = sortKey(keys);
+    for (const R of D.reactions){
+      if (sortKey(R.atoms) !== sk) continue;
+      if (R.requires === 'catalyst' && boardHasCatalyst() && !touchesCatalyst(S.sel))
+        return { kind:'blocked', reason:'反应要挨着催化床才发生 —— 把这几个原子挪到铁触媒旁边' };
+      if (condOK(R)) return { kind:'fire', reaction:R };
+    }
+    // 条件不满足时，优先用「为什么不行」的解释（教学最关键的一句）
+    if (D.blocked) for (const B of D.blocked){
+      if (sortKey(B.atoms) === sk && condOK(B)) return { kind:'blocked', reason: B.hint };
+    }
+    for (const R of D.reactions) if (sortKey(R.atoms) === sk && !condOK(R)) return { kind:'blocked', reason: '这个条件下不成立' };
+    // 差一个就能成：给最接近的配方
+    let best = null;
+    for (const R of D.reactions){
+      if (!condOK(R) || !isSubset(keys, R.atoms)) continue;
+      const need = countOf(R.atoms), have = countOf(keys);
+      let miss = 0, missKey = null;
+      for (const k in need){ const d = need[k] - (have[k]||0); if (d > 0){ miss += d; missKey = k; } }
+      if (miss > 0 && (!best || miss < best.miss)) best = { miss, missKey, R };
+    }
+    if (best) return { kind:'need', ...best };
+    return { kind:'none' };
+  }
+
+  /* ================= 交互 ================= */
+  // 选择变化后延迟判定：避免“想凑 C+O+O，先点两个 O 就先炸了 O₂”
+  let resolveTimer = null;
+  function scheduleResolve(){
+    if (resolveTimer) clearTimeout(resolveTimer);
+    resolveTimer = setTimeout(() => {
+      resolveTimer = null;
+      if (S.busy || S.dead) return;
+      const ev = evalSelection();
+      if (ev.kind === 'fire') { fire(ev.reaction); return; }
+      if (ev.kind === 'blocked'){
+        // 复盘用：把“凑齐了却被条件拒绝”的尝试记下来
+        const at = S.sel.map(p => S.grid[p.r][p.c].key).sort().join('');
+        const last = S.rejects[S.rejects.length - 1];
+        if (!last || last.at !== at || last.n !== S.history.length + 1){
+          S.rejects.push({ n: S.history.length + 1, at, reason: ev.reason,
+            o: countAtoms('O'), rich: isOxygenRich() });
+        }
+      }
+      render(); updateHUD();
+    }, 360);
+  }
+
+  function onCell(r, c){
+    if (S.busy || S.dead) return;
+    const t = S.grid[r][c];
+    if (t && t.kind === 'catalyst'){ S.pendingMol = null; S.sel = []; render(); return; }
+    if (!t){ S.pendingMol = null; return; }
+    // 点分子：第一次是“选中”，再点一次才移出（二段确认，防误触）
+    if (t.kind === 'mol'){
+      if (S.pendingMol && S.pendingMol.r === r && S.pendingMol.c === c){ removeMolecule(r, c); return; }
+      S.pendingMol = { r, c };
+      S.sel = [];
+      sfx('select', { gain:.4 });
+      render(); updateHUD();
+      return;
+    }
+    S.pendingMol = null;
+    const idx = S.sel.findIndex(p => p.r === r && p.c === c);
+    if (idx >= 0){ S.sel = []; sfx('deselect'); if (resolveTimer) clearTimeout(resolveTimer); render(); updateHUD(); return; }
+    if (S.sel.length >= R_.maxSelect) { sfx('invalid', { gain:.5 }); return; }
+    if (S.sel.length && !S.sel.some(p => Math.abs(p.r-r)+Math.abs(p.c-c) === 1)){
+      // 点了很远的格子 = 想重新开始一次选择，而不是"犯规"
+      S.sel = [];
+    }
+    S.sel.push({ r, c });
+    sfx('select', { rate: 1 + S.sel.length * 0.09, gain:.55 });
+    render(); updateHUD();
+    scheduleResolve();
+  }
+
+  svg.addEventListener('pointerdown', (e) => {
+    if (AC && AC.state === 'suspended') AC.resume();
+    const rect = svg.getBoundingClientRect();
+    const c = Math.floor((e.clientX - rect.left) / rect.width * COLS);
+    const r = Math.floor((e.clientY - rect.top) / rect.height * ROWS);
+    if (r < 0 || c < 0 || r >= ROWS || c >= COLS) return;
+    onCell(r, c);
+  });
+
+  /* ================= 反应执行 ================= */
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  // 连锁：一次操作里连续发生了几次反应（不依赖时间，只和"这一手串了多长"有关）
+  function resetChain(){ S.combo = 0; }
+  function bumpCombo(){
+    S.combo += 1;
+    if (S.combo >= 3) sfx('combo', { gain:.5, rate: 1 + Math.min(S.combo,6)*0.05 });
+    updateHUD();
+  }
+  const comboMult = () => 1 + Math.max(0, S.combo - 1) * 0.25;
+
+  async function fire(R){
+    S.busy = true;
+    resetChain();                                  // 每一手重新开始计连锁
+    // 复盘用：下手前盘面本来能不能出目标？
+    const hist = {
+      n: S.history.length + 1, id: R.id, prod: R.product,
+      goalAvail: hasTargetAvailable(), o: countAtoms('O'), rich: isOxygenRich(),
+      movesLeft: S.moves
+    };
+    const cells = S.sel.slice();
+    const keys = cells.map(p => S.grid[p.r][p.c].key);
+    cells.forEach((p, i) => { burst(p.r, p.c, colorOf(keys)); S.grid[p.r][p.c] = null; });
+    const last = cells[cells.length-1];
+    S.grid[last.r][last.c] = { kind:'mol', key:R.product, born:true };
+    if (R.heat) fxHeat(last.r, last.c);
+    if (D.molecules[R.product] && D.molecules[R.product].gas) fxGas(last.r, last.c);
+    if (R.product === currentLevel().goal.mol) flyToGoal(last.r, last.c, R.product);
+    S.sel = [];
+    bumpCombo();
+    const gain = R.energy * comboMult();
+    S.energy = Math.min(R_.energyCap, S.energy + gain * 5);
+    sfx('react', { rate: 1 + Math.min(S.combo, 8) * 0.04 });
+    sfx('molecule', { rate: 1 + Math.min(S.combo, 8) * 0.08, gain:.6 });
+    flash('生成 ' + ((D.molecules[R.product] || {}).label || R.product) +
+      ((D.molecules[R.product] || {}).name ? '（' + D.molecules[R.product].name + '）' : '') +
+      (S.combo > 1 ? '　连击 ×' + S.combo : ''), 'ok', 1500);
+    // 一次反应消耗 1 步，并计入产物统计（纯度从这里算）
+    S.moves = Math.max(0, S.moves - 1);
+    S.produced[R.product] = (S.produced[R.product] || 0) + 1;
+    S.history.push(hist);
+    render(); updateHUD();
+    await sleep(170);
+    // 先在"产物刚落地"的这一刻查一次连锁：盘上原本就挨着的分子（比如上一关带来的 NO 和游离氧）
+    // 应该立刻反应，而不是等落块把它们冲散
+    S.busy = false;
+    await cascadeLoop();
+    collapseAndRefill();
+    render();
+    await sleep(210);
+    await cascadeLoop();
+    // 连锁结束后盘面已经变过，这里必须再刷一次 HUD（否则"过滤"这类按钮会停在旧状态）
+    render(); updateHUD();
+    checkEnd();
+  }
+
+  async function doCascade(rule, molCell, otherCell){
+    const mol = S.grid[molCell.r][molCell.c];
+    const other = S.grid[otherCell.r][otherCell.c];
+    // 物料账：被吃掉的分子要记下来，否则中间体凭空消失、玩家看不懂纯度
+    S.consumed[mol.key] = (S.consumed[mol.key] || 0) + 1;
+    if (other && other.kind === 'mol') S.consumed[other.key] = (S.consumed[other.key] || 0) + 1;
+    burst(otherCell.r, otherCell.c, other.kind === 'atom' ? D.atoms[other.key].fill : '#B6AB95');
+    burst(molCell.r, molCell.c, '#F5C518');
+    S.grid[molCell.r][molCell.c] = { kind:'mol', key:rule.product, born:true };
+    S.grid[otherCell.r][otherCell.c] = rule.gas ? { kind:'mol', key:rule.gas, born:true } : null;
+    // 视觉语法：剧烈 → 黄闪水花；普通放热 → 波纹；产气 → 气泡
+    if (rule.violent) fxViolent(molCell.r, molCell.c);
+    else if (rule.heat) fxHeat(molCell.r, molCell.c);
+    if (rule.gas) fxGas(otherCell.r, otherCell.c);
+    if (rule.product === currentLevel().goal.mol) flyToGoal(molCell.r, molCell.c, rule.product);
+    bumpCombo();
+    S.energy = Math.min(R_.energyCap, S.energy + (rule.energy||2) * 5 * comboMult());
+    if (rule.gas) sfx('fizz', { gain:.55 });
+    sfx('molecule', { rate: 1 + Math.min(S.combo, 8) * 0.07, gain:.5 });
+    flash(rule.hint || '连锁反应！', 'ok', 2000);
+    // 连锁产物同样计入纯度：这是「副产物」带来的压力
+    S.produced[rule.product] = (S.produced[rule.product] || 0) + 1;
+    if (rule.gas) S.produced[rule.gas] = (S.produced[rule.gas] || 0) + 1;
+    render(); updateHUD();
+    await sleep(230);
+  }
+
+  async function cascadeLoop(){
+    let guard = 0;
+    while (guard++ < 10){
+      const hit = findCascade();
+      if (!hit) break;
+      await doCascade(hit.rule, hit.mol, hit.other);
+      collapseAndRefill(); render(); updateHUD();
+      await sleep(150);
+    }
+  }
+
+  /* ---- 提示：告诉玩家下一步该选哪几个原子 / 该按哪个技能 ----
+     只做"指路"，不替他做决定：高亮一组格子 + 一句话。 */
+
+  // 这一关真正"有用"的产物：目标 → 它的原料 → 原料的原料（沿连锁/技能反推）
+  function usefulMols(){
+    const set = new Set([currentLevel().goal.mol]);
+    for (let pass = 0; pass < 4; pass++){
+      for (const c of D.cascade) if (set.has(c.product)) c.inputs.forEach(k => set.add(k));
+      for (const key in D.skills){
+        const sk = D.skills[key];
+        if (sk.products && sk.products.some(p => set.has(p))) sk.reactants.forEach(k => set.add(k));
+      }
+    }
+    return set;
+  }
+
+  function findReactionCells(prefer){
+    const maxN = R_.maxSelect;
+    const useful = usefulMols();
+    const acc = acceptedList();
+    const score = (prod) => (prefer ? (prod === prefer ? 9 : 0)
+      : (prod === currentLevel().goal.mol ? 3 : (useful.has(prod) ? 2 : (acc.includes(prod) ? 1 : 0))));
+    const isAtom = (r, c) => { const t = S.grid[r] && S.grid[r][c]; return !!t && t.kind === 'atom'; };
+    let best = null;
+    for (let r0 = 0; r0 < ROWS; r0++) for (let c0 = 0; c0 < COLS; c0++){
+      if (!isAtom(r0, c0)) continue;
+      const walk = (cells) => {
+        if (cells.length >= 2){
+          const keys = cells.map(p => S.grid[p.r][p.c].key);
+          const sk = sortKey(keys);
+          for (const R of D.reactions){
+            if (sortKey(R.atoms) !== sk) continue;
+            if (R.requires === 'catalyst' && boardHasCatalyst() && !touchesCatalyst(cells)) continue;
+            if (!condOK(R)) continue;
+            const s = score(R.product);
+            if (!best || s > best.score) best = { cells: cells.slice(), reaction: R, score: s };
+          }
+        }
+        if (cells.length >= maxN) return;
+        for (const p of cells.slice()){
+          for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+            const nr = p.r + dr, nc = p.c + dc;
+            if (nr < 0 || nc < 0 || nr >= ROWS || nc >= COLS) continue;
+            if (!isAtom(nr, nc)) continue;
+            if (cells.some(q => q.r === nr && q.c === nc)) continue;
+            cells.push({ r: nr, c: nc });
+            walk(cells);
+            cells.pop();
+          }
+        }
+      };
+      walk([{ r: r0, c: c0 }]);
+    }
+    return best;
+  }
+
+  /* 要点驱动的位置提示：某些关的要点是"把某产物造在某个东西旁边"（比如硝酸铵关）
+     这时不能随便给一个能消的组合，要按要点指路：先找落点，再看盘上原子够不够凑。 */
+  function adjacentTo(r, c, key){
+    return [[1,0],[-1,0],[0,1],[0,-1]].some(([dr, dc]) => {
+      const o = S.grid[r+dr] && S.grid[r+dr][c+dc];
+      return o && o.kind === 'mol' && o.key === key;
+    });
+  }
+  function adjacentToCatalyst(r, c){
+    return [[1,0],[-1,0],[0,1],[0,-1]].some(([dr, dc]) => isCatalyst(r+dr, c+dc));
+  }
+  // 找一组"含落点 tg、连通、正好凑成 wantKey"的原子
+  function selectionEndingAt(tg, wantKey, size, needCatalyst){
+    const isAtom = (r, c) => { const t = S.grid[r] && S.grid[r][c]; return !!t && t.kind === 'atom'; };
+    let found = null;
+    const walk = (cells) => {
+      if (found) return;
+      if (cells.length === size){
+        const keys = cells.map(p => S.grid[p.r][p.c].key);
+        if (sortKey(keys) === wantKey && (!needCatalyst || touchesCatalyst(cells))) found = cells.slice();
+        return;
+      }
+      for (const p of cells.slice()){
+        for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const nr = p.r + dr, nc = p.c + dc;
+          if (nr < 0 || nc < 0 || nr >= ROWS || nc >= COLS) continue;
+          if (!isAtom(nr, nc)) continue;
+          if (cells.some(q => q.r === nr && q.c === nc)) continue;
+          cells.push({ r: nr, c: nc });
+          walk(cells);
+          cells.pop();
+          if (found) return;
+        }
+      }
+    };
+    walk([tg]);
+    return found;
+  }
+
+  // 把一组格子排成"每一步都相邻、且以 tg 收尾"的顺序（产物落在最后点的格子）
+  function pathEndingAt(cells, tg){
+    const adj = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
+    const target = cells.find(p => p.r === tg.r && p.c === tg.c);
+    if (!target) return null;
+    const others = cells.filter(p => p !== target);
+    const perm = (arr) => {
+      if (arr.length <= 1) return [arr];
+      const out = [];
+      for (let i = 0; i < arr.length; i++){
+        const rest = arr.slice(0, i).concat(arr.slice(i + 1));
+        for (const p of perm(rest)) out.push([arr[i]].concat(p));
+      }
+      return out;
+    };
+    for (const p of perm(others)){
+      const seq = p.concat([target]);
+      let ok = true;
+      for (let i = 1; i < seq.length; i++) if (!adj(seq[i-1], seq[i])) { ok = false; break; }
+      if (ok) return seq;
+    }
+    return null;
+  }
+
+  function placementHint(lv){
+    const rule = lv.hintRule;
+    if (!rule) return null;
+    const R = D.reactions.find(x => x.product === rule.product);
+    if (!R) return null;
+    const wantKey = sortKey(R.atoms), size = R.atoms.length;
+    const nearName = rule.to ? labelOf(rule.to) : '催化床';
+
+    // 候选落点：能放原子，并且在 rule.to 旁边
+    const targets = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const t = S.grid[r][c];
+      if (!t || t.kind !== 'atom') continue;
+      if (rule.to && !adjacentTo(r, c, rule.to)) continue;
+      targets.push({ r, c });
+    }
+    // 落点优先选"自己就贴着催化床"的那一格（要点里说的正是这种夹格）
+    if (rule.nearCatalyst){
+      targets.sort((a, b) => (adjacentToCatalyst(b.r, b.c) ? 1 : 0) - (adjacentToCatalyst(a.r, a.c) ? 1 : 0));
+    }
+    // 落点有了，再看现在盘上的原子能不能凑出配方
+    for (const tg of targets){
+      const sel = selectionEndingAt(tg, wantKey, size, !!rule.nearCatalyst);
+      if (sel){
+        // 产物的落点 = 最后点的格子：排成一条合法的点击顺序，并且以落点收尾
+        const ordered = pathEndingAt(sel, tg);
+        if (!ordered) continue;                   // 这组排不出合法顺序，换下一个落点
+        const keys = ordered.map(p => S.grid[p.r][p.c].key);
+        return { cells: ordered, text:'按要点来：选 ' + keys.join(' + ') + ' → ' + labelOf(rule.product) +
+          '，最后一下点在 ' + nearName + ' 旁边那一格' };
+      }
+    }
+    if (targets.length){
+      return { cells: targets.slice(0, 3),
+        text:'先把这一格的原子消掉（或把产物移出），让需要的元素落下来 —— 目标是在 ' + nearName + ' 旁边造出 ' + labelOf(rule.product) };
+    }
+    // 连落点都没有（旁边那个东西还没出现）
+    const need = rule.to ? labelOf(rule.to) : '催化床';
+    return { cells: cellsOf(rule.to),
+      text:(rule.note || ('盘上还没有 ' + need + '：先把它弄出来，再在它旁边造 ' + labelOf(rule.product))) };
+  }
+
+  // 返回 { cells, text }
+  function nextHint(){
+    const lv = currentLevel();
+    const avail = levelSkills(lv);
+
+    // ⓪ 这一关有明确的"要点操作"（把某产物造在某个东西旁边）→ 严格按要点指路
+    const ph = placementHint(lv);
+    if (ph) return ph;
+
+    // ① 纯度救不回来时，先教"除杂"（比继续造产物更快）
+    const plan = purityPlan();
+    if (plan.need > 0 && plan.remove > 0 && plan.remove < plan.add){
+      const acc = acceptedList(), bc = boardCounts();
+      const bad = Object.keys(bc).filter(k => !acc.includes(k)).sort((a, b) => bc[b] - bc[a])[0];
+      if (bad){
+        const cells = cellsOf(bad);
+        const fCost = (D.skills.filter || {}).cost || 40;
+        if (S.energy >= fCost) return { cells, text:'纯度不够：点「过滤」把 ' + labelOf(bad) + ' 一次清掉' };
+        return { cells, text:'纯度不够：点两次杂质（' + labelOf(bad) + '）把它移出盘面' };
+      }
+    }
+
+    // ② 电解 / 酸处理：材料齐了就先按技能（一步换一大堆）
+    //    但如果盘上已经能直接做出目标产物（比如 H+H → 目标就是 H₂），先走那条最直接的路
+    const directGoal = findReactionCells();
+    const canDirectGoal = !!directGoal && directGoal.score === 3;
+    const es = electrolysisCheck();
+    if (!canDirectGoal && avail.electrolysis && es.ok){
+      const cells = [];
+      for (const k of electrolysisCfg().reactants) for (const p of cellsOf(k)) cells.push(p);
+      return { cells: dedupe(cells), text:'材料齐了：点「通电」（' + electrolysisCfg().equation + '）' };
+    }
+    if (!canDirectGoal && avail.electrolysis && es.why === 'lack'){
+      const need = es.need - es.have;
+      const mk = findReactionCells(es.mol);
+      const name = labelOf(es.mol);
+      if (mk) return { cells: mk.cells, text:'还差 ' + need + ' 个 ' + name + '：先选这几个造出来，凑够后点「通电」' };
+      return { cells: cellsOf(es.mol), text:'「通电」需要 ' + es.need + ' 个 ' + name + '，场上只有 ' + es.have + ' 个' };
+    }
+    const ac = acidCheck();
+    if (!canDirectGoal && avail.acid && ac.ok){
+      const cells = [];
+      for (const k of acidCfg().reactants) for (const p of cellsOf(k)) cells.push(p);
+      return { cells: dedupe(cells), text:'材料齐了：点「酸处理」（' + acidCfg().equation + '）' };
+    }
+    if (!canDirectGoal && avail.acid && ac.why === 'lack'){
+      const mk = findReactionCells(ac.mol);
+      const name = labelOf(ac.mol);
+      if (mk) return { cells: mk.cells, text:'「酸处理」还缺 ' + name + '：先选这几个造出来' };
+    }
+
+    // ②′ 本关三星明确要求用某个技能 → 先推它
+    for (const b of bonusesOf(lv)){
+      if (b.skill === 'ignite' && avail.ignite && S.energy >= igniteCost() && countAtoms('C') > 0){
+        const cells = [];
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+          const t = S.grid[r][c]; if (t && t.kind === 'atom' && t.key === 'C') cells.push({ r, c });
+        }
+        return { cells: cells.slice(0, 3), text:'本关三星要用一次「点燃」：一次烧掉 3 个碳，还回能量' };
+      }
+    }
+
+    // ③ 盘上已经能直接消掉的组合（优先挑"对目标有用"的产物）
+    const move = directGoal;
+    if (move){
+      const keys = move.cells.map(p => S.grid[p.r][p.c].key);
+      const prod = (D.molecules[move.reaction.product] || {}).label || move.reaction.product;
+      const needs = move.reaction.requires === 'catalyst' ? '（贴着催化床）' : '';
+      let tail = '';
+      const skill = avail.electrolysis ? { name:'通电', cost: (electrolysisCfg() || {}).cost || 60 }
+        : (avail.acid ? { name:'酸处理', cost: (acidCfg() || {}).cost || 60 }
+        : (avail.ignite ? { name:'点燃', cost: igniteCost() } : null));
+      if (move.score < 2){
+        // 这一手不直接服务目标时，告诉玩家"它是在攒什么"
+        tail = skill && S.energy < skill.cost
+          ? '　这一手主要是攒能量：还差 ' + Math.round(skill.cost - S.energy) + ' 就能按「' + skill.name + '」'
+          : '　（和本关目标不直接相关，只是顺手能消）';
+      }
+      return { cells: move.cells, text:'选这几个：' + keys.join(' + ') + ' → ' + prod + needs + tail };
+    }
+
+    // ④ 连锁已经在等触发：随便走一步就能串起来
+    const cas = findCascade();
+    if (cas) return { cells: [cas.mol, cas.other], text:'这两个已经挨着了：随便消一次就会连锁（' + cas.rule.hint + '）' };
+
+    // ⑤ 点燃：场上有碳又够能量
+    if (avail.ignite && countAtoms('C') > 0 && S.energy >= igniteCost()){
+      const cells = [];
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+        const t = S.grid[r][c]; if (t && t.kind === 'atom' && t.key === 'C') cells.push({ r, c });
+      }
+      return { cells: cells.slice(0, 3), text:'点「点燃」：一次烧掉 3 个碳（放热，还回能量）' };
+    }
+
+    // ⑥ 都没辙：洗牌
+    return { cells: [], text:'现在没有可做的组合：点「洗牌」重排一次' };
+  }
+  const dedupe = (cells) => {
+    const seen = new Set();
+    return cells.filter(p => { const k = p.r + ',' + p.c; if (seen.has(k)) return false; seen.add(k); return true; });
+  };
+
+  function findCascade(){
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const t = S.grid[r][c];
+      if (!t || t.kind !== 'mol') continue;
+      const neigh = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (const [dr, dc] of neigh){
+        const nr = r+dr, nc = c+dc;
+        if (nr < 0 || nc < 0 || nr >= ROWS || nc >= COLS) continue;
+        const o = S.grid[nr][nc];
+        if (!o) continue;
+        for (const rule of D.cascade){
+          if (sortKey(rule.inputs) === sortKey([t.key, o.key])) {
+            return { rule, mol:{ r, c }, other:{ r:nr, c:nc } };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function collapseAndRefill(){
+    const pool = poolKeys(currentLevel());
+    for (let c = 0; c < COLS; c++){
+      // 催化床是障碍物：把每一列按它切成若干段，段内各自下坠、各自补新原子
+      const barriers = [];
+      for (let r = 0; r < ROWS; r++){
+        const t = S.grid[r][c];
+        if (t && t.kind === 'catalyst') barriers.push(r);
+      }
+      const bounds = [-1, ...barriers, ROWS];
+      for (let bi = 0; bi < bounds.length - 1; bi++){
+        const top = bounds[bi] + 1, bottom = bounds[bi + 1] - 1;
+        if (bottom < top) continue;
+        const stack = [];
+        for (let r = bottom; r >= top; r--) if (S.grid[r][c]) stack.push(S.grid[r][c]);
+        for (let r = bottom; r >= top; r--){
+          S.grid[r][c] = stack[bottom - r] || null;
+        }
+        for (let r = top; r <= bottom; r++){
+          if (!S.grid[r][c]) S.grid[r][c] = { kind:'atom', key: randomAtomKey(pool), born:true };
+        }
+      }
+    }
+  }
+
+  /* ---- 洗牌 / 刷新盘面 ----
+     分子留在原位（那是你造出来的产物，不该白拿），只把原子重新排布。 */
+  function reshuffleAtoms(){
+    const atoms = [], slots = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const t = S.grid[r][c];
+      if (!t || t.kind !== 'atom') continue;
+      atoms.push(t.key); slots.push({ r, c });
+    }
+    for (let i = atoms.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = atoms[i]; atoms[i] = atoms[j]; atoms[j] = tmp;
+    }
+    slots.forEach((p, i) => { S.grid[p.r][p.c] = { kind:'atom', key: atoms[i], born:true }; });
+  }
+
+  // 重排到"有一手可走"为止；返回是否成功
+  function tryReshuffle(){
+    let guard = 0;
+    do {
+      reshuffleAtoms();
+      guard++;
+    } while (guard < 40 && !findAnyMove() && !findCascade());
+    S.sel = []; S.pendingMol = null;
+    render(); updateHUD();
+    return !!(findAnyMove() || findCascade());
+  }
+
+  /* ================= 死局 ================= */
+  function findAnyMove(){
+    const seen = new Set();
+    const isAtom = (r, c) => { const t = S.grid[r][c]; return t && t.kind === 'atom'; };
+    for (let r0 = 0; r0 < ROWS; r0++) for (let c0 = 0; c0 < COLS; c0++){
+      if (!isAtom(r0, c0)) continue;
+      const stack = [[[r0, c0]]];
+      while (stack.length){
+        const path = stack.pop();
+        const key = path.map(([a,b]) => a*16+b).sort((x,y)=>x-y).join(',');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (path.length >= 2){
+          const keys = path.map(([a,b]) => S.grid[a][b].key);
+          const sk = sortKey(keys);
+          if (D.reactions.some(R => sortKey(R.atoms) === sk && condOK(R))) return true;
+        }
+        if (path.length >= R_.maxSelect) continue;
+        const [lr, lc] = path[path.length-1];
+        for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const nr = lr+dr, nc = lc+dc;
+          if (nr < 0 || nc < 0 || nr >= ROWS || nc >= COLS) continue;
+          if (!isAtom(nr, nc)) continue;
+          if (path.some(([a,b]) => a === nr && b === nc)) continue;
+          stack.push(path.concat([[nr, nc]]));
+        }
+      }
+    }
+    return false;
+  }
+
+  function checkDeadEnd(){
+    if (S.over) return false;
+    if (findAnyMove() || findCascade()) return false;
+    // 死局 ≠ 输了：先免费重排（不消耗步数），和主流三消一样
+    if (tryReshuffle()){
+      S.reshuffles = (S.reshuffles || 0) + 1;
+      flash('没有可做的组合了，已自动重排盘面（免费，不消耗步数）', 'hint', 2600);
+      return false;
+    }
+    lose('盘面反复重排（40 次）仍然凑不出任何组合 —— 这是极端情况，只能重开');
+    return true;
+  }
+
+  const usedMoves = () => Math.max(0, currentLevel().moves - S.moves);
+
+  /* 三星附加条件：可以配一条，也可以配多条（全部达成才算）
+     { mol:'Cl2', count:1 }             —— 产出过 N 个某分子
+     { skill:'ignite', count:1 }        —— 用过 N 次某个技能（用来强制"这关该用的手段"） */
+  function bonusesOf(lv){
+    if (!lv.bonus) return [];
+    return Array.isArray(lv.bonus) ? lv.bonus : [lv.bonus];
+  }
+  function bonusDone(b){
+    if (b.skill) return ((S.skillUse || {})[b.skill] || 0) >= (b.count || 1);
+    return producedOf(b.mol) >= (b.count || 1);
+  }
+  function bonusLabel(b){
+    if (b.skill){
+      const names = { ignite:'点燃', electrolysis:'通电', filter:'过滤' };
+      return '用' + (names[b.skill] || b.skill) + (b.count > 1 ? ' ' + b.count + ' 次' : '一次');
+    }
+    return '产 ' + b.count + ' 个 ' + labelOf(b.mol);
+  }
+
+  function starCount(){
+    const lv = currentLevel();
+    let n = 1;                                    // ★ 完成
+    const strict = lv.strictPurity != null ? lv.strictPurity : 1;
+    if (purity() >= strict) n++;                  // ★★ 纯度达标
+    if (!bonusesOf(lv).every(bonusDone)) return n;   // 附加条件没达成 → 封顶两星
+    if (lv.parMoves != null && usedMoves() <= lv.parMoves) n++;            // ★★★ 步数达标
+    return n;
+  }
+
+  function resultLog(){
+    const rows = Object.keys(S.produced)
+      .sort((a, b) => S.produced[b] - S.produced[a])
+      .map(k => ((D.molecules[k] || {}).label || k) + '×' + S.produced[k]);
+    return rows.length ? rows.join('　') : '没有任何产物';
+  }
+
+  const labelOf = (k) => (D.molecules[k] || {}).label || k;
+
+  // 下手前：盘面还有没有能直接/连锁出目标的可能
+  function hasTargetAvailable(){
+    const goal = currentLevel().goal.mol;
+    const seen = new Set();
+    for (let r0 = 0; r0 < ROWS; r0++) for (let c0 = 0; c0 < COLS; c0++){
+      const t = S.grid[r0][c0];
+      if (!t || t.kind !== 'atom') continue;
+      const stack = [[[r0, c0]]];
+      while (stack.length){
+        const path = stack.pop();
+        const key = path.map(([a, b]) => a*16 + b).sort((x, y) => x - y).join(',');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (path.length >= 2){
+          const sk = sortKey(path.map(([a, b]) => S.grid[a][b].key));
+          if (D.reactions.some(R => R.product === goal && sortKey(R.atoms) === sk && condOK(R))) return true;
+        }
+        if (path.length >= R_.maxSelect) continue;
+        const [lr, lc] = path[path.length - 1];
+        for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const nr = lr + dr, nc = lc + dc;
+          if (nr < 0 || nc < 0 || nr >= ROWS || nc >= COLS) continue;
+          const o = S.grid[nr][nc];
+          if (!o || o.kind !== 'atom') continue;
+          if (path.some(([a, b]) => a === nr && b === nc)) continue;
+          stack.push(path.concat([[nr, nc]]));
+        }
+      }
+    }
+    // 连锁路径（例如 H₂ 只能从 H₂O + Na 来）
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const t = S.grid[r][c];
+      if (!t || t.kind !== 'mol') continue;
+      for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nc < 0 || nr >= ROWS || nc >= COLS) continue;
+        const o = S.grid[nr][nc];
+        if (!o) continue;
+        const pair = sortKey([t.key, o.key]);
+        if (D.cascade.some(ru => (ru.product === goal || ru.gas === goal) && sortKey(ru.inputs) === pair)) return true;
+      }
+    }
+    return false;
+  }
+
+  // 失败复盘：把“哪一步本来有机会 / 哪一步被环境拒绝”摘出来
+  function analyzeLoss(){
+    const lv = currentLevel(), goal = lv.goal.mol, items = [];
+    const got = producedOf(goal);
+    if (got < lv.goal.count)
+      items.push('目标差 <b>' + (lv.goal.count - got) + '</b> 个 ' + labelOf(goal) + '。');
+
+    const wasted = S.history.filter(h => h.goalAvail && h.prod !== goal);
+    const steps = (arr) => arr.slice(0, 3).map(h => h.n).join('、') + (arr.length > 3 ? ' 等' : '');
+    if (wasted.length)
+      items.push('有 <b>' + wasted.length + '</b> 步下手前盘面本来就能出目标，你选了别的（第 ' + steps(wasted) +
+        ' 步）—— 这几步同时烧掉了步数和纯度。');
+
+    const gate = S.rejects.filter(r => /氧气/.test(r.reason || ''));
+    if (gate.length)
+      items.push('有 <b>' + gate.length + '</b> 次原子凑齐了却被条件拒绝（当时氧气 ' + gate[0].o +
+        '，门槛 ' + R_.oxygenRichThreshold + '）。配方没错，是<b>环境不对</b> —— 应该先改环境。');
+
+    const acc = lv.accept || [goal];
+    const bc = boardCounts();
+    const bad = Object.keys(bc).filter(k => !acc.includes(k))
+      .map(k => ({ k, n: bc[k] })).sort((a, b) => b.n - a.n);
+    if (bad.length)
+      items.push('场上还堆着杂质：' + bad.map(b => labelOf(b.k) + '×' + b.n).join('、') +
+        '。本关合格清单只有：' + acc.map(labelOf).join('、') + '。');
+
+    // 一句针对性建议：按主要失因给不同的话
+    if (!items.length){
+      items.push('这局没有明显失误，基本是盘面没给机会 —— 记一条：随机盘面让难度波动太大。');
+    } else if (gate.length >= 2){
+      items.push('<b>下次</b>：先看顶部“氧气”那个数，再决定要不要凑第三个 O —— 你在背配方，没在看环境。');
+    } else if (wasted.length >= 3){
+      items.push('<b>下次</b>：问题不在盘面，在于你在挑“好做的”（O₂、NaCl）而不是“要的”。每步先问一句：这步能出目标吗？');
+    } else if (bad.length){
+      items.push('<b>下次</b>：' + labelOf(bad[0].k) + ' 是杂质，能不做就不做；已经生成了就靠多做合格产物把比例稀释回来。');
+    }
+    return items;
+  }
+
+  function analyzeWin(){
+    const lv = currentLevel(), goal = lv.goal.mol, items = [];
+    if (purity() >= 0.999) items.push('零杂质：每一步都产出了合格分子。');
+    const wasted = S.history.filter(h => h.goalAvail && h.prod !== goal);
+    if (wasted.length)
+      items.push('仍有 ' + wasted.length + ' 步可以更省（第 ' + wasted.map(h => h.n).join('、') + ' 步），想刷三星可以压掉它们。');
+    if (lv.parMoves != null && usedMoves() > lv.parMoves)
+      items.push('用了 ' + usedMoves() + ' 步，三星线是 ' + lv.parMoves + ' 步。');
+    if (!items.length) items.push('干净利落：目标产物全部合格，没有浪费步数。');
+    return items;
+  }
+
+  function showReview(items, title){
+    const box = document.getElementById('rsReview');
+    if (!items || !items.length){ box.classList.remove('show'); box.innerHTML = ''; return; }
+    box.innerHTML = '<h4>' + title + '</h4><ol>' + items.map(t => '<li>' + t + '</li>').join('') + '</ol>';
+    box.classList.add('show');
+  }
+
+  function checkEnd(){
+    if (S.over) return;
+    const lv = currentLevel();
+    const got = producedOf(lv.goal.mol);
+    const minPur = lv.minPurity || 0;
+    // 数量够了还要看纯度：否则乱消也能通关，任务就失去意义
+    if (got >= lv.goal.count){
+      if (purity() >= minPur){ win(); return; }
+      flash('目标够了，但纯度只有 ' + Math.round(purity()*100) + '%（需要 ≥' +
+        Math.round(minPur*100) + '%）—— 继续做纯净的产物，把杂质比例稀释掉', 'bad', 2600);
+    }
+    if (S.moves <= 0){
+      lose(got >= lv.goal.count
+        ? '纯度不够：' + Math.round(purity()*100) + '%，要求 ≥' + Math.round(minPur*100) + '%'
+        : '步数用完了 —— 目标还差 ' + (lv.goal.count - got) + ' 个');
+      return;
+    }
+    checkDeadEnd();
+  }
+
+  function win(){
+    if (S.over) return;
+    S.over = true; S.dead = true;
+    const lv = currentLevel(), n = starCount();
+    document.getElementById('rsTitle').textContent = '过关';
+    document.getElementById('rsStars').innerHTML = [1,2,3].map(i => i <= n ? '★' : '<span class="off">★</span>').join('');
+    document.getElementById('rsBody').textContent =
+      '目标 ' + ((D.molecules[lv.goal.mol] || {}).label || lv.goal.mol) + ' ×' + lv.goal.count +
+      ' 达成 · 纯度 ' + Math.round(purity()*100) + '% · 用了 ' + usedMoves() + ' 步';
+    document.getElementById('rsLog').textContent = '实验记录：' + resultLog();
+    document.getElementById('rsNext').style.display = '';
+    document.getElementById('resultCard').className = 'result-card win';
+    showReview(analyzeWin(), '学习报告');
+    recordStars(lv.id, n);
+    updateHUD();
+    flash('过关！', 'ok', 1600);
+    // 等特效播完再揭幕
+    afterFx(() => {
+      if (!S.over) return;
+      sfx('ignite', { gain:.8 });
+      document.getElementById('result').classList.add('show');
+    }, 340);
+  }
+
+  function lose(reason){
+    if (S.over) return;
+    S.over = true; S.dead = true;
+    document.getElementById('rsTitle').textContent = '本局未完成';
+    document.getElementById('rsStars').innerHTML = [1,2,3].map(() => '<span class="off">★</span>').join('');
+    document.getElementById('rsBody').textContent = reason;
+    document.getElementById('rsLog').textContent = '实验记录：' + resultLog();
+    document.getElementById('rsNext').style.display = 'none';
+    document.getElementById('resultCard').className = 'result-card lose';
+    showReview(analyzeLoss(), '失败复盘');
+    updateHUD();
+    flash('本局未完成', 'block', 1600);
+    afterFx(() => {
+      if (!S.over) return;
+      sfx('deadend', { gain:.6 });
+      document.getElementById('result').classList.add('show');
+    }, 340);
+  }
+
+  /* ================= HUD ================= */
+  // ---- 提示分两层：决策栏（常驻，只显示最该关心的那条）+ toast（一闪而过） ----
+  function setDecision(txt, tier){
+    const el = document.getElementById('decision');
+    if (!el) return;
+    el.textContent = txt || '';
+    el.className = 'decision ' + (tier || 'info');
+  }
+  let toastTimer = null;
+  function toast(txt, tier, ms){
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = txt || '';
+    el.className = 'toast show ' + (tier || 'ok');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = 'toast ' + (tier || 'ok'); }, ms || 1700);
+  }
+  // 兼容旧调用：flash 现在走 toast；'bad' 映射成阻断色
+  function flash(txt, cls, ms){
+    toast(txt, cls === 'bad' ? 'block' : (cls === 'hint' ? 'warn' : 'ok'), ms);
+  }
+
+  // 决策栏内容：按优先级只挑一条
+  function computeDecision(){
+    if (S.over) return { txt:'', tier:'info' };
+    const lv = currentLevel(), plan = purityPlan(), need = plan.need;
+    // 还没做出任何产物时不谈纯度：开局盘上只有原料，这时候报"纯度不够"只会吓人
+    const started = Object.keys(S.produced).length > 0;
+    // ① 阻断：纯度已经救不回来
+    if (started && need > 0 && S.moves > 0 && need > S.moves){
+      const how = plan.remove < plan.add ? '倒掉 ' + plan.remove + ' 个杂质' : '再做 ' + plan.add + ' 个合格产物';
+      return { txt:'纯度救不回来了：还要' + how + '，只剩 ' + S.moves + ' 步', tier:'block' };
+    }
+    // ② 待确认的移出
+    if (S.pendingMol)
+      return { txt:'再点一次：把这个产物移出盘面（消耗 1 步）', tier:'warn' };
+    // ③ 当前选择的判定（前面带上"你选了什么"）
+    if (S.sel.length){
+      const formula = S.sel.map(p => S.grid[p.r][p.c].key).join(' + ') + '　';
+      const ev = evalSelection();
+      if (ev.kind === 'blocked') return { txt: formula + '✕ ' + ev.reason, tier:'warn' };
+      if (ev.kind === 'fire')
+        return { txt: formula + '✓ ' + ((D.molecules[ev.reaction.product] || {}).label || '') + ' 成立', tier:'hint' };
+      if (ev.kind === 'need'){
+        const tpl = ev.miss === 1 ? D.text.tipNeedOne : D.text.tipNeedMore;
+        return { txt: formula + tpl.replace('{atom}', ev.missKey).replace('{n}', ev.miss), tier:'hint' };
+      }
+      if (ev.kind === 'none') return { txt: formula + D.text.tipNoMatch, tier:'warn' };
+      if (ev.kind === 'few') return { txt: formula + D.text.tipTooFew, tier:'hint' };
+    }
+    // ④ 纯度预算（给出更省的那条路）；开局还没产物时不谈纯度
+    if (started && need > 0){
+      const how = plan.remove < plan.add
+        ? '倒掉 ' + plan.remove + ' 个杂质（或再加 ' + plan.add + ' 个合格产物）'
+        : '还要再做 ' + plan.add + ' 个合格产物';
+      return { txt:'纯度不够：' + how, tier:'warn' };
+    }
+    // ⑤ 步数告急
+    if (S.moves <= 2) return { txt:'只剩 ' + S.moves + ' 步了', tier:'warn' };
+    // ⑥ 默认引导
+    return { txt:D.text.tipSelect, tier:'info' };
+  }
+
+  // 场上构成：一眼看出"纯度为什么是这个数"
+  function renderProduced(){
+    const box = document.getElementById('produced');
+    if (!box) return;
+    const { c, total } = boardPurityStat();
+    const keys = Object.keys(c);
+    if (!keys.length){ box.textContent = '场上：—'; return; }
+    const acc = acceptedList();
+    const items = keys.slice().sort((a, b) => c[b] - c[a]).map(k => ({
+      txt: labelOf(k) + ' ×' + c[k] + (acc.includes(k) ? '' : '（杂质）'),
+      ok: acc.includes(k)
+    }));
+    box.innerHTML = '场上：' + items.map((it, i) =>
+      (i ? '　' : '') + '<span class="' + (it.ok ? 'pok' : 'pbad') + '">' + it.txt + '</span>').join('');
+  }
+
+  function updateHUD(){
+    // ---- 任务卡 ----
+    const lv = currentLevel();
+    const got0 = producedOf(lv.goal.mol), needC = lv.goal.count;
+    const here = document.getElementById('lvHere');
+    if (here) here.textContent = (lv.id ? lv.id + ' ' : '') + (lv.name || '');
+    document.getElementById('goalMol').textContent = (D.molecules[lv.goal.mol] || {}).label || lv.goal.mol;
+    // 数字当主角：达成数封顶显示（不再出现 3/2 这种读法）
+    document.getElementById('goalCount').textContent = Math.min(got0, needC);
+    document.getElementById('goalNeed').textContent = needC;
+    // 分段进度条换成百分比
+    document.getElementById('goalPct').textContent = Math.round(Math.min(1, got0 / Math.max(1, needC)) * 100) + '%';
+
+    // 环境关（目前只有合成氨）：整局常驻"高温高压+催化"，棋盘做氛围表现、标题栏给数值
+    const envEl = document.getElementById('envChip');
+    const boardCol = document.querySelector('.board-col');
+    if (lv.env && envEl && boardCol){
+      boardCol.classList.add('hot');
+      envEl.classList.add('on');
+      envEl.innerHTML = '<em>环境</em>' + (lv.env.label || '高温高压') +
+        '　<b>' + (lv.env.temp || '') + (lv.env.pressure ? ' / ' + lv.env.pressure : '') + '</b>';    } else if (envEl && boardCol){
+      boardCol.classList.remove('hot');
+      envEl.classList.remove('on');
+      envEl.innerHTML = '';
+    }
+    // 附加条件（★★★）：用来让"招牌技能"变成满分条件，而不是过关门槛
+    const bonusEl = document.getElementById('goalBonus');
+    const bs = bonusesOf(lv);
+    if (bs.length){
+      const allOk = bs.every(bonusDone);
+      bonusEl.style.display = 'block';
+      bonusEl.className = 'goalbonus' + (allOk ? ' ok' : '');
+      bonusEl.innerHTML = bs.map((b, i) => {
+        const ok = bonusDone(b);
+        const head = i === 0 ? (ok ? '已达成 ' : '★★★ 还差：') : (ok ? '已达成 ' : '外加：');
+        return '<div>' + head + bonusLabel(b) + (b.note ? '（' + b.note + '）' : '') + '</div>';
+      }).join('');
+    } else {
+      bonusEl.style.display = 'none';
+    }
+    // 关卡提示统一成"本关要点"（蓝板）；只有显式写 tipKind:'note' 才降级成灰参考
+    const isRule = lv.tipKind !== 'note';
+    document.getElementById('tipPlate').className = 'plate ' + (isRule ? 'plate-rule' : 'plate-ref');
+    document.getElementById('tipLabel').textContent = isRule ? '本关要点' : '';
+    document.getElementById('tipHead').style.display = isRule ? 'flex' : 'none';
+    const tipEl = document.getElementById('lvTip');
+    const tipRaw = lv.tip || '';
+    if (tipRaw.indexOf('{hot}') >= 0){
+      // 支持 {hot}…{/hot} 把关键数值标红；其余内容先转义
+      const esc = tipRaw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      tipEl.innerHTML = esc.replace(/\{hot\}([\s\S]+?)\{\/hot\}/g, '<span class="hot">$1</span>');
+    } else {
+      tipEl.textContent = tipRaw;
+    }
+    const pur = purity(), hasP = boardPurityStat().total > 0;
+    const pBelow = hasP && pur < (lv.minPurity || 0);
+    document.getElementById('purityFill').style.width = (hasP ? Math.round(pur*100) : 0) + '%';
+    document.getElementById('purityFill').className = pBelow ? 'fill-red' : 'fill-green';
+    document.getElementById('purityVal').textContent = hasP ? Math.round(pur*100) + '%' : '—';
+    document.getElementById('purityMark').style.left = Math.round((lv.minPurity || 0) * 100) + '%';
+    document.querySelector('.statusstrip').classList.toggle('warn', pBelow);
+    document.querySelector('.statusstrip').classList.toggle('lowmoves', S.moves <= 1);
+
+    // 提前说清楚：这一关验收什么、清单外算什么
+    document.getElementById('lvAccept').innerHTML =
+      '合格：<b>' + acceptedList().map(labelOf).join(' · ') + '</b>　其余算杂质';
+
+    // 纯度预算交给决策栏说（这里不再重复）
+    const plan = purityPlan();
+    const need = plan.need;
+    document.getElementById('movesFill').style.width = Math.max(0, S.moves / lv.moves * 100) + '%';
+    document.getElementById('movesVal').textContent = S.moves;
+    renderProduced();
+
+    const o = countAtoms('O'), rich = isOxygenRich();
+    document.getElementById('energyFill').style.width = (S.energy / R_.energyCap * 100) + '%';
+    document.getElementById('energyVal').textContent = Math.round(S.energy / R_.energyCap * 100) + '%';
+
+    const oFill = document.getElementById('oxygenFill');
+    oFill.style.width = Math.min(100, o / (R_.oxygenRichThreshold * 1.8) * 100) + '%';
+    oFill.className = rich ? 'fill-amber' : 'fill-red';
+    document.getElementById('oxygenMark').style.left = (100 / 1.8) + '%';
+    document.getElementById('oxygenVal').textContent = o + '/' + R_.oxygenRichThreshold;
+
+    const avail = levelSkills(lv);
+    const igBtn = document.getElementById('igniteBtn');
+    const igCost = igniteCost();
+    igBtn.style.display = avail.ignite ? '' : 'none';
+    // 能量不够就整颗变灰（不再"点了才告诉你不够"）
+    igBtn.disabled = S.dead || S.energy < igCost;
+    igBtn.classList.toggle('ready', !S.dead && S.energy >= igCost);
+    igBtn.title = S.energy >= igCost ? '点燃：烧掉场上的碳（消耗 1 步）'
+      : '能量不足：需要 ' + igCost + '，现在 ' + Math.round(S.energy);
+    document.getElementById('igLabel').innerHTML = '点燃<span class="cost">' + igCost + '</span>';
+    const zap = document.getElementById('zapBtn');
+    const eCfg = electrolysisCfg();
+    if (eCfg && avail.electrolysis){
+      zap.style.display = '';
+      const zapOk = S.energy >= (eCfg.cost || 0);
+      document.getElementById('zapLabel').innerHTML =
+        (eCfg.label || '通电') + '<span class="cost">' + (eCfg.cost || 0) + '</span>';
+      zap.disabled = S.dead || !zapOk;
+      zap.classList.toggle('ready', !S.dead && electrolysisCheck().ok);
+      zap.title = zapOk ? '通电：按计量比整批电解'
+        : '能量不足：需要 ' + (eCfg.cost || 0) + '，现在 ' + Math.round(S.energy);
+    } else zap.style.display = 'none';
+
+    // 酸处理：只有关卡显式开了 lv.acid 才出现（磷肥那一关）
+    const acidBtn = document.getElementById('acidBtn');
+    const aCfg = acidCfg();
+    if (acidBtn){
+      if (aCfg && avail.acid){
+        acidBtn.style.display = '';
+        const aCost = aCfg.cost || 0;
+        const aOk = S.energy >= aCost;
+        document.getElementById('acidLabel').innerHTML =
+          (aCfg.label || '酸处理') + '<span class="cost">' + aCost + '</span>';
+        acidBtn.disabled = S.dead || !aOk;
+        acidBtn.classList.toggle('ready', !S.dead && acidCheck().ok);
+        acidBtn.title = aOk ? '酸处理：磷矿 + 硫酸 → 过磷酸钙 + 石膏'
+          : '能量不足：需要 ' + aCost + '，现在 ' + Math.round(S.energy);
+      } else {
+        acidBtn.style.display = 'none';
+      }
+    }
+
+    const fb = document.getElementById('filterBtn');
+    if (fb){
+      const fc = filterCheck();
+      const fCost = (D.skills.filter || {}).cost || 40;
+      document.getElementById('fbLabel').innerHTML = '过滤<span class="cost">' + fCost + '</span>';
+      // 能量不够就整颗变灰（和点燃/通电一致）
+      fb.disabled = S.dead || S.energy < fCost || !fc.ok;
+      fb.classList.toggle('ready', !S.dead && fc.ok);
+      fb.title = S.energy < fCost ? '能量不足：需要 ' + fCost + '，现在 ' + Math.round(S.energy)
+        : (fc.ok ? '过滤：一次清掉场上最多的那种杂质（消耗 1 步）' : '场上没有杂质');
+    }
+
+    const shb = document.getElementById('shuffleBtn');
+    if (shb){
+      document.getElementById('shLabel').innerHTML = '洗牌<span class="cost">' + S.shuffles + '</span>';
+      shb.disabled = S.dead || S.shuffles <= 0;
+      shb.title = S.shuffles > 0
+        ? '重排盘面（消耗 1 步，这一关还剩 ' + S.shuffles + ' 次）'
+        : '这一关的洗牌次数用完了';
+    }
+
+    // 决策栏（当前组合的信息合并进来了，不再单独占一张卡）
+    const dc = computeDecision();
+    setDecision(dc.txt, dc.tier);
+  }
+
+  /* ---- 方案 D 最小版：把产物移出盘面 ----
+     化学上就是“移走产物”：不改纯度（它已经被生成了），只腾一个格子，代价是 1 步。 */
+  function removeMolecule(r, c){
+    if (S.busy || S.dead || S.over) return;
+    const t = S.grid[r][c];
+    if (!t || t.kind !== 'mol') return;
+    const name = labelOf(t.key);
+    const hist = {
+      n: S.history.length + 1, id: '移出', prod: 'removed',
+      goalAvail: hasTargetAvailable(), o: countAtoms('O'), rich: isOxygenRich(), movesLeft: S.moves
+    };
+    S.pendingMol = null;
+    burst(r, c, '#B6AB95');
+    S.grid[r][c] = null;
+    S.removed[t.key] = (S.removed[t.key] || 0) + 1;
+    S.moves = Math.max(0, S.moves - 1);
+    S.history.push(hist);
+    sfx('deselect', { gain:.75 });
+    flash('移出 ' + name + '（消耗 1 步）—— 杂质倒掉，纯度回升', 'hint', 2200);
+    collapseAndRefill();
+    render(); updateHUD();
+    checkEnd();
+  }
+
+  /* ================= 通电（电解食盐水） ================= */
+  const electrolysisCfg = () => (D.skills && D.skills.electrolysis) || null;
+
+  function cellsOf(key){
+    const out = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const t = S.grid[r][c];
+      if (t && t.kind === 'mol' && t.key === key) out.push({ r, c });
+    }
+    return out;
+  }
+
+  /* ---- 批量转化类技能（通电 / 酸处理）：数据驱动，逻辑共用 ----
+     要一种"按计量比整批换分子"的技能，只要在 data.skills 里配 reactants / products。 */
+  function batchCheck(sk, label){
+    if (!sk) return { ok:false, why:'noCfg' };
+    if (S.energy < sk.cost) return { ok:false, why:'energy', need:sk.cost, have:Math.round(S.energy), label };
+    const need = {};
+    for (const k of sk.reactants) need[k] = (need[k] || 0) + 1;
+    for (const k in need){
+      const have = cellsOf(k).length;
+      if (have < need[k]) return { ok:false, why:'lack', mol:k, need:need[k], have, label };
+    }
+    return { ok:true, sk, label };
+  }
+
+  function doBatch(sk, label, skillId){
+    if (S.busy || S.dead || S.over) return;
+    const chk = batchCheck(sk, label);
+    if (!chk.ok){
+      sfx('invalid', { gain:.5 });
+      if (chk.why === 'energy') flash(label + '需要 ' + chk.need + ' 能量（现在 ' + chk.have + '）', 'bad', 2400);
+      else if (chk.why === 'lack') flash('还不能' + label + '：需要 ' + chk.need + ' 个 ' + labelOf(chk.mol) +
+        '，场上只有 ' + chk.have + ' 个（配平必须是整数比）', 'bad', 2400);
+      else flash('这一关没有开放「' + label + '」', 'bad', 1800);
+      return;
+    }
+    const cfg = chk.sk;
+    const goalMol = currentLevel().goal.mol;
+    const hist = {
+      n: S.history.length + 1, id: skillId,
+      prod: cfg.products.indexOf(goalMol) >= 0 ? goalMol : cfg.products[0],
+      goalAvail: hasTargetAvailable(), o: countAtoms('O'), rich: isOxygenRich(), movesLeft: S.moves
+    };
+    const used = new Set(), slots = [];
+    for (const key of cfg.reactants){
+      const cell = cellsOf(key).find(p => !used.has(p.r + ',' + p.c));
+      if (!cell) return;
+      used.add(cell.r + ',' + cell.c);
+      slots.push(cell);
+    }
+    cfg.reactants.forEach(k => { S.consumed[k] = (S.consumed[k] || 0) + 1; });
+    // 酸处理用水青色，通电用蓝色 —— 两个批量技能在画面上能分开
+    const tint = skillId === 'acid' ? '#4A9BC9' : '#3E7BD6';
+    slots.forEach(p => { fxCell(p.r, p.c, tint, false); });
+    if (skillId === 'acid') fxWash(); else fxZap();
+    slots.forEach(p => { burst(p.r, p.c, tint); S.grid[p.r][p.c] = null; });
+    const spawn = cfg.products.slice();
+    S.busy = true;
+    render(); updateHUD();
+    setTimeout(() => {
+      slots.forEach(p => {
+        const key = spawn.shift();
+        if (key){
+          S.grid[p.r][p.c] = { kind:'mol', key, born:true };
+          if (D.molecules[key] && D.molecules[key].gas) fxGas(p.r, p.c);
+          if (key === currentLevel().goal.mol) flyToGoal(p.r, p.c, key);
+        }
+      });
+      spawn.forEach(key => {
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+          if (!S.grid[r][c] && spawn.length){ S.grid[r][c] = { kind:'mol', key, born:true }; return; }
+        }
+      });
+      S.busy = false;
+      render(); updateHUD();
+      checkEnd();
+    }, 200);
+    S.energy = Math.max(0, S.energy - cfg.cost);
+    S.moves = Math.max(0, S.moves - 1);
+    cfg.products.forEach(k => { S.produced[k] = (S.produced[k] || 0) + 1; });
+    S.skillUse[skillId] = (S.skillUse[skillId] || 0) + 1;
+    S.history.push(hist);
+    sfx(skillId === 'acid' ? 'deselect' : 'zap', { gain:.8 });
+    flash(cfg.equation + '　' + (S.produced.Cl2 ? '⚠ 氯气有毒' : ''), 'ok', 3000);
+    render(); updateHUD();
+    checkEnd();
+  }
+
+  const electrolysisCheck = () => batchCheck(electrolysisCfg(), '通电');
+  const acidCfg = () => (D.skills && D.skills.acid) || null;
+  const acidCheck = () => batchCheck(acidCfg(), '酸处理');
+  function doElectrolysis(){ doBatch(electrolysisCfg(), '通电', 'electrolysis'); }
+  function doAcid(){ doBatch(acidCfg(), '酸处理', 'acid'); }
+
+  /* ---- 过滤：把场上最多的那种杂质一次性滤掉（化学里的过滤/蒸馏） ----
+     和「移出」的区别：移出是逐个挑，过滤是批量清掉同一种 —— 代价是能量。 */
+  function filterCheck(){
+    const sk = (D.skills && D.skills.filter) || {};
+    const cost = sk.cost != null ? sk.cost : 40;
+    if (S.energy < cost) return { ok:false, why:'energy', need:cost, have:Math.round(S.energy) };
+    const acc = acceptedList(), bc = boardCounts();
+    const bad = Object.keys(bc).filter(k => !acc.includes(k)).sort((a, b) => bc[b] - bc[a]);
+    if (!bad.length) return { ok:false, why:'clean' };
+    return { ok:true, cost, key:bad[0], n:bc[bad[0]] };
+  }
+
+  function doFilter(){
+    if (S.busy || S.dead || S.over) return;
+    const chk = filterCheck();
+    if (!chk.ok){
+      sfx('invalid', { gain:.5 });
+      if (chk.why === 'energy') flash('过滤需要 ' + chk.need + ' 能量（现在 ' + chk.have + '）', 'bad', 2200);
+      else flash('场上没有杂质 —— 已经很干净了', 'hint', 1800);
+      return;
+    }
+    const cells = cellsOf(chk.key);
+    S.busy = true;
+    fxWash();
+    // 每一格画"滤网 + 水滴下落"，和点燃的火、通电的电区分开
+    cells.forEach(p => { fxFilterCell(p.r, p.c); });
+    render(); updateHUD();
+
+    setTimeout(() => {
+      cells.forEach(p => { burst(p.r, p.c, '#4A9BC9'); S.grid[p.r][p.c] = null; });
+      S.energy = Math.max(0, S.energy - chk.cost);
+      S.moves = Math.max(0, S.moves - 1);
+      S.history.push({ n: S.history.length + 1, id: '过滤', prod: 'removed',
+        goalAvail: hasTargetAvailable(), o: countAtoms('O'), rich: isOxygenRich(), movesLeft: S.moves });
+      collapseAndRefill();
+      S.busy = false;
+      S.skillUse.filter = (S.skillUse.filter || 0) + 1;
+      flash('过滤：滤掉 ' + cells.length + ' 个 ' + labelOf(chk.key) + '（杂质）　纯度回升', 'ok', 2600);
+      render(); updateHUD();
+      checkEnd();
+    }, 320);
+  }
+
+  /* ================= 技能 ================= */
+  const igniteCfg = () => (D.skills && D.skills.ignite) || {};
+  const igniteCost = () => { const c = igniteCfg().cost; return c != null ? c : R_.igniteCost; };
+
+  document.getElementById('igniteBtn').addEventListener('click', () => {
+    if (S.busy || S.dead) return;
+    const sk = igniteCfg();
+    if (S.energy < igniteCost()){
+      sfx('invalid', { gain:.5 });
+      flash('点燃需要 ' + igniteCost() + ' 能量（现在 ' + Math.round(S.energy) + '）', 'bad', 2000);
+      return;
+    }
+    const cands = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const t = S.grid[r][c]; if (t && t.kind === 'atom' && t.key === 'C') cands.push({ r, c });
+    }
+    if (!cands.length){ sfx('invalid', { gain:.5 }); flash('场上没有碳可烧了', 'hint', 1800); return; }
+
+    const rich = isOxygenRich();
+    // 燃烧产物由氧气环境决定 —— 这是第 1 关（CO₂）和第 2 关（CO）的第二条解法
+    const prodKey = rich ? (sk.productIfRich || null) : (sk.productIfPoor || null);
+    // 配平：C + O₂ → CO₂ 要吃掉 2 个 O；C + ½O₂ → CO 要吃掉 1 个 O
+    const needO = rich ? 2 : 1;
+    const atomCells = (key) => {
+      const out = [];
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+        const t = S.grid[r][c];
+        if (t && t.kind === 'atom' && t.key === key) out.push({ r, c });
+      }
+      return out;
+    };
+    const oCellsAll = atomCells('O');
+    const maxByO = Math.floor(oCellsAll.length / needO);
+    const wantBurn = Math.min(cands.length, sk.burn || 3);
+    const burnN = Math.min(wantBurn, maxByO);
+    if (burnN <= 0){
+      sfx('invalid', { gain:.5 });
+      flash('氧气不够，烧不起来：这一下至少要 ' + needO + ' 个 O，场上只有 ' + oCellsAll.length + ' 个', 'bad', 2400);
+      return;
+    }
+    const totalOUsed = burnN * needO;
+
+    const hist = { n: S.history.length + 1, id: 'ignite', prod: prodKey || 'none',
+      goalAvail: hasTargetAvailable(), o: countAtoms('O'), rich, movesLeft: S.moves };
+
+    S.energy -= igniteCost();
+    fxFire();
+    sfx('ignite', { gain:.75 });
+    const burnedCells = cands.slice(0, burnN);
+    burnedCells.forEach(p => {
+      fxCell(p.r, p.c, '#F07A1E', true);
+      burst(p.r, p.c, '#E03C31');
+      S.grid[p.r][p.c] = null;
+    });
+    // 扣掉被吃掉的氧：烧着烧着盘面就会变缺氧，产物随之从 CO₂ 变成 CO
+    let oLeft = totalOUsed;
+    for (const p of oCellsAll){
+      if (oLeft <= 0) break;
+      const t = S.grid[p.r] && S.grid[p.r][p.c];
+      if (t && t.kind === 'atom' && t.key === 'O'){
+        S.grid[p.r][p.c] = null; oLeft -= 1;
+      }
+    }
+    S.history.push(hist);
+
+    // 燃烧放热：烧掉的碳越多，回来的能量越多（净收益为正 —— 这就是"活化能"和"反应热"的区别）
+    const release = (sk.release != null ? sk.release : 30) * burnedCells.length;
+    S.energy = Math.min(R_.energyCap, S.energy + release);
+
+    // 先让空出来的格子“烧一会儿”，再落块 —— 这样玩家能看清是哪几格被烧了
+    S.busy = true;
+    render(); updateHUD();
+    S.skillUse.ignite = (S.skillUse.ignite || 0) + 1;
+    flash('点燃：' + burnedCells.length + ' 个 C + ' + totalOUsed + ' 个 O → ' +
+      (prodKey ? burnedCells.length + ' 个 ' + labelOf(prodKey) + (rich ? '（氧气充足：完全燃烧）' : '（氧气不足：不完全燃烧）')
+               : '只放热') + '　+' + release + ' 能量', 'ok', 2800);
+    S.moves = Math.max(0, S.moves - 1);
+    setTimeout(() => {
+      if (prodKey){
+        burnedCells.forEach(p => {
+          S.grid[p.r][p.c] = { kind:'mol', key:prodKey, born:true };
+          S.produced[prodKey] = (S.produced[prodKey] || 0) + 1;
+          if (D.molecules[prodKey] && D.molecules[prodKey].gas) fxGas(p.r, p.c);
+          if (prodKey === currentLevel().goal.mol) flyToGoal(p.r, p.c, prodKey);
+        });
+      }
+      collapseAndRefill(); S.busy = false;
+      render(); updateHUD();
+      checkEnd();
+    }, 300);
+  });
+
+  document.getElementById('shuffleBtn').addEventListener('click', () => {
+    if (S.busy || S.dead || S.over) return;
+    if (S.shuffles <= 0) return;
+    const ok = tryReshuffle();
+    S.shuffles -= 1;
+    S.moves = Math.max(0, S.moves - 1);
+    flash('手动洗牌（消耗 1 步，还剩 ' + S.shuffles + ' 次）' + (ok ? '' : ' —— 但还是没有可做的组合'), 'hint', 2200);
+    render();
+    checkEnd();
+  });
+
+  document.getElementById('zapBtn').addEventListener('click', doElectrolysis);
+  document.getElementById('acidBtn').addEventListener('click', doAcid);
+  document.getElementById('filterBtn').addEventListener('click', doFilter);
+
+  const soundBtnEl = document.getElementById('soundBtn');
+  soundBtnEl.addEventListener('click', () => {
+    muted = !muted;
+    soundBtnEl.classList.toggle('snd-off', muted);
+    if (!muted) sfx('select', { gain:.5 });
+  });
+
+  document.getElementById('hintBtn').addEventListener('click', () => {
+    if (S.busy || S.dead || S.over) return;
+    const h = nextHint();
+    S.hintCells = h.cells || [];
+    render();
+    flash('提示：' + h.text, 'hint', 4200);
+    sfx('ui', { gain:.5, rate: 1.05 });
+    if (S.hintTimer) clearTimeout(S.hintTimer);
+    S.hintTimer = setTimeout(() => { S.hintCells = []; render(); }, 4200);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => newBoard());
+  document.getElementById('ovBtn').addEventListener('click', () => newBoard());
+  document.getElementById('rsRetry').addEventListener('click', () => newBoard());
+  document.getElementById('rsNext').addEventListener('click', () => {
+    if (S.levelIdx < D.levels.length - 1) S.levelIdx++;
+    newBoard();
+  });
+
+  /* ================= 关卡地图 ================= */
+  const PROGRESS_KEY = 'chem3d.progress.v1';
+  let progress = {};
+  try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}') || {}; } catch(e){ progress = {}; }
+  function saveProgress(){
+    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch(e){}
+  }
+  function recordStars(levelId, stars){
+    if (!progress[levelId] || stars > progress[levelId]){ progress[levelId] = stars; saveProgress(); }
+  }
+
+  // 地图坐标按关卡数自动排：每行 4 个，蛇形走向（偶数行左→右，奇数行右→左）
+  const MAP_COLS = 4;
+  const MAP_X0 = 74, MAP_DX = 168, MAP_Y0 = 74, MAP_DY = 132;
+  function mapPos(i){
+    const row = Math.floor(i / MAP_COLS), col = i % MAP_COLS;
+    return {
+      x: row % 2 === 0 ? MAP_X0 + col * MAP_DX : MAP_X0 + (MAP_COLS - 1 - col) * MAP_DX,
+      y: MAP_Y0 + row * MAP_DY
+    };
+  }
+  const MAP_ROWS = Math.ceil(D.levels.length / MAP_COLS);
+  const MAP_POS = D.levels.map((_, i) => mapPos(i));
+
+  function mapPath(){
+    // 一条手绘感的虚线路径，串起所有节点
+    if (!MAP_POS.length) return '';
+    let d = 'M' + MAP_POS[0].x + ' ' + MAP_POS[0].y;
+    for (let i = 1; i < MAP_POS.length; i++){
+      const a = MAP_POS[i-1], b = MAP_POS[i];
+      if (Math.abs(a.x - b.x) < 10){
+        // 竖直段：往右鼓出去，别从关卡名上穿过去
+        d += ' Q' + (a.x + 52) + ' ' + (a.y + b.y) / 2 + ' ' + b.x + ' ' + b.y;
+      } else {
+        const mx = (a.x + b.x) / 2;
+        d += ' Q' + mx + ' ' + (a.y + (b.y - a.y) * 0.15 + (i % 2 ? 16 : -16)) + ' ' + b.x + ' ' + b.y;
+      }
+    }
+    return d;
+  }
+
+  function renderMap(){
+    const body = document.getElementById('mapBody');
+    const NS2 = 'http://www.w3.org/2000/svg';
+    const svg2 = document.createElementNS(NS2, 'svg');
+    svg2.setAttribute('viewBox', '0 0 660 ' + (MAP_Y0 + (MAP_ROWS - 1) * MAP_DY + 96));
+    svg2.setAttribute('aria-label', '关卡地图');
+    const mk = (n, a) => { const e = document.createElementNS(NS2, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+
+    const defs = mk('defs', {});
+    defs.innerHTML = '<filter id="mapwobble" x="-20%" y="-20%" width="140%" height="140%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5" result="n"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G"/></filter>';
+    svg2.appendChild(defs);
+
+    // 路径
+    const pathG = mk('g', { filter: 'url(#mapwobble)' });
+    pathG.appendChild(mk('path', { d: mapPath(), fill: 'none', stroke: '#DCD3C2', 'stroke-width': 6,
+      'stroke-linecap': 'round', 'stroke-dasharray': '10 9' }));
+    svg2.appendChild(pathG);
+
+    // 节点
+    D.levels.forEach((lv, i) => {
+      const p = MAP_POS[i];
+      const done = (progress[lv.id] || 0) > 0;
+      const cur = i === S.levelIdx;
+      const g = mk('g', { class: 'mapnode' + (cur ? ' current' : '') + (done ? ' done' : ''),
+        transform: 'translate(' + p.x + ',' + p.y + ')', 'data-lv': i });
+      g.appendChild(mk('circle', { class: 'nodebg', cx: 0, cy: 0, r: 24, fill: '#FFFFFF',
+        stroke: '#1A1A1A', 'stroke-width': 3.5, filter: 'url(#mapwobble)' }));
+      const num = mk('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+        'font-size': 21, 'font-weight': 900, fill: '#1A1A1A', 'font-family': '"Microsoft YaHei",sans-serif' });
+      num.textContent = lv.id;
+      g.appendChild(num);
+      const nm = mk('text', { x: 0, y: 44, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800,
+        fill: cur ? '#6E5600' : '#6B6154', 'font-family': '"Microsoft YaHei",sans-serif' });
+      nm.textContent = lv.name;
+      g.appendChild(nm);
+      const st = progress[lv.id] || 0;
+      const stars = mk('text', { x: 0, y: 62, 'text-anchor': 'middle', 'font-size': 14, 'letter-spacing': 2,
+        fill: st ? '#E8B607' : '#DCD3C2', 'font-family': '"Microsoft YaHei",sans-serif' });
+      stars.textContent = st ? '★'.repeat(st) + '☆'.repeat(3 - st) : '☆☆☆';
+      g.appendChild(stars);
+      g.addEventListener('click', () => {
+        sfx('ui', { gain:.6, rate: 1 });
+        S.levelIdx = i;
+        closeMap();
+        newBoard();
+      });
+      hoverSound(g);
+      svg2.appendChild(g);
+    });
+
+    // 火柴人：站在当前关卡旁边
+    const cur = MAP_POS[S.levelIdx] || MAP_POS[0];
+    const stick = mk('g', { transform: 'translate(' + (cur.x - 46) + ',' + (cur.y - 38) + ') scale(0.86)', opacity: .92 });
+    stick.innerHTML =
+      '<circle cx="0" cy="-16" r="6" fill="#fff" stroke="#1A1A1A" stroke-width="2.6"/>' +
+      '<path d="M0 -10 L0 4" stroke="#1A1A1A" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M0 -4 L-8 4 M0 -4 L8 4" stroke="#1A1A1A" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M0 4 L-6 16 M0 4 L6 16" stroke="#1A1A1A" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M8 4 L16 -8" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M16 -8 l2 -12 l9 5 z" fill="#D8342B" stroke="#1A1A1A" stroke-width="2"/>';
+    svg2.appendChild(stick);
+
+    body.innerHTML = '';
+    body.appendChild(svg2);
+  }
+
+  function openMap(){ renderMap(); document.getElementById('mapOverlay').classList.add('show'); playPanel(true); }
+  function closeMap(){ document.getElementById('mapOverlay').classList.remove('show'); playPanel(false); }
+  document.getElementById('mapBtn').addEventListener('click', openMap);
+  document.getElementById('mapClose').addEventListener('click', closeMap);
+  document.getElementById('mapOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'mapOverlay') closeMap();
+  });
+
+  /* ---- 符号说明（? 二级页） ---- */
+  const helpOverlay = document.getElementById('helpOverlay');
+  const openHelp = () => { helpOverlay.classList.add('show'); playPanel(true); };
+  const closeHelp = () => { helpOverlay.classList.remove('show'); playPanel(false); };
+  document.getElementById('helpBtn').addEventListener('click', openHelp);
+  document.getElementById('helpClose').addEventListener('click', closeHelp);
+  helpOverlay.addEventListener('click', (e) => { if (e.target === helpOverlay) closeHelp(); });
+
+  /* ================= 启动 ================= */
+  const mapTitleEl = document.getElementById('mapTitle');
+  const mapBadgeEl = document.getElementById('mapBadge');
+  const brandEl = document.getElementById('brandName');
+  if (brandEl) brandEl.textContent = D.meta.title;
+  if (mapTitleEl) mapTitleEl.textContent = D.meta.title;
+  if (mapBadgeEl) mapBadgeEl.textContent = D.meta.subtitle;
+
+  buildSvg();
+  newBoard();
+  document.querySelectorAll('button').forEach(hoverSound);   // 所有按钮挂上"划过"提示音
+  window.__game = { S, D, currentLevel, purity, producedOf, totalProduced, starCount, hasTargetAvailable,
+    analyzeLoss, analyzeWin, evalSelection, findAnyMove, findCascade, newBoard, render, updateHUD, checkDeadEnd, checkEnd,
+    collapseAndRefill, openMap, closeMap, renderMap, progress };
+})();
+</script>
+</body>
+</html>
