@@ -153,6 +153,12 @@ function play(name, ...args) {
   if (!a || !a.ready) return;
   try { if (a[name]) a[name](...args); } catch (e) {}
 }
+// 手机马达（D-91）：Vibration API；iOS Safari 与部分浏览器不支持，调用是安全空操作。
+// 需要页面已有过用户交互，Android Chrome 支持最好。
+function haptic(ms) {
+  if (!G.vibration) return;
+  try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+}
 let bgmStarted = false, bgmMode = "";
 function syncMusic(retry = false) {
   const a = audio();
@@ -317,6 +323,7 @@ const G = {
   introHover: false, introBtn: { x: 150, y: 1132, w: 420, h: 104 },
   bigText: "", bigTextColor: COL_CYAN, bigTextA: 0, bigTextHold: 0,
   helpPage: 0, press: { id: "", t: 0 },
+  vibration: true,
   trans: null, levelStartDist: 0,
   bondDip: -1, frictionT: 0,
   chainSway: [0, 0, 0], chainSwayV: [0, 0, 0],
@@ -578,6 +585,7 @@ function absorbAtom(e) {
   addWave(p, 0.85, 150, 0.45, COL_CYAN);
   G.shake = Math.max(G.shake, 2.5);
   play("bond", G.collected.length - 1);
+  haptic(targetComplete() ? 30 : 18);
   bigText(`${MODULE_LABEL[e.type] || e.type} 成键`, MODULE_COLOR[e.type] || COL_CYAN, 0.9);
   if (targetComplete()) {
     play("full");
@@ -2214,12 +2222,13 @@ function drawHelpImage(r, lane, accent) {
   }
 }
 function pauseLayout() {
-  const card = { x: 80, y: 488, w: 560, h: 392 }, b = { x: 112, w: 496, h: 64 };
+  const card = { x: 80, y: 449, w: 560, h: 470 }, b = { x: 112, w: 496, h: 64 };
   return {
     card,
-    resume: { x: b.x, y: 642, w: b.w, h: b.h },
-    restart: { x: b.x, y: 720, w: b.w, h: b.h },
-    levels: { x: b.x, y: 798, w: b.w, h: b.h },
+    resume: { x: b.x, y: 603, w: b.w, h: b.h },
+    restart: { x: b.x, y: 681, w: b.w, h: b.h },
+    levels: { x: b.x, y: 759, w: b.w, h: b.h },
+    vibe: { x: b.x, y: 837, w: b.w, h: b.h },
   };
 }
 function drawPause() {
@@ -2232,6 +2241,7 @@ function drawPause() {
   drawPill("pause:resume", l.resume, "继续跑酷", true, 23);
   drawPill("pause:restart", l.restart, "重新开始", false, 21);
   drawPill("pause:levels", l.levels, "返回关卡选择", false, 21);
+  drawPill("pause:vibe", l.vibe, G.vibration ? "震动：开" : "震动：关", false, 21);
 }
 
 function loseLayout() {
@@ -2436,6 +2446,12 @@ function activateButton(id) {
   }
   if (id === "pause:restart" || id === "lose:again") { startLevel(G.levelIndex, false); return; }
   if (id === "pause:levels" || id === "lose:levels" || id === "lose:close") { backToMenu(false); return; }
+  if (id === "pause:vibe") {
+    G.vibration = !G.vibration;
+    play("ui");
+    if (G.vibration) haptic(18);
+    return;
+  }
   if (id === "hud:pause") { G.mode = "pause"; return; }
   if (id === "hud:left") { moveLane(-1); return; }
   if (id === "hud:right") { moveLane(1); return; }
