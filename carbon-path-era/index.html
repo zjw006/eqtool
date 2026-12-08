@@ -40,9 +40,11 @@
 <body>
 <a class="back-to-library" href="../index.html?subject=chemistry">← 返回书馆</a>
 <div id="wrap"><canvas id="cv"></canvas></div>
-<script src="data.js"></script>
-<script src="achievements.js"></script>
-<script src="audio.js"></script>
-<script src="game.js"></script>
+<!-- ?v= 版本戳：静态托管/CDN 会缓存同名 JS，改完代码不换 URL 时手机端可能一直跑旧逻辑（曾导致马达震动更新没生效）。
+     每次更新 game.js / audio.js / data.js / achievements.js 时，把下面四处 v 一起改成新值。 -->
+<script src="data.js?v=20261208c"></script>
+<script src="achievements.js?v=20261208c"></script>
+<script src="audio.js?v=20261208c"></script>
+<script src="game.js?v=20261208c"></script>
 </body>
 </html>

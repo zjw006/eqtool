@@ -42,6 +42,10 @@ npm run dev
 # 也支持 npm run dev -- --host 127.0.0.1 --port 7100
 ```
 
+**缓存**：`index.html` 里四个脚本带 `?v=` 版本戳（当前 `20261208c`）。改完任一 JS 后请同步递增这个值，
+否则静态托管或手机浏览器可能一直用缓存的旧脚本（曾出现「马达震动更新了但手机没反应」就是这个原因）。
+手机上也可以下拉刷新/清除站点数据后重开。
+
 ## 音频（程序化音效 + Godot 原曲）
 
 `audio.js` 的事件音效用 Web Audio 现算：
@@ -120,7 +124,7 @@ npm run dev
 
 | 文件 | 说明 |
 |---|---|
-| `index.html` | 入口（canvas + 全屏布局） |
+| `index.html` | 入口（canvas + 全屏布局）；四个脚本带 `?v=` 版本戳，防止手机端/CDN 缓存旧 JS |
 | `game.js` | 全部游戏逻辑与绘制 |
 | `audio.js` | Web Audio 程序化音效 + WebAudio 采样级循环 BGM |
 | `audio/bgm_normal.ogg` | Ogg Vorbis 转码（1.56MB，默认优先） |
