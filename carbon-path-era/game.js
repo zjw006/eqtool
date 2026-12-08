@@ -21,6 +21,8 @@ const RAMP_DIST = 240.0;
 const COLLAPSE_LEN = 1.55, SKIP_AFTER = 0.6;
 const DELIVERY_POINTS = 100, TIME_BONUS_PER_SECOND = 10;
 const TRAIL_H = [1.85, 2.63, 3.41];
+// 手机马达（D-91）：一套由轻到重的梯度，靠时长区分事件——成键 < 满链 < 交付 < 撞墙。
+const HAPTIC_BOND = 18, HAPTIC_FULL = 30, HAPTIC_DELIVER = 60, HAPTIC_HIT = 140;
 
 const COL_H = "#ff735e", COL_O = "#8bec62", COL_CYAN = "#78efff", COL_WALL = "#4fc3d9";
 const PLAYER_BODY = "#2b3138", PLAYER_RIM = "#cfe9f2", PLAYER_INNER = "#9fc4cf";
@@ -585,7 +587,7 @@ function absorbAtom(e) {
   addWave(p, 0.85, 150, 0.45, COL_CYAN);
   G.shake = Math.max(G.shake, 2.5);
   play("bond", G.collected.length - 1);
-  haptic(targetComplete() ? 30 : 18);
+  haptic(targetComplete() ? HAPTIC_FULL : HAPTIC_BOND);
   bigText(`${MODULE_LABEL[e.type] || e.type} 成键`, MODULE_COLOR[e.type] || COL_CYAN, 0.9);
   if (targetComplete()) {
     play("full");
@@ -623,6 +625,7 @@ function deliver(e) {
   G.bondBuffer = 0;
   G.shake = Math.max(G.shake, 7);
   G.flash = Math.max(G.flash, 0.28);
+  haptic(HAPTIC_DELIVER);
   const p = project(0, laneX(G.lane), 0.75);
   addWave(p, 1.05, 190, 0.5, COL_CYAN);
   burst(p, COL_CYAN, 14, 200);
@@ -669,6 +672,7 @@ function beginCollapse(reason) {
   play("impact", reason.indexOf("墙") >= 0 ? "wall" : "gate");
   G.flash = Math.max(G.flash, 0.72);
   G.shake = 18;
+  haptic(HAPTIC_HIT);
   const p = project(0, laneX(G.lane), 0.59);
   burst(p, "#ffffff", 40, 420);
   addWave(p, 1.8, 420, 0.7, "#ffffff");
