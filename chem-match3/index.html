@@ -3,9 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 明确声明浅色主题：避免手机浏览器/系统“深色模式强制”或高对比度模式重绘棋盘配色 -->
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<meta name="theme-color" content="#FAF7F0">
 <title>化学反应三消 · 十八关实验台</title>
 <style>
   :root{
+    color-scheme: light;
     --paper:#FAF7F0;
     --ink:#1A1A1A;
     --gold:#F5C518;
@@ -105,6 +110,8 @@
   .board-wrap.hot .hotglow{opacity:1;animation:hotbreathe 3.6s ease-in-out infinite}
   .board-col.hot{--bw:min(100%,58vh,640px)}   /* 环境关多了一行环境条，棋盘让出一点高度 */
   .board-col.hot #board{filter:sepia(.08) saturate(1.04) brightness(1.005)}
+  /* 棋盘是“游戏画面”而不是正文：禁止系统高对比度/强制配色改动棋子颜色 */
+  #board, #board *{forced-color-adjust:none;}
   @keyframes hotbreathe{0%,100%{opacity:.45}50%{opacity:.95}}
   .btns{display:flex;gap:8px;align-items:center;flex:0 0 auto;margin-left:auto}
   /* 绘本馆统一返回入口：放在顶栏最左侧，不占 HUD 的宽度 */
@@ -1015,9 +1022,15 @@
         g.appendChild(tokenShape(cx, cy, d, k));
         gShape.appendChild(g);
         const fs = (t.key.length > 1 ? CELL*0.29 : CELL*0.34) * k;
-        const txt = el('text', { x:cx, y:cy, 'text-anchor':'middle', 'dominant-baseline':'central',
+        // 字母描边：白字压深色描边、黑字压浅色描边。
+        // 手机上系统/HDR 提亮会把细黑描边和深色填充一起洗掉，这层描边能让字母在任何情况下都读得清。
+        const txtStroke = d.ink === '#FFFFFF'
+          ? { stroke:'rgba(20,20,20,.45)', 'stroke-width':1.1 }
+          : { stroke:'rgba(255,255,255,.85)', 'stroke-width':1.0 };
+        const txt = el('text', Object.assign({ x:cx, y:cy, 'text-anchor':'middle', 'dominant-baseline':'central',
           'font-size':fs, 'font-weight':900, fill:d.ink, 'font-family':'"Microsoft YaHei","Noto Sans SC",sans-serif',
-          class: cls });
+          'paint-order':'stroke', 'stroke-linejoin':'round',
+          class: cls }, txtStroke));
         if (dim) txt.setAttribute('opacity', dimOp);
         txt.textContent = t.key;
         gText.appendChild(txt);
@@ -1057,14 +1070,14 @@
   function tokenShape(cx, cy, d, k){
     k = k || 1;
     const r = d.r * k;
-    if (d.shape === 'circle') return el('circle', { cx, cy, r, fill:d.fill, stroke:'#1A1A1A', 'stroke-width':3 });
+    if (d.shape === 'circle') return el('circle', { cx, cy, r, fill:d.fill, stroke:'#111111', 'stroke-width':3.6 });
     if (d.shape === 'hex'){
       const pts = [];
       for (let i = 0; i < 6; i++){ const a = Math.PI/180*(60*i-90); pts.push((cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)); }
-      return el('polygon', { points:pts.join(' '), fill:d.fill, stroke:'#1A1A1A', 'stroke-width':3 });
+      return el('polygon', { points:pts.join(' '), fill:d.fill, stroke:'#111111', 'stroke-width':3.6 });
     }
-    if (d.shape === 'rrect') return el('rect', { x:cx-r, y:cy-r, width:r*2, height:r*2, rx:11, fill:d.fill, stroke:'#1A1A1A', 'stroke-width':3 });
-    return el('rect', { x:cx-r, y:cy-r, width:r*2, height:r*2, rx:2.5, fill:d.fill, stroke:'#1A1A1A', 'stroke-width':3 });
+    if (d.shape === 'rrect') return el('rect', { x:cx-r, y:cy-r, width:r*2, height:r*2, rx:11, fill:d.fill, stroke:'#111111', 'stroke-width':3.6 });
+    return el('rect', { x:cx-r, y:cy-r, width:r*2, height:r*2, rx:2.5, fill:d.fill, stroke:'#111111', 'stroke-width':3.6 });
   }
 
   function burst(r, c, color){
