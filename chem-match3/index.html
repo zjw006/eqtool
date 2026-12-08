@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- 明确声明浅色主题：避免手机浏览器/系统“深色模式强制”或高对比度模式重绘棋盘配色 -->
-<meta name="color-scheme" content="light">
+<!-- 声明“只支持浅色”：Chromium 系浏览器（含华为浏览器）据此跳过“深色模式自动反色”，
+     否则黑色描边/黑色文字会被强制改成白色，棋子的可读性会被破坏 -->
+<meta name="color-scheme" content="only light">
 <meta name="supported-color-schemes" content="light">
 <meta name="theme-color" content="#FAF7F0">
 <title>化学反应三消 · 十八关实验台</title>
 <style>
   :root{
-    color-scheme: light;
+    color-scheme: only light;
     --paper:#FAF7F0;
     --ink:#1A1A1A;
     --gold:#F5C518;
