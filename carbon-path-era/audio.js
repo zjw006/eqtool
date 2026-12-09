@@ -80,6 +80,8 @@ const GameAudio = (() => {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(bus);
     o.start(t0); o.stop(t0 + dur + 0.02);
+    // 播完必须断开：只 stop() 的话节点仍挂在音频图上，长时间游玩会越积越多（D-93）
+    o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (e) {} };
   }
 
   function noise(bus, t0, dur, type, freq, q, peak, sweepTo) {
@@ -96,6 +98,8 @@ const GameAudio = (() => {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     src.connect(f); f.connect(g); g.connect(bus);
     src.start(t0); src.stop(t0 + dur + 0.02);
+    // 同上：播完断开三层节点，避免音频图随游玩时长增长（D-93）
+    src.onended = () => { try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {} };
   }
 
   // ───────── 音效 ─────────

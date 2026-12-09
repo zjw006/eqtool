@@ -760,12 +760,44 @@ function stepFx(dt) {
 }
 
 // ───────────────────────── 主循环 ─────────────────────────
+// 诊断覆盖层：?perf=1 时在左上角显示帧时间/堆/各特效队列长度（D-93）。
+const PERF = new URLSearchParams(location.search).get("perf") === "1";
+let perfMs = 16.7, perfFps = 60;
+function drawPerf() {
+  const heap = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(1) + "MB" : "n/a";
+  const lines = [
+    `${perfFps.toFixed(0)} fps · ${perfMs.toFixed(1)} ms`,
+    `heap ${heap}`,
+    `ent ${G.entities.length} · sparks ${G.sparks.length} · dust ${G.dust.length}`,
+    `residue ${G.residue.length} · waves ${G.waves.length} · shards ${G.shards.length}`,
+  ];
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "rgba(0,0,0,0.62)";
+  ctx.fillRect(0, 0, 430, 18 + lines.length * 26);
+  ctx.fillStyle = "#8ff6ff";
+  ctx.font = "17px ui-monospace,Consolas,monospace";
+  ctx.textAlign = "left";
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], 12, 28 + i * 26);
+  ctx.restore();
+}
+// 帧率上限：画面按 60 fps 设计。高刷屏（120/144 Hz）上不设限会让 update+draw 跑到 2×~2.4×，
+// 笔记本上几十分钟就撞热墙、掉帧（D-93）。0.8 的余量让 120 Hz 恰好二选一、144 Hz 约 58 fps。
+const MAX_FPS = 60;
+const FRAME_BUDGET_MS = (1000 / MAX_FPS) * 0.8;
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 1 / 30);
+  const rawMs = now - last;
+  if (rawMs < FRAME_BUDGET_MS) { requestAnimationFrame(frame); return; }
+  const dt = Math.min(rawMs / 1000, 1 / 30);
   last = now;
   update(dt);
   draw();
+  if (PERF) {
+    perfMs = perfMs * 0.9 + rawMs * 0.1;
+    perfFps = 1000 / Math.max(perfMs, 0.1);
+    drawPerf();
+  }
   requestAnimationFrame(frame);
 }
 
